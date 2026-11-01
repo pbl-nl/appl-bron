@@ -1,0 +1,442 @@
+{
+  "settings": {
+    "language": "Taal",
+    "theme": "Thema",
+    "light": "Licht",
+    "dark": "Donker",
+    "system": "Systeem"
+  },
+  "header": {
+    "documents": "Publicaties",
+    "knowledgeGraph": "Kennisnetwerk",
+    "retrieval": "Vragen stellen",
+    "api": "API",
+    "projectRepository": "Broncode",
+    "logout": "Uitloggen",
+    "themeToggle": {
+      "switchToLight": "Schakel over naar licht thema",
+      "switchToDark": "Schakel over naar donker thema"
+    }
+  },
+  "login": {
+    "description": "Voer je account en wachtwoord in om in te loggen op het systeem",
+    "username": "Gebruikersnaam",
+    "usernamePlaceholder": "Voer een gebruikersnaam in",
+    "password": "Wachtwoord",
+    "passwordPlaceholder": "Voer een wachtwoord in",
+    "loginButton": "Inloggen",
+    "loggingIn": "Inloggen...",
+    "successMessage": "Inloggen gelukt",
+    "errorEmptyFields": "Voer je gebruikersnaam en wachtwoord in",
+    "errorInvalidCredentials": "Inloggen mislukt, controleer gebruikersnaam en wachtwoord",
+    "authDisabled": "Authenticatie is uitgeschakeld. Gebruik de inlogvrije modus.",
+    "guestMode": "Inlogvrij"
+  },
+  "common": {
+    "cancel": "Annuleren",
+    "save": "Opslaan",
+    "saving": "Bezig met opslaan...",
+    "saveFailed": "Opslaan mislukt"
+  },
+  "documentPanel": {
+    "clearDocuments": {
+      "button": "Wissen",
+      "tooltip": "Publicaties wissen",
+      "title": "Publicaties wissen",
+      "description": "Dit verwijdert alle publicaties uit het systeem",
+      "warning": "WAARSCHUWING: Deze actie verwijdert permanent alle publicaties en kan niet ongedaan worden gemaakt!",
+      "confirm": "Weet je zeker dat je alle publicaties wilt wissen?",
+      "confirmPrompt": "Typ 'yes' om deze actie te bevestigen",
+      "confirmPlaceholder": "Typ yes om te bevestigen",
+      "clearCache": "LLM-cache wissen",
+      "confirmButton": "Verwijderen",
+      "clearing": "Bezig met wissen...",
+      "timeout": "Wissen is verlopen, probeer het opnieuw",
+      "success": "Publicaties succesvol gewist",
+      "cacheCleared": "Cache succesvol gewist",
+      "cacheClearFailed": "Cache wissen mislukt:\n{{error}}",
+      "failed": "Publicaties wissen mislukt:\n{{message}}",
+      "error": "Publicaties wissen mislukt:\n{{error}}"
+    },
+    "deleteDocuments": {
+      "button": "Verwijderen",
+      "tooltip": "Geselecteerde publicaties verwijderen",
+      "title": "Publicaties verwijderen",
+      "description": "Dit verwijdert de geselecteerde publicaties permanent uit het systeem",
+      "warning": "WAARSCHUWING: Deze actie verwijdert de geselecteerde publicaties permanent en kan niet ongedaan worden gemaakt!",
+      "confirm": "Weet je zeker dat je {{count}} geselecteerde publicatie(s) wilt verwijderen?",
+      "confirmPrompt": "Typ 'yes' om deze actie te bevestigen",
+      "confirmPlaceholder": "Typ yes om te bevestigen",
+      "confirmButton": "Verwijderen",
+      "deleteFileOption": "Verwijder ook geüploade bestanden",
+      "deleteFileTooltip": "Vink deze optie aan om ook de bijbehorende geüploade bestanden op de server te verwijderen",
+      "success": "Verwijderingsproces van publicaties succesvol gestart",
+      "failed": "Publicaties verwijderen mislukt:\n{{message}}",
+      "error": "Publicaties verwijderen mislukt:\n{{error}}",
+      "busy": "Proces is bezig, probeer het later opnieuw",
+      "notAllowed": "Geen toestemming om deze handeling uit te voeren"
+    },
+    "selectDocuments": {
+      "selectCurrentPage": "Selecteer huidige pagina ({{count}})",
+      "deselectAll": "Deselecteer alles ({{count}})"
+    },
+    "uploadDocuments": {
+      "button": "Uploaden",
+      "tooltip": "Documenten uploaden",
+      "title": "Documenten Uploaden",
+      "description": "Sleep je documenten hierheen of klik om te bladeren.",
+      "single": {
+        "uploading": "Bezig met uploaden {{name}}: {{percent}}%",
+        "success": "Upload geslaagd:\n{{name}} succesvol geüpload",
+        "failed": "Upload mislukt:\n{{name}}\n{{message}}",
+        "error": "Upload mislukt:\n{{name}}\n{{error}}"
+      },
+      "batch": {
+        "uploading": "Bestanden worden geüpload...",
+        "success": "Bestanden succesvol geüpload",
+        "error": "Sommige bestanden konden niet worden geüpload"
+      },
+      "generalError": "Upload mislukt\n{{error}}",
+      "fileTypes": "Ondersteunde typen: TXT, MD, DOCX, PDF, PPTX, XLSX, RTF, ODT, EPUB, HTML, HTM, TEX, JSON, XML, YAML, YML, CSV, LOG, CONF, INI, PROPERTIES, SQL, BAT, SH, C, CPP, PY, JAVA, JS, TS, SWIFT, GO, RB, PHP, CSS, SCSS, LESS",
+      "fileUploader": {
+        "singleFileLimit": "Je kunt niet meer dan 1 bestand tegelijk uploaden",
+        "maxFilesLimit": "Je kunt niet meer dan {{count}} bestanden uploaden",
+        "fileRejected": "Bestand {{name}} is geweigerd",
+        "unsupportedType": "Bestandstype niet ondersteund",
+        "fileTooLarge": "Bestand te groot, maximale grootte is {{maxSize}}",
+        "dropHere": "Laat de bestanden hier vallen",
+        "dragAndDrop": "Sleep bestanden hierheen of klik om bestanden te selecteren",
+        "removeFile": "Verwijder bestand",
+        "uploadDescription": "Je kunt {{fileCount}} bestanden uploaden (maximaal {{maxSize}} per bestand)",
+        "duplicateFile": "Bestandsnaam bestaat al in de servercache"
+      }
+    },
+    "documentManager": {
+      "title": "Publicaties",
+      "scanButton": "Nieuwe bestanden zoeken",
+      "scanTooltip": "Zoek nieuwe bestanden in de invoermap. Bestaande publicaties worden overgeslagen; mislukte taken worden niet automatisch hervat.",
+      "retryFailedButton": "Opnieuw proberen",
+      "retryFailedTooltip": "Verwerk alle mislukte documenten opnieuw",
+      "refreshTooltip": "Documentenlijst resetten",
+      "pipelineStatusButton": "Verwerking",
+      "pipelineStatusTooltip": "Bekijk de status van de documentverwerkingspipeline",
+      "uploadedTitle": "Geüploade Documenten",
+      "uploadedDescription": "Lijst van geüploade documenten en hun status.",
+      "emptyTitle": "Geen Documenten",
+      "emptyDescription": "Er zijn nog geen documenten geüpload.",
+      "columns": {
+        "id": "ID",
+        "fileName": "Bestandsnaam",
+        "summary": "Samenvatting",
+        "status": "Status",
+        "length": "Lengte",
+        "chunks": "Blokken",
+        "created": "Aangemaakt",
+        "updated": "Bijgewerkt",
+        "metadata": "Metadata",
+        "select": "Selecteren"
+      },
+      "status": {
+        "all": "Alles",
+        "completed": "Voltooid",
+        "preprocessed": "Voorbewerkt",
+        "processing": "Bezig met verwerken",
+        "pending": "In afwachting",
+        "failed": "Mislukt"
+      },
+      "errors": {
+        "loadFailed": "Laden van documenten mislukt\n{{error}}",
+        "scanFailed": "Scannen van documenten mislukt\n{{error}}",
+        "scanProgressFailed": "Ophalen van scanvoortgang mislukt\n{{error}}"
+      },
+      "fileNameLabel": "Bestandsnaam",
+      "showButton": "Tonen",
+      "hideButton": "Verbergen",
+      "showFileNameTooltip": "Bestandsnaam tonen",
+      "hideFileNameTooltip": "Bestandsnaam verbergen"
+    },
+    "pipelineStatus": {
+      "title": "Verwerkingsstatus",
+      "busy": "Pipeline Bezig",
+      "requestPending": "Verzoek in behandeling",
+      "jobName": "Taaknaam",
+      "startTime": "Starttijd",
+      "progress": "Voortgang",
+      "unit": "ronde",
+      "latestMessage": "Laatste bericht",
+      "historyMessages": "Geschiedenisberichten",
+      "errors": {
+        "fetchFailed": "Kan pijplijnstatus niet ophalen\n{{error}}"
+      }
+    }
+  },
+  "graphPanel": {
+    "dataIsTruncated": "Het getoonde netwerk is beperkt tot het ingestelde maximumaantal knopen",
+    "statusDialog": {
+      "title": "SCP-serverinstellingen",
+      "description": "Bekijk huidige systeemstatus en verbindingsinformatie"
+    },
+    "legend": "Legenda",
+    "nodeTypes": {
+      "person": "Persoon",
+      "category": "Categorie",
+      "geo": "Geografisch",
+      "location": "Locatie",
+      "organization": "Organisatie",
+      "event": "Gebeurtenis",
+      "equipment": "Apparatuur",
+      "weapon": "Wapen",
+      "animal": "Dier",
+      "unknown": "Onbekend",
+      "object": "Object",
+      "group": "Groep",
+      "technology": "Technologie",
+      "product": "Product",
+      "document": "Document",
+      "content": "Inhoud",
+      "data": "Data",
+      "artifact": "Artefact",
+      "concept": "Concept",
+      "naturalobject": "Natuurlijk Object",
+      "method": "Methode",
+      "creature": "Schepsel",
+      "plant": "Plant",
+      "disease": "Ziekte",
+      "drug": "Medicijn",
+      "food": "Voedsel",
+      "other": "Overig"
+    },
+    "sideBar": {
+      "settings": {
+        "settings": "Instellingen",
+        "healthCheck": "Systeemcontrole",
+        "showPropertyPanel": "Eigenschappenpaneel tonen",
+        "showSearchBar": "Zoekbalk tonen",
+        "showNodeLabel": "Knoplabel tonen",
+        "nodeDraggable": "Knop versleepbaar",
+        "showEdgeLabel": "Verbindingslabel tonen",
+        "hideUnselectedEdges": "Niet-geselecteerde verbindingen verbergen",
+        "edgeEvents": "Verbindingsgebeurtenissen",
+        "maxQueryDepth": "Maximale zoekdiepte",
+        "maxNodes": "Maximale knopen",
+        "maxLayoutIterations": "Maximale lay-out iteraties",
+        "resetToDefault": "Terug naar standaard",
+        "edgeSizeRange": "Bereik verbindingsgrootte",
+        "depth": "D",
+        "max": "Max",
+        "degree": "Graad",
+        "apiKey": "API-sleutel",
+        "enterYourAPIkey": "Voer je API-sleutel in",
+        "save": "Opslaan",
+        "refreshLayout": "Lay-out vernieuwen"
+      },
+      "zoomControl": {
+        "zoomIn": "Inzoomen",
+        "zoomOut": "Uitzoomen",
+        "resetZoom": "Zoom resetten",
+        "rotateCamera": "Draai met de klok mee",
+        "rotateCameraCounterClockwise": "Draai tegen de klok in"
+      },
+      "layoutsControl": {
+        "startAnimation": "Lay-outanimatie hervatten",
+        "stopAnimation": "Lay-outanimatie stoppen",
+        "layoutGraph": "Grafiek lay-out",
+        "layouts": {
+          "Circular": "Cirkelvormig",
+          "Circlepack": "Cirkelverpakking",
+          "Random": "Willekeurig",
+          "Noverlaps": "Geen Overlappingen",
+          "Force Directed": "Krachtgericht",
+          "Force Atlas": "Force Atlas"
+        }
+      },
+      "fullScreenControl": {
+        "fullScreen": "Volledig scherm",
+        "windowed": "Venster"
+      },
+      "legendControl": {
+        "toggleLegend": "Legenda in-/uitschakelen"
+      }
+    },
+    "statusIndicator": {
+      "connected": "Verbonden",
+      "disconnected": "Verbroken verbinding"
+    },
+    "statusCard": {
+      "unavailable": "Statusinformatie niet beschikbaar",
+      "serverInfo": "Serverinformatie",
+      "workingDirectory": "Werkmap",
+      "inputDirectory": "Invoermap",
+      "maxParallelInsert": "Gelijktijdige documentverwerking",
+      "summarySettings": "Samenvattingsinstellingen",
+      "llmConfig": "LLM-configuratie",
+      "llmBinding": "LLM-koppeling",
+      "llmBindingHost": "LLM-eindpunt",
+      "llmModel": "LLM-model",
+      "embeddingConfig": "Embedding-configuratie",
+      "embeddingBinding": "Embedding-koppeling",
+      "embeddingBindingHost": "Embedding-eindpunt",
+      "embeddingModel": "Embedding-model",
+      "storageConfig": "Opslagconfiguratie",
+      "kvStorage": "KV-opslag",
+      "docStatusStorage": "Documentstatusopslag",
+      "graphStorage": "Grafiekopslag",
+      "vectorStorage": "Vectoropslag",
+      "workspace": "Werkruimte",
+      "maxGraphNodes": "Maximaal aantal grafiekknooppunten",
+      "rerankerConfig": "Reranker-configuratie",
+      "rerankerBindingHost": "Reranker-eindpunt",
+      "rerankerModel": "Reranker-model",
+      "lockStatus": "Vergrendelingsstatus",
+      "threshold": "Drempelwaarde"
+    },
+    "propertiesView": {
+      "editProperty": "Bewerk {{property}}",
+      "editPropertyDescription": "Bewerk de eigenschapwaarde in het onderstaande tekstvak.",
+      "errors": {
+        "duplicateName": "Knooppuntnaam bestaat al",
+        "updateFailed": "Bijwerken van knooppunt mislukt",
+        "tryAgainLater": "Probeer het later opnieuw"
+      },
+      "success": {
+        "entityUpdated": "Knooppunt succesvol bijgewerkt",
+        "relationUpdated": "Relatie succesvol bijgewerkt"
+      },
+      "node": {
+        "title": "Knooppunt",
+        "id": "ID",
+        "labels": "Labels",
+        "degree": "Graad",
+        "properties": "Eigenschappen",
+        "relationships": "Relaties (binnen subgrafiek)",
+        "expandNode": "Knooppunt uitvouwen",
+        "pruneNode": "Knooppunt inkorten",
+        "deleteAllNodesError": "Verwijderen van alle knooppunten in de grafiek geweigerd",
+        "nodesRemoved": "{{count}} knooppunten verwijderd, inclusief verweesde knooppunten",
+        "noNewNodes": "Geen uit te vouwen knooppunten gevonden",
+        "propertyNames": {
+          "description": "Beschrijving",
+          "entity_id": "Naam",
+          "entity_type": "Type",
+          "source_id": "Bron-ID",
+          "Neighbour": "Buurt",
+          "file_path": "Bron",
+          "keywords": "Trefwoorden",
+          "weight": "Gewicht"
+        }
+      },
+      "edge": {
+        "title": "Relatie",
+        "id": "ID",
+        "type": "Type",
+        "source": "Bron",
+        "target": "Doel",
+        "properties": "Eigenschappen"
+      }
+    },
+    "search": {
+      "placeholder": "Zoek knooppunten op deze pagina...",
+      "message": "En nog {{count}} anderen"
+    },
+    "graphLabels": {
+      "selectTooltip": "Haal subgrafiek van een knooppunt (label)",
+      "noLabels": "Geen overeenkomende knooppunten gevonden",
+      "label": "Zoek knooppuntnaam",
+      "placeholder": "Zoek knooppuntnaam...",
+      "andOthers": "En nog {{count}} anderen",
+      "refreshGlobalTooltip": "Ververs globale grafiekgegevens en reset zoekgeschiedenis",
+      "refreshCurrentLabelTooltip": "Ververs grafiekgegevens van de huidige pagina",
+      "refreshingTooltip": "Gegevens worden ververst..."
+    },
+    "emptyGraph": "Leeg (Probeer opnieuw te laden)"
+  },
+  "retrievePanel": {
+    "chatMessage": {
+      "copyTooltip": "Kopiëren naar klembord",
+      "copyError": "Kopiëren naar klembord mislukt",
+      "copyEmpty": "Geen inhoud om te kopiëren",
+      "copySuccess": "Inhoud gekopieerd naar klembord",
+      "copySuccessLegacy": "Inhoud gekopieerd (verouderde methode)",
+      "copySuccessManual": "Inhoud gekopieerd (handmatige methode)",
+      "copyFailed": "Kopiëren van inhoud mislukt",
+      "copyManualInstruction": "Selecteer en kopieer de tekst handmatig",
+      "thinking": "Bezig met nadenken...",
+      "thinkingTime": "Denktijd {{time}}s",
+      "thinkingInProgress": "Bezig met nadenken..."
+    },
+    "retrieval": {
+      "startPrompt": "Start een vragen stellen door hieronder je vraag te typen",
+      "clear": "Nieuw gesprek",
+      "send": "Versturen",
+      "placeholder": "Stel een vraag over de SCP-publicaties…",
+      "error": "Fout: Geen antwoord ontvangen",
+      "queryModeError": "Ondersteunt alleen de volgende vraagmodi: {{modes}}",
+      "queryModePrefixInvalid": "Ongeldige vraagmodus prefix. Gebruik: /<modus> [spatie] je vraag"
+    },
+    "querySettings": {
+      "parametersTitle": "Zoekinstellingen",
+      "parametersDescription": "Stel je vraagparameters in",
+      "queryMode": "Vraagmodus",
+      "queryModeTooltip": "Kies hoe de publicaties worden doorzocht: tekstfragmenten, onderwerpen, verbanden of een combinatie daarvan.",
+      "queryModeOptions": {
+        "naive": "Tekstfragmenten",
+        "local": "Onderwerpen",
+        "global": "Verbanden",
+        "hybrid": "Onderwerpen en verbanden",
+        "mix": "Gecombineerd",
+        "bypass": "Zonder bronnen"
+      },
+      "responseFormat": "Antwoordformaat",
+      "responseFormatTooltip": "Bepaalt het antwoordformaat. Voorbeelden:\n• Meerdere alinea's\n• Één alinea\n• Opsommingstekens",
+      "responseFormatOptions": {
+        "multipleParagraphs": "Meerdere alinea's",
+        "singleParagraph": "Één alinea",
+        "bulletPoints": "Opsommingstekens"
+      },
+      "topK": "Aantal onderwerpen en verbanden",
+      "topKTooltip": "Aantal entiteiten en relaties om op te halen. Van toepassing op niet-naive modi.",
+      "topKPlaceholder": "Voer top_k waarde in",
+      "chunkTopK": "Aantal tekstfragmenten",
+      "chunkTopKTooltip": "Aantal tekstblokken om op te halen, van toepassing op alle modi.",
+      "chunkTopKPlaceholder": "Voer chunk_top_k waarde in",
+      "maxEntityTokens": "Maximaal aantal tokens voor entiteiten",
+      "maxEntityTokensTooltip": "Maximaal aantal tokens gereserveerd voor entiteitscontext in het uniforme tokenbeheersysteem",
+      "maxRelationTokens": "Maximaal aantal tokens voor relaties",
+      "maxRelationTokensTooltip": "Maximaal aantal tokens gereserveerd voor relatiecontext in het uniforme tokenbeheersysteem",
+      "maxTotalTokens": "Maximaal totaal aantal tokens",
+      "maxTotalTokensTooltip": "Maximaal totaal aantal tokens voor de gehele vraagcontext (entiteiten + relaties + blokken + systeem prompt)",
+      "historyTurns": "Aantal gespreksrondes",
+      "historyTurnsTooltip": "Aantal volledige gespreksrondes (gebruiker-assistent paren) om mee te nemen in de antwoordcontext",
+      "historyTurnsPlaceholder": "Aantal gespreksrondes",
+      "onlyNeedContext": "Alleen context nodig",
+      "onlyNeedContextTooltip": "Als dit waar is, wordt alleen de opgehaalde context teruggegeven zonder een antwoord te genereren",
+      "onlyNeedPrompt": "Alleen prompt nodig",
+      "onlyNeedPromptTooltip": "Als dit waar is, wordt alleen de gegenereerde prompt teruggegeven zonder een antwoord te produceren",
+      "streamResponse": "Streamen van antwoord",
+      "streamResponseTooltip": "Als ingeschakeld, wordt streaming output geactiveerd voor realtime antwoorden",
+      "userPrompt": "Aanvullende outputprompt",
+      "userPromptTooltip": "Geef aanvullende vereisten voor het antwoord aan de LLM (niet gerelateerd aan de inhoud van de vraag, alleen voor outputverwerking).",
+      "userPromptPlaceholder": "Voer een aangepaste prompt in (optioneel)",
+      "enableRerank": "Herschikken inschakelen",
+      "enableRerankTooltip": "Schakel herschikken in voor opgehaalde tekstfragmenten. Als ingeschakeld maar er is geen herschikmodel geconfigureerd, verschijnt er een waarschuwing. Standaard is ingeschakeld."
+    }
+  },
+  "apiSite": {
+    "loading": "API-documentatie laden..."
+  },
+  "apiKeyAlert": {
+    "title": "API-sleutel is vereist",
+    "description": "Voer je API-sleutel in om toegang te krijgen tot de service",
+    "placeholder": "Voer je API-sleutel in",
+    "save": "Opslaan"
+  },
+  "pagination": {
+    "showing": "Toont {{start}} tot {{end}} van {{total}} items",
+    "page": "Pagina",
+    "pageSize": "Aantal per pagina",
+    "firstPage": "Eerste pagina",
+    "prevPage": "Vorige pagina",
+    "nextPage": "Volgende pagina",
+    "lastPage": "Laatste pagina"
+  }
+}

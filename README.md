@@ -1,0 +1,66 @@
+# BRON 3.5
+
+BRON searches a document collection, writes a Dutch answer, and links its claims to the original source passages. It combines word search, meaning search and graph connections, then selects evidence and reviews the answer.
+
+**Current release: 3.5.0.** This repository is the source of truth for new releases. Future versions use Git commits and tags; do not create another copied version folder. The interface is Dutch; this entry point is in English.
+
+[Open the BRON demo](https://bron.knwittenberg.workers.dev/webui/) — existing SCP sign-in required. The demo depends on its Windows host staying awake and online.
+
+## Start here
+
+| I want to… | Open |
+| --- | --- |
+| Understand the whole system | [Architecture in simple words](docs/ARCHITECTURE.md) |
+| Open the visual overview | [Standalone HTML](docs/architecture.html) · [one-page PDF](docs/architecture.pdf) |
+| Compare all tested feature options | [76-row experiment table](docs/experiments/all-experiments.md) · [searchable HTML](docs/experiments/experiments.html) |
+| Run or host BRON | [Deployment](DEPLOYMENT.md) · [Windows Cloudflare demo](docs/DEMO.md) |
+| Manage users and collection permissions | [Administration](ADMINISTRATION.md) |
+| Change the code or make a release | [Contributing and releases](CONTRIBUTING.md) · [changelog](CHANGELOG.md) |
+| Find a component or earlier decision | [Code map](docs/CODE_MAP.md) · [research history](RESEARCH_HISTORY.md) |
+| Understand what is excluded from Git | [Repository privacy](SECURITY.md) |
+
+GitHub displays Markdown and PDFs. To use either interactive HTML page, download its file and open it in a browser, or clone this repository and open it locally. The experiment table includes its own data and search; BRON does not need to be running. The [documentation index](docs/README.md) connects all guides.
+
+## What is included
+
+- FastAPI backend and PostgreSQL storage for collections, permissions, personal chats and usage.
+- React interface for asking questions, managing collections, viewing sources and exploring the graph.
+- Retrieval, evidence selection, calculations, answer generation and source review.
+- Optional research settings, tests, build instructions and code-only release tooling.
+- Summarized experiment results, including negative results and token accounting limits.
+
+Documents, indexes, database dumps, chat histories, model responses, user accounts, API keys and local configuration are **not included**. A fresh install starts with an empty collection. Restore an authorized backup or import your own documents.
+
+## Run a fresh installation
+
+You need Python 3.12, PostgreSQL 17, Bun for the interface, and access to the configured model and embedding API. Alternatively use the supplied Docker Compose setup after building the interface.
+
+```sh
+git clone https://github.com/KevinWittenberg/BRON.git
+cd BRON
+cd ui
+bun install --frozen-lockfile
+bun run build
+cd ..
+```
+
+For hosting, copy `.env.example` to `.env`, fill in your own values, and create `secrets/access.json` from `access.example.json`. Configure Cloudflare Access and the permitted hostname as explained in [DEPLOYMENT.md](DEPLOYMENT.md), then:
+
+```sh
+docker compose build
+docker compose up -d
+```
+
+The app listens on the host's loopback port **9635**. `/health` reports `3.5.0` and checks the database. Publish it only through the authenticated proxy described in the deployment guide. For a direct Python setup, configure the database URL, encryption key and identity settings before `python -B run.py`. [Local setup and checks](CONTRIBUTING.md#local-setup-and-checks) lists the commands.
+
+## What the answer pipeline does
+
+Question → search plan → possible passages → selected evidence → optional checked calculation → draft → reviewed answer with source links.
+
+The graph helps find original passages. Its generated concept descriptions are not treated as source evidence. New uploads extract text; automatic OCR and visual chart/table interpretation are not enabled. Review improves many answers but does not guarantee correctness. See the [architecture](docs/ARCHITECTURE.md) and [measured results](docs/experiments/README.md).
+
+## Releases and data
+
+Use a branch and pull request for changes; tag reviewed release commits as `vX.Y.Z`. Git preserves application source and documentation. It does not back up the database, originals or encryption key. Keep those in a separate, controlled backup and retain the key needed to restore encrypted provider credentials.
+
+This repository retains upstream notices in [ui/LICENSE](ui/LICENSE) and [vendor/README.md](vendor/README.md). It does not grant new rights to third-party documents or dependencies.

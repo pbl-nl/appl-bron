@@ -1,0 +1,46 @@
+# Development and releases
+
+[Home](README.md) · [Documentation](docs/README.md)
+
+## Git workflow
+
+`main` is the reviewed release line. Make changes on a short branch, run the relevant checks, and use a pull request. Release commits are tagged `vX.Y.Z`; do not create more `versions/` folders. The initial import is `v3.5.0`. The existing local checkout happens to live under `versions/collections-v3.5`; its parent is a private archive, not part of this repository.
+
+Use GitHub's no-reply address for commits if you do not want a personal email in Git history. Do not force-push release history or move an existing tag.
+
+## Local setup and checks
+
+Use Python 3.12 and PostgreSQL 17. Create a virtual environment and install `requirements.txt`. Configure a local `.env.local` with `BRON_DATABASE_URL`, a Fernet `BRON_ENCRYPTION_KEY`, and the explicit loopback-only `BRON_DEV_USER`. Only opt into a shared model credential deliberately. Tests use stubbed provider calls; the database test role must be allowed to create disposable test databases.
+
+```sh
+python -m venv .venv
+python -m pip install -r requirements.txt
+python -c "from pathlib import Path; Path('var').mkdir(exist_ok=True)"
+python -B -m unittest discover -s checks -p 'test_*.py'
+python -B -m unittest test_access_auth
+cd ui
+bun install --frozen-lockfile
+bun test
+bunx tsc --noEmit
+bun run build
+cd ..
+node --test scripts/worker.test.mjs
+```
+
+Activate the virtual environment before the Python commands, or use its Python executable explicitly. `Start-Collections.ps1` is a convenience launcher for the original workstation; standalone installations provide their own PostgreSQL service. `python -B run.py` is the portable entry point.
+
+`BRON_ENV_FILE=/absolute/path/to/deployment.env` selects one explicit configuration file without loading `.env.local`. The demo launcher uses this to avoid carrying a development identity into the public app. An already-set process environment still takes precedence; do not launch production from a development-configured shell.
+
+## Before a release
+
+1. Update the version in `backend/version.py`, `ui/package.json`, `compose.yaml`, `package_hosting.py` and version checks in the Windows demo scripts. Record behavior and validation in `CHANGELOG.md`.
+2. Run backend/authentication tests, UI tests/typecheck/build and applicable proxy checks. Keep live benchmark costs separate from functional tests.
+3. Stage only intended source and documentation changes. Run `python scripts/check_repository.py` and review `git diff --cached --stat` and `git diff --cached`.
+4. Commit, push, and tag the reviewed commit. Keep release tags immutable.
+5. Back up the database, original-file volume and encryption key separately. Deploy the tagged source with private configuration, then check `/health`, anonymous rejection, a real login, a question and a source link.
+
+Do not treat a passing login page as proof that answering works. Do not change experimental defaults based on a single favorable example; retain denominators, costs and negative results in the experiment record.
+
+## What belongs in Git
+
+Code, deterministic test fixtures, dependency manifests, documentation and aggregate experiment summaries belong here. Secrets, real user records, provider transcripts, uploaded files, indexes, database backups, runtime logs and dependency folders do not. The ignore rules and staged-content checker support review; they are not a substitute for it.

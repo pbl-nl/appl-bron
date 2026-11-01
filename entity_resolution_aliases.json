@@ -1,0 +1,712 @@
+{
+  "version": 1,
+  "decision_scope": "Explicit definitions in original source; no embedding-based merges. Definition must be in request scope.",
+  "source_graph_sha256": "6250d67c20a9ce55c7ab8d8f50ad52e7ed3dcd99339ed7187d4234b7a1886e84",
+  "groups": [
+    {
+      "concept_id": "scp",
+      "status": "approved",
+      "preferred_name": "Sociaal en Cultureel Planbureau",
+      "entity_type": "organization",
+      "members": [
+        "SCP",
+        "Sociaal En Cultureel Planbureau",
+        "Sociaal En Cultureel Planbureau (SCP)",
+        "Sociaal en Cultureel Planbureau",
+        "Sociaal en Cultureel Planbureau (SCP)"
+      ],
+      "query_aliases": [
+        "SCP"
+      ],
+      "proofs": [
+        {
+          "document": 9,
+          "pdf_page": 5,
+          "quote": "Het Sociaal en Cultureel Planbureau (SCP)",
+          "chunk_id": "chunk-fccb46d316fcdeff6174a456eaef1167",
+          "pdf_sha256": "26d88ae3d318983fc8516d2f0de4c9748af7ac64216bd1064b9fd9a712a2807d"
+        },
+        {
+          "document": 9,
+          "pdf_page": 5,
+          "quote": "Het Sociaal en Cultureel Planbureau (SCP)",
+          "chunk_id": "chunk-33399b1191cedfe4888b015c23fce2b6",
+          "pdf_sha256": "26d88ae3d318983fc8516d2f0de4c9748af7ac64216bd1064b9fd9a712a2807d"
+        }
+      ],
+      "member_provenance": [
+        {
+          "member": "SCP",
+          "entity_type": "organization",
+          "source_chunk_ids": [
+            "chunk-d11ab24096651ac8692cd4d97fb2fccb",
+            "chunk-8468f90c38c6b7dae79973130713c967",
+            "chunk-f14036c0d0c0ff3b78bc3b111d2755a6",
+            "chunk-7b8d755931c1dd25f65126ba309c306e",
+            "chunk-0ef24b20a994b91c41dc383ee6af3eac",
+            "chunk-97e6995cc77f791a9b25764226542cc7",
+            "chunk-19fece19e527f623c5a39ed4194352ef",
+            "chunk-de17e6394298758d432378684e981632",
+            "chunk-5324b5d64e895112ee24feb28ef1dcb8",
+            "chunk-457a7d012904d99b630622d3af96b8c2",
+            "chunk-098efb17a163c6376612b5128c277455",
+            "chunk-e67d5cdabd4ff7b8612803ad4c9c3c29",
+            "chunk-1149d2b873ff81c56ea8acb674d0ce5a",
+            "chunk-42b02f279ee0313ba98be0c727953b1b",
+            "chunk-43301e41c90a1977072d7eab8185370e",
+            "chunk-53e2c25b03db4efe9c18c7e67e19af63",
+            "chunk-3e678aa02023faec4d9ce949cd77c17f",
+            "chunk-9000f2d7d9d87545205b959a66e0c289",
+            "chunk-a24057eb8a739f8f807eefbb97a197f3",
+            "chunk-dc619dbaaef661b10565014bfdc00826",
+            "chunk-104073e43aacc743bb4026f8319c427a",
+            "chunk-b0ed61e60007fccb9f66ff01b09c0847",
+            "chunk-4bc12589212ea358ddb5a5344bc62afb",
+            "chunk-f4d2088ca389852e32c6e2bc9bfac6f2",
+            "chunk-3b1d3f219d7237ef33403ae4fb8046e5",
+            "chunk-07144059c884a1816e4e822cca530df6",
+            "chunk-1c43f3784925a7f6068366c715cfba01",
+            "chunk-c117485b160ae024802998830d712258",
+            "chunk-deb04068f2bd9024b458abafd2ec832f",
+            "chunk-a19c1a160a5c1052a386010e759cbeba",
+            "chunk-cc949cbdbbd37c45bb7cfc784b7c261a",
+            "chunk-871836696a6bfac07fe0cd2255679c8a",
+            "chunk-300fabb56181a278911178c061abfce3",
+            "chunk-6ce872beef4adb105553df90ab467464",
+            "chunk-dacf11e4243b16471db8b4e215f903c9",
+            "chunk-5beba26957070274d728a0ef16061a82",
+            "chunk-f641a6bbf8c933ec11970b81e38014c5",
+            "chunk-c7c0ada38c20350998d5fe284492621a",
+            "chunk-66a707e3dc6cc16577bf7e4d4a7a89c8",
+            "chunk-32ab29729d056480d72fcd22d473eb3b",
+            "chunk-6d82f213283d6ed89a357982d778bb0b",
+            "chunk-bbc3b7e02fee1e33f8ceed0a49a4bf6d",
+            "chunk-680beec5d0cf93caca94e7128e59de31",
+            "chunk-6c0d3d58e5be0212a4a569b73229087e",
+            "chunk-d7f555eb5d6dc5bee037faa0fdf4f867",
+            "chunk-785d3ec7a6fd284df40a14f901a4c0e5",
+            "chunk-e428e54287202537e0ab28f760c2bb82",
+            "chunk-a4981b3aa033f320a544709dace7ecd6",
+            "chunk-424f2760327f59918060e05209c9258c",
+            "chunk-93d85ca1db6745348ef666ffc6a510c4",
+            "chunk-faad541df57a51451a24acade1be5966",
+            "chunk-128826996dfa1af76e2bda2fdb42f360",
+            "chunk-5f7f5703da711decf3459519c05cc3d4",
+            "chunk-c372bab670532da449c40764d3154492",
+            "chunk-8e6c6ee137abe6ff63ffb7456ecf717f",
+            "chunk-0c6c394a47e6558396703bebd6152f99",
+            "chunk-3d07a06290980da6fc4a107629dd373a",
+            "chunk-b011789b0f0b778bb2896eb6a7178735",
+            "chunk-b87ec1c075055e37f83c28558664615b",
+            "chunk-f816d69bcd7f490bcb23c9ea2b0d5bf5",
+            "chunk-4e62058cfb49a03ea9376de3b83f1443",
+            "chunk-8694c071dc7942f4c5979ef43de43544",
+            "chunk-6f29e29fb1eb002f8f27fabcdb41c785",
+            "chunk-9df5c8b4a2eaed35a9a7c43710a0bf53",
+            "chunk-05e1f4bc0ae6770e9dfdf48c63c428b8",
+            "chunk-cee583522b9105d8ceac5bd618486bb0",
+            "chunk-78e71f53ab3b82b7605ee6d7244ccb08",
+            "chunk-599cf4555267fa8a40d799bbf39a7e04",
+            "chunk-788ac32db7ebb2bb529fd11348b80f68",
+            "chunk-ab93cd880827859f54f3f2e62582b198",
+            "chunk-9beba0ed53508f0fff653599dcd582d7",
+            "chunk-851d27a483a8aed16bdce6c249606a98",
+            "chunk-d64485b4d8caadfa87c88870eb06a801",
+            "chunk-9244135d3ea454296e32503cced7cc84",
+            "chunk-4a8811b99cbec0ceb9d66c6192f4e02d"
+          ],
+          "document_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "member": "Sociaal En Cultureel Planbureau",
+          "entity_type": "organization",
+          "source_chunk_ids": [
+            "chunk-826b848bf15ed871a1f42229ea8d4eef",
+            "chunk-e479f0623cab70e104e00193a5a2b41b",
+            "chunk-a296e919fbd4a838dd785845136e202f",
+            "chunk-40e4c46c53933f5b34a9ebc3dc7af42d",
+            "chunk-342b58c550002f8df55b151832093d48",
+            "chunk-999ceafab089b06442c73f5d275e73cc",
+            "chunk-8bc3238da2ad6cac57555915898d67eb",
+            "chunk-0d5d0b4086d384f394fab09c9b56cf4d",
+            "chunk-814860d6a018e5a9d4359718d624f169",
+            "chunk-90e036805641b3cbd7556bb92ae095c6",
+            "chunk-d28608b63da61b9cbe8188538d4de1fb",
+            "chunk-785d3ec7a6fd284df40a14f901a4c0e5",
+            "chunk-906258c0aa70d64266b43ebb94582be7",
+            "chunk-a746af17a7a646b9f2057cd26bb54d2c",
+            "chunk-4b89123f878d848c165e294e41a69c44",
+            "chunk-69d2f4247408748b83b71a9ac803a13e",
+            "chunk-84ea5339c0c273e4921703a852042a41",
+            "chunk-d2cd2f557760e8392cf442af50050430",
+            "chunk-a31327e481f5626211ade11444deeb5d",
+            "chunk-9158e0207c485d92c62dff314047d396",
+            "chunk-33399b1191cedfe4888b015c23fce2b6",
+            "chunk-c7c0ada38c20350998d5fe284492621a",
+            "chunk-66a707e3dc6cc16577bf7e4d4a7a89c8",
+            "chunk-5e0904758054423b9fd31ec28e07767f",
+            "chunk-0f457198bc613aa445cac2cd1a6c5a2f",
+            "chunk-7896a4067aee30e2fa80c7a37dc877d2"
+          ],
+          "document_ids": [
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "member": "Sociaal En Cultureel Planbureau (SCP)",
+          "entity_type": "organization",
+          "source_chunk_ids": [
+            "chunk-468004d771f31c9112dd15c2f5a85142",
+            "chunk-5f1cd554b99c51a0a452fd71bfb512d2",
+            "chunk-f91ef687d5750af587b8d1d0dbb1bec7",
+            "chunk-1d33f9b0608d5d6abf3bb5d54ad3ce75"
+          ],
+          "document_ids": [
+            4,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "member": "Sociaal en Cultureel Planbureau",
+          "entity_type": "organization",
+          "source_chunk_ids": [
+            "chunk-8e6c6ee137abe6ff63ffb7456ecf717f",
+            "chunk-33e5722ff97191afc3cce50ef7940855",
+            "chunk-12e1537ce3c00cd700dc0a87d9fcf26a",
+            "chunk-4d88a463452a803a9746c1ecd77a27e7",
+            "chunk-e9cfe13222051a662746ad21fd86373e",
+            "chunk-c83c0d63c73a311ebf743b4fc9a17236",
+            "chunk-46759741a04f8672575c4fc1fd2ad7ee",
+            "chunk-5b10da2d844043eeba408d2f51ef7a86",
+            "chunk-7b8d755931c1dd25f65126ba309c306e",
+            "chunk-b0ed61e60007fccb9f66ff01b09c0847",
+            "chunk-7ef20248f410d2159d86bc1e9077c203",
+            "chunk-67a08245ae456c84000a39e5fb0adb42",
+            "chunk-692ab6da5c4f26052667175fdd0a9809",
+            "chunk-fcb6cefe2e189fbd9a66d1a3222996e1",
+            "chunk-3aa5eabde0d8374a55a326827d39184d",
+            "chunk-a841cf2fc4d2b97ee90accef237b1f0c",
+            "chunk-90c3df2a46e1568d45a6e54a6387e7f2",
+            "chunk-9d4b977cbdeb55efbbd7286ee93b7285",
+            "chunk-a71b21929e3e10b452933846056a6f4b",
+            "chunk-457a7d012904d99b630622d3af96b8c2",
+            "chunk-9c85e92d8c4f8eee9a1f2a2068103eaf",
+            "chunk-b3ea7b1b41bb9e52735d67bea40722fb",
+            "chunk-8a6e4fa308c850e5b912a96476aefb20",
+            "chunk-2bcab0ed4851ce1263f4da5687a6c8b3",
+            "chunk-44e1aa92158477496c1a3b44431f4f85",
+            "chunk-482698b7d96e61b594f1ca07a87d3bb4",
+            "chunk-88fe619621ef46900f8d08edcbb5665e",
+            "chunk-78e42bcd380755c1c8de8283e3bcc89e",
+            "chunk-ffc7a08862f6afeb79fd357f6344650b",
+            "chunk-490d0afcd86a6917ccc8380d7c6562bc",
+            "chunk-e67d5cdabd4ff7b8612803ad4c9c3c29",
+            "chunk-2c2be1202b9ab295a4d08f872f5baa77",
+            "chunk-1b2435ebab66af3c8c7e8eefba5bf1fd",
+            "chunk-27c0e8c5ed63a2080b8abd8b8a1143c1",
+            "chunk-fd7221111cfe6d07c46c2ba21522e4bf",
+            "chunk-4a87a4b597755d5b5fdea4a14da51f63",
+            "chunk-6ab8433a9c2827847fd855a5c6044553",
+            "chunk-ccb430361fced912729c253c7f3658ba",
+            "chunk-150bbc9491aafa7d156b6948b2935591",
+            "chunk-c9f21c74feceab1947fd5b62f5e422a6",
+            "chunk-744135ee6e5de6baeada9a485f0f8e1a",
+            "chunk-976780dffd468fc0852a920ea9e0c9e6",
+            "chunk-78711ec108e432b8234bedafcb57efee",
+            "chunk-91ed0567c4753b7568df5132b667331c",
+            "chunk-5db7a23db5900eaf917a61ac4dfdfe65",
+            "chunk-fccb46d316fcdeff6174a456eaef1167",
+            "chunk-6ce872beef4adb105553df90ab467464",
+            "chunk-f7ba03ced9209c14701172a4eee5af8f",
+            "chunk-dacf11e4243b16471db8b4e215f903c9",
+            "chunk-b9dad5d52473f297d73d05f19c7720a1",
+            "chunk-15498feaa917b7ad0036bc7caaab58a1",
+            "chunk-9158e0207c485d92c62dff314047d396",
+            "chunk-c7bb215f4a19447aad8771c22e0d2f8f",
+            "chunk-1d780909bd6ff70969d18aa212d49fcc",
+            "chunk-cc091f8a914eb652bc9ce4e026c02ce2",
+            "chunk-70aa9c895682f46f3894a71a97abcab8",
+            "chunk-43e5ea2a7bcde8a82c52cba02b3d00e4",
+            "chunk-10174983e939f59de086cb8e9124c520"
+          ],
+          "document_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "member": "Sociaal en Cultureel Planbureau (SCP)",
+          "entity_type": "organization",
+          "source_chunk_ids": [
+            "chunk-15ebd32086d27b52105678b60c07123e",
+            "chunk-992d38ccd34721e6a215a317ed05f0e7",
+            "chunk-65b5bda8ac3c885601649a70032caecd",
+            "chunk-dc7ee6af3192030be1744b7c0c4bb0c2",
+            "chunk-5f7f5703da711decf3459519c05cc3d4",
+            "chunk-15c33b9c95800f91917373d791a23251",
+            "chunk-854b0c131ac5505059177057d107576a",
+            "chunk-b9fdb130c1165582573c4c974e0754fd",
+            "chunk-78752618c18f5ba0ce8200acf8397e6d",
+            "chunk-5f1cd554b99c51a0a452fd71bfb512d2"
+          ],
+          "document_ids": [
+            1,
+            4,
+            5,
+            6,
+            7,
+            8,
+            10
+          ]
+        }
+      ],
+      "reviewer": "Codex source review; not a human identity authority",
+      "reviewed_at": "2026-10-26"
+    },
+    {
+      "concept_id": "aap",
+      "status": "approved",
+      "preferred_name": "Arbeidsaanbodpanel",
+      "entity_type": "data",
+      "members": [
+        "AAP",
+        "Arbeidsaanbodpanel",
+        "Arbeidsaanbodspanel"
+      ],
+      "query_aliases": [
+        "AAP",
+        "Arbeidsaanbodpanel",
+        "Arbeidsaanbodspanel"
+      ],
+      "proofs": [
+        {
+          "document": 10,
+          "pdf_page": 36,
+          "quote": "het zogeheten Arbeidsaanbodpanel (AAP)",
+          "chunk_id": "chunk-1d780909bd6ff70969d18aa212d49fcc",
+          "pdf_sha256": "ec5bc21921fad076b68c4dd4a1bea24709baad970174cc00bbeccc3d865f3e44"
+        },
+        {
+          "document": 10,
+          "pdf_page": 18,
+          "quote": "het Arbeidsaanbodspanel (AAP)",
+          "chunk_id": "chunk-7896a4067aee30e2fa80c7a37dc877d2",
+          "pdf_sha256": "ec5bc21921fad076b68c4dd4a1bea24709baad970174cc00bbeccc3d865f3e44"
+        }
+      ],
+      "member_provenance": [
+        {
+          "member": "AAP",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-540042584f679844c978b8aabdc81d01"
+          ],
+          "document_ids": [
+            10
+          ]
+        },
+        {
+          "member": "Arbeidsaanbodpanel",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-1d780909bd6ff70969d18aa212d49fcc"
+          ],
+          "document_ids": [
+            10
+          ]
+        },
+        {
+          "member": "Arbeidsaanbodspanel",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-7896a4067aee30e2fa80c7a37dc877d2"
+          ],
+          "document_ids": [
+            10
+          ]
+        }
+      ],
+      "reviewer": "Codex source review; not a human identity authority",
+      "reviewed_at": "2026-10-26"
+    },
+    {
+      "concept_id": "lasa",
+      "status": "approved",
+      "preferred_name": "Longitudinal Aging Study Amsterdam",
+      "entity_type": "data",
+      "members": [
+        "LASA",
+        "Longitudinal Aging Study Amsterdam",
+        "Longitudinal Aging Study Amsterdam (LASA)"
+      ],
+      "query_aliases": [
+        "LASA"
+      ],
+      "proofs": [
+        {
+          "document": 4,
+          "pdf_page": 16,
+          "quote": "de Longitudinal Aging Study Amsterdam (LASA)",
+          "chunk_id": "chunk-468004d771f31c9112dd15c2f5a85142",
+          "pdf_sha256": "1d8b25901c3162a8114d03e5dc90085be153df88c5e08b0dc129289a3d9a24a4"
+        }
+      ],
+      "member_provenance": [
+        {
+          "member": "LASA",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-ab93cd880827859f54f3f2e62582b198",
+            "chunk-10174983e939f59de086cb8e9124c520",
+            "chunk-0c6c394a47e6558396703bebd6152f99",
+            "chunk-de17e6394298758d432378684e981632",
+            "chunk-53e2c25b03db4efe9c18c7e67e19af63",
+            "chunk-3e678aa02023faec4d9ce949cd77c17f",
+            "chunk-f816d69bcd7f490bcb23c9ea2b0d5bf5",
+            "chunk-098efb17a163c6376612b5128c277455"
+          ],
+          "document_ids": [
+            4
+          ]
+        },
+        {
+          "member": "Longitudinal Aging Study Amsterdam",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-ceaa45916f8b391822dcb66489070a68"
+          ],
+          "document_ids": [
+            4
+          ]
+        },
+        {
+          "member": "Longitudinal Aging Study Amsterdam (LASA)",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-468004d771f31c9112dd15c2f5a85142"
+          ],
+          "document_ids": [
+            4
+          ]
+        }
+      ],
+      "reviewer": "Codex source review; not a human identity authority",
+      "reviewed_at": "2026-10-26"
+    },
+    {
+      "concept_id": "iho24",
+      "status": "approved",
+      "preferred_name": "Enquête Informele Hulp en Ondersteuning (IHO) 2024",
+      "entity_type": "data",
+      "members": [
+        "Informele Hulp en Ondersteuning 2024 (IHO24)",
+        "Enquête Informele Hulp en Ondersteuning (IHO) 2024",
+        "IHO 2024",
+        "IHO24",
+        "IHO24-onderzoek"
+      ],
+      "query_aliases": [
+        "IHO24",
+        "IHO 2024",
+        "IHO’24",
+        "IHO'24"
+      ],
+      "proofs": [
+        {
+          "document": 2,
+          "pdf_page": 7,
+          "quote": "de enquête Informele Hulp en Ondersteuning (IHO) 2024",
+          "chunk_id": "chunk-d0c5a3a48e74c4371f6a62f8892656dd",
+          "pdf_sha256": "8ebe11b58f0b6db9735e9499b54523ad607200e51ae766b10d7b6cdb2b8ecbed"
+        },
+        {
+          "document": 2,
+          "pdf_page": 16,
+          "quote": "respondenten in het IHO’24-onderzoek",
+          "chunk_id": "chunk-b0ed61e60007fccb9f66ff01b09c0847",
+          "pdf_sha256": "8ebe11b58f0b6db9735e9499b54523ad607200e51ae766b10d7b6cdb2b8ecbed"
+        }
+      ],
+      "member_provenance": [
+        {
+          "member": "Informele Hulp en Ondersteuning 2024 (IHO24)",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-78711ec108e432b8234bedafcb57efee"
+          ],
+          "document_ids": [
+            3
+          ]
+        },
+        {
+          "member": "Enquête Informele Hulp en Ondersteuning (IHO) 2024",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-d0c5a3a48e74c4371f6a62f8892656dd"
+          ],
+          "document_ids": [
+            2
+          ]
+        },
+        {
+          "member": "IHO 2024",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-003eb3a6585ec7a74009f15fa688b1a4"
+          ],
+          "document_ids": [
+            2
+          ]
+        },
+        {
+          "member": "IHO24",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-d11ab24096651ac8692cd4d97fb2fccb",
+            "chunk-68e54389a913fc54f6cf5bb8631bed01",
+            "chunk-788ac32db7ebb2bb529fd11348b80f68",
+            "chunk-6c0d3d58e5be0212a4a569b73229087e",
+            "chunk-785d3ec7a6fd284df40a14f901a4c0e5",
+            "chunk-604bccf7e5cdac176601eb9117f108f8",
+            "chunk-424f2760327f59918060e05209c9258c"
+          ],
+          "document_ids": [
+            2
+          ]
+        },
+        {
+          "member": "IHO24-onderzoek",
+          "entity_type": "data",
+          "source_chunk_ids": [
+            "chunk-b0ed61e60007fccb9f66ff01b09c0847"
+          ],
+          "document_ids": [
+            2
+          ]
+        }
+      ],
+      "reviewer": "Codex source review; not a human identity authority",
+      "reviewed_at": "2026-10-26"
+    },
+    {
+      "concept_id": "wtmo",
+      "status": "approved",
+      "preferred_name": "Wet transparantie en tegengaan ondermijning door maatschappelijke organisaties",
+      "entity_type": "concept",
+      "members": [
+        "Wtmo",
+        "Wet Transparantie en Tegengaan Ondermijning door Maatschappelijke Organisaties",
+        "Wet transparantie en tegengaan ondermijning door maatschappelijke organisaties",
+        "Wet Transparantie En Tegengaan Ondermijning Door Maatschappelijke Organisaties"
+      ],
+      "query_aliases": [
+        "Wtmo"
+      ],
+      "proofs": [
+        {
+          "document": 9,
+          "pdf_page": 5,
+          "quote": "Wet transparantie en tegengaan ondermijning door maatschappelijke organisaties (Wtmo)",
+          "chunk_id": "chunk-33399b1191cedfe4888b015c23fce2b6",
+          "pdf_sha256": "26d88ae3d318983fc8516d2f0de4c9748af7ac64216bd1064b9fd9a712a2807d"
+        },
+        {
+          "document": 9,
+          "pdf_page": 6,
+          "quote": "maatschappelijke organisaties (vanaf nu: Wtmo)",
+          "chunk_id": "chunk-33399b1191cedfe4888b015c23fce2b6",
+          "pdf_sha256": "26d88ae3d318983fc8516d2f0de4c9748af7ac64216bd1064b9fd9a712a2807d"
+        },
+        {
+          "document": 9,
+          "pdf_page": 6,
+          "quote": "maatschappelijke organisaties (vanaf nu: Wtmo)",
+          "chunk_id": "chunk-718c1a2fb46479526c0a503b87d6d8cd",
+          "pdf_sha256": "26d88ae3d318983fc8516d2f0de4c9748af7ac64216bd1064b9fd9a712a2807d"
+        }
+      ],
+      "member_provenance": [
+        {
+          "member": "Wtmo",
+          "entity_type": "concept",
+          "source_chunk_ids": [
+            "chunk-becbaf91c0869557b6cefec8de04ef3b",
+            "chunk-c3c477e4a96f4dee6ded569a35b127cd",
+            "chunk-6f29e29fb1eb002f8f27fabcdb41c785",
+            "chunk-9483e5db2e48510921baa052d16700d0",
+            "chunk-278ac4ea1ee32b99a6f4dea66048f90c",
+            "chunk-89f02b469678191819ab21fff4503801",
+            "chunk-70341523cfd4e42d8c4ac177dd6c1ca3",
+            "chunk-faad541df57a51451a24acade1be5966",
+            "chunk-8dceef52a837c55ad0c5bb3fc982ef47",
+            "chunk-9b025979fb831234f6a90823b66a6095",
+            "chunk-2eeee6c3bee3485ab260ed75d9ac3290",
+            "chunk-268eef5d935c6c4a22bfdf28174dadc6",
+            "chunk-70aa9c895682f46f3894a71a97abcab8",
+            "chunk-7e298cac97e9dd9f57066ee608508f7b",
+            "chunk-1cbabcdae6d41f9762273207cd7452a5",
+            "chunk-9ffe0af3813a60154d2060775cb117d2",
+            "chunk-fccb46d316fcdeff6174a456eaef1167",
+            "chunk-568f9faf13dff4d2c53dd2dcdb964ec9",
+            "chunk-2c00905f57cdf07ded1b2a7436b0e6ea",
+            "chunk-3ad299f4e42f2b7c6193f244c0ccfd42",
+            "chunk-fdf91c6a9914d694bb9205db1ef4a351",
+            "chunk-d64485b4d8caadfa87c88870eb06a801",
+            "chunk-12582235f8d7fdbbc0fb9d49e56976fa",
+            "chunk-e403a6b3c312e02e38c0f44df1335015",
+            "chunk-896b7707ce52ce8e64bf1acaf8e1d3ff",
+            "chunk-7853e688c3b833699b57f651fa6b529f",
+            "chunk-b42e1cf319c0fd1e32666d01b7cf30ea",
+            "chunk-cc30e37ad2d9e25ce7f69eca48d53083",
+            "chunk-3bb6026b2f8288c2c8619cfda5f193ad",
+            "chunk-24be607c691f455fedcaa4d27bc452c0",
+            "chunk-e07e749a5d46a5386ea6e1eaddb465c4",
+            "chunk-718c1a2fb46479526c0a503b87d6d8cd",
+            "chunk-00174bb0519d4207c5651a30d7280f25",
+            "chunk-18b7588c72b29659468345e9de802401",
+            "chunk-74e9e26caa4a86b37a1f40abca69be11",
+            "chunk-a7cb3f50b4df38f08b4ecac2a16cb238",
+            "chunk-e479f0623cab70e104e00193a5a2b41b",
+            "chunk-e428e54287202537e0ab28f760c2bb82",
+            "chunk-c08549c42754475b8a0c2d913ff5757a",
+            "chunk-901c155dca24cd521f0e1e6b90b2458e",
+            "chunk-99d5c483eaaa8470612eb6b2234dcf2a",
+            "chunk-0fcb7dfcb0f4c2e7505e0709a0204cfa",
+            "chunk-c6cadbc7ae78286a65a68ad4b836cd87",
+            "chunk-c7bd26ec2de06139e7e9ee09f7bb1cad",
+            "chunk-d119513d00c9f8bf2432d5aad033d343",
+            "chunk-f667c1e325b22389d1b8514d2a05f4ce",
+            "chunk-2ca1583b8e9ad796f18fadea971f0a4d",
+            "chunk-3981887783579e8a73361811472a85ff",
+            "chunk-6fbe958c144fcbfcccbe07c540ec3f2b",
+            "chunk-34861725112eb02ce7585c89c0085f99",
+            "chunk-0fd3cd587b8d0a176dcc493b7c80ec2f",
+            "chunk-5993d6e8eca051b09ba42619380c8484",
+            "chunk-2754bd3ebe4e65774ccc9dd8c1d9d6a0",
+            "chunk-11af203a3312e2843d2a88e1d43db472",
+            "chunk-ed52f2fd17be7638ac8ec48da8add8cd",
+            "chunk-ffc7a08862f6afeb79fd357f6344650b",
+            "chunk-0fa19595c83b8c78fa6c034c635d2d68",
+            "chunk-e7e794aae2d13c03357e6c5d6d8ccb7a",
+            "chunk-8063c2acf571f6b84679b5b505869c21",
+            "chunk-a19c1a160a5c1052a386010e759cbeba",
+            "chunk-06f29849125b27883fb66a7751530365",
+            "chunk-137f4af810fea55ea5ede1908ea30576"
+          ],
+          "document_ids": [
+            8,
+            9
+          ]
+        },
+        {
+          "member": "Wet Transparantie en Tegengaan Ondermijning door Maatschappelijke Organisaties",
+          "entity_type": "concept",
+          "source_chunk_ids": [
+            "chunk-718c1a2fb46479526c0a503b87d6d8cd",
+            "chunk-976780dffd468fc0852a920ea9e0c9e6",
+            "chunk-21a57d9b2325a3b2a087c07e3863c138"
+          ],
+          "document_ids": [
+            8,
+            9
+          ]
+        },
+        {
+          "member": "Wet transparantie en tegengaan ondermijning door maatschappelijke organisaties",
+          "entity_type": "concept",
+          "source_chunk_ids": [
+            "chunk-05e1f4bc0ae6770e9dfdf48c63c428b8"
+          ],
+          "document_ids": [
+            8
+          ]
+        },
+        {
+          "member": "Wet Transparantie En Tegengaan Ondermijning Door Maatschappelijke Organisaties",
+          "entity_type": "concept",
+          "source_chunk_ids": [
+            "chunk-33399b1191cedfe4888b015c23fce2b6"
+          ],
+          "document_ids": [
+            9
+          ]
+        }
+      ],
+      "reviewer": "Codex source review; not a human identity authority",
+      "reviewed_at": "2026-10-26"
+    }
+  ],
+  "rejected_or_unapproved": [
+    {
+      "nodes": [
+        "WTMO",
+        "Wet transparantie en tegengaan ondermijning door maatschappelijke organisaties (Wtmo)"
+      ],
+      "reason": "content type differs from concept; no automatic type override or bill/report identity assertion."
+    },
+    {
+      "nodes": [
+        "IZG",
+        "Informele Zorg",
+        "Informele zorg"
+      ],
+      "reason": "Data abbreviation versus general concept; do not collapse the dataset with all informal care."
+    },
+    {
+      "nodes": [
+        "LASA 92-19",
+        "LASA 1992–2019",
+        "AAP 2012-2024",
+        "AAP-gegevens 2012-2024",
+        "IZG2019",
+        "Informele Zorg 2019"
+      ],
+      "reason": "Year-bounded data subsets/waves are not automatically identical to the full study."
+    },
+    {
+      "nodes": [
+        "SCP/CBS",
+        "SCP/VU",
+        "SCP-bewerking",
+        "Sociaal Cultureel Planbureau",
+        "Sociaal-Cultureel Planbureau (SCP)"
+      ],
+      "reason": "Joint-credit labels or unreviewed non-exact names; no broad publisher merge."
+    },
+    {
+      "nodes": [
+        "WPH-Model|"
+      ],
+      "reason": "Unknown type/malformed name; not automatically repaired."
+    }
+  ]
+}

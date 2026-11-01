@@ -1,0 +1,41 @@
+from dataclasses import dataclass, field
+import os
+from pathlib import Path
+from uuid import UUID
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_ORG = UUID('c3cbcfc8-982c-41a2-a110-4fa84848b784')
+DEFAULT_COLLECTION = UUID('9db687fc-320a-4e75-95d9-b7a5fe8c09e0')
+
+@dataclass
+class Settings:
+    database_url: str = field(default_factory=lambda: os.environ['BRON_DATABASE_URL'])
+    encryption_key: str = field(default_factory=lambda: os.environ['BRON_ENCRYPTION_KEY'])
+    data_dir: Path = field(default_factory=lambda: Path(os.getenv('BRON_DATA_DIR', str(ROOT/'var'))).resolve())
+    shared_api_key: str = field(default_factory=lambda: os.getenv('BRON_SHARED_API_KEY', ''))
+    api_base: str = field(default_factory=lambda: os.getenv('BRON_API_BASE', 'https://api.openai.com/v1'))
+    model: str = field(default_factory=lambda: os.getenv('BRON_MODEL', 'gpt-6-luna'))
+    allowed_domain: str = field(default_factory=lambda: os.getenv('BRON_ALLOWED_DOMAIN', 'scp.nl'))
+    admin_emails: tuple = field(default_factory=lambda: tuple(e.strip().lower() for e in os.getenv('BRON_ADMIN_EMAILS','').split(',') if e.strip()))
+    access_config: str = field(default_factory=lambda: os.getenv('BRON_ACCESS_CONFIG',''))
+    dev_user: str = field(default_factory=lambda: os.getenv('BRON_DEV_USER',''))
+    allowed_hosts: tuple = field(default_factory=lambda: tuple(os.getenv('BRON_ALLOWED_HOSTS','127.0.0.1,localhost').split(',')))
+    import_roots: dict = field(default_factory=dict)
+    max_concurrent: int = field(default_factory=lambda: int(os.getenv('BRON_MAX_CONCURRENT','20')))
+    per_user_concurrent: int = field(default_factory=lambda: int(os.getenv('BRON_PER_USER_CONCURRENT','2')))
+    max_upload_bytes: int = 50*1024*1024
+    max_batch_files: int = 500
+    max_batch_bytes: int = 500*1024*1024
+    ingestion_workers: int = field(default_factory=lambda: int(os.getenv('BRON_INGESTION_WORKERS','2')))
+
+    def __post_init__(self):
+        import json
+        from cryptography.fernet import Fernet
+        Fernet(self.encryption_key.encode())
+        if not 1<=self.max_concurrent<=100 or not 1<=self.per_user_concurrent<=self.max_concurrent or not 1<=self.ingestion_workers<=8:
+            raise ValueError('Invalid concurrency limits.')
+        if not self.import_roots:
+            self.import_roots = json.loads(os.getenv('BRON_IMPORT_ROOTS','{}'))
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        if not self.dev_user and not self.access_config:
+            raise ValueError('Configure BRON_ACCESS_CONFIG for authenticated access, or explicit loopback-only BRON_DEV_USER.')

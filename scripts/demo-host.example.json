@@ -1,0 +1,12 @@
+{
+  "python": "C:/path/to/bron/.venv/Scripts/python.exe",
+  "cloudflared": "C:/path/to/cloudflared.exe",
+  "port": 9635,
+  "env_file": "C:/path/to/bron/secrets/demo.env",
+  "public_hostname": "YOUR-WORKER.YOUR-ACCOUNT.workers.dev",
+  "account_id": "YOUR_CLOUDFLARE_ACCOUNT_ID",
+  "worker_name": "bron",
+  "worker_token_file": "C:/path/to/bron/secrets/worker-token.dpapi",
+  "pg_control": "C:/path/to/pgsql/bin/pg_ctl.exe",
+  "pg_data": "C:/path/to/postgres-data"
+}

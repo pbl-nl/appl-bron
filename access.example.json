@@ -1,0 +1,4 @@
+{
+  "team_domain": "https://YOUR-TEAM.cloudflareaccess.com",
+  "audience": "REPLACE_WITH_THE_ACCESS_APPLICATION_64_CHARACTER_AUDIENCE"
+}
