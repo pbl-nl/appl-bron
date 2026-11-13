@@ -1,8 +1,8 @@
-# BRON 3.5
+# BRON 4
 
 BRON searches a document collection, writes a Dutch answer, and links its claims to the original source passages. It combines word search, meaning search and graph connections, then selects evidence and reviews the answer.
 
-**Current release: 3.5.0.** This repository is the source of truth for new releases. Future versions use Git commits and tags; do not create another copied version folder. The interface is Dutch; this entry point is in English.
+**Current release: 4.0.0.** This repository is the source of truth for new releases. Future versions use Git commits and tags; do not create another copied version folder. The interface is Dutch; this entry point is in English.
 
 [Open the BRON demo](https://bron.knwittenberg.workers.dev/webui/) — existing SCP sign-in required. The demo depends on its Windows host staying awake and online.
 
@@ -10,6 +10,7 @@ BRON searches a document collection, writes a Dutch answer, and links its claims
 
 | I want to… | Open |
 | --- | --- |
+| Run my own copy and try my first question | [Step-by-step handout](docs/GETTING_STARTED.md) |
 | Understand the whole system | [Architecture in simple words](docs/ARCHITECTURE.md) |
 | Open the visual overview | [Standalone HTML](docs/architecture.html) · [one-page PDF](docs/architecture.pdf) |
 | Compare all tested feature options | [76-row experiment table](docs/experiments/all-experiments.md) · [searchable HTML](docs/experiments/experiments.html) |
@@ -33,7 +34,13 @@ Documents, indexes, database dumps, chat histories, model responses, user accoun
 
 ## Run a fresh installation
 
-You need Python 3.12, PostgreSQL 17, Bun for the interface, and access to the configured model and embedding API. Alternatively use the supplied Docker Compose setup after building the interface.
+**Windows: double-click `Start-BRON.vbs`.** BRON opens its local setup window in your browser, guides you through prerequisites and PostgreSQL, then opens the first-run provider/model/API dialog. Later starts reuse your settings and reopen the existing app. `Start-Local.cmd` is the console fallback. Wait until document processing and answers have finished, then double-click `Stop-Local.cmd` to stop the local instance.
+
+You need Python 3.12 or 3.13 and a running PostgreSQL 17 installation. The release ZIP includes the built interface; a source download also needs Bun. Setup installs application dependencies and creates a dedicated database/role from the PostgreSQL administrator credentials, or connects to an existing database. The administrator password is not saved. The local app uses **http://127.0.0.1:9636/webui/**, `.env.starter` and `var/local-starter/data`, separately from the public demo. Follow [Getting started](docs/GETTING_STARTED.md).
+
+The provider window offers OpenAI or an OpenAI-compatible Chat Completions API, a model, endpoint and encrypted personal key. Embeddings have their own endpoint/model/key settings. **Testen en opslaan** tests both services before saving; this can incur a small API charge. Local hosting does not make external model processing offline.
+
+The commands below build the interface for source installations and shared hosting:
 
 ```sh
 git clone https://github.com/KevinWittenberg/BRON.git
@@ -51,7 +58,7 @@ docker compose build
 docker compose up -d
 ```
 
-The app listens on the host's loopback port **9635**. `/health` reports `3.5.0` and checks the database. Publish it only through the authenticated proxy described in the deployment guide. For a direct Python setup, configure the database URL, encryption key and identity settings before `python -B run.py`. [Local setup and checks](CONTRIBUTING.md#local-setup-and-checks) lists the commands.
+The app listens on the host's loopback port **9635**. `/health` reports `4.0.0` and checks the database. Publish it only through the authenticated proxy described in the deployment guide. For a direct Python setup, configure the database URL, encryption key and identity settings before `python -B run.py`. [Local setup and checks](CONTRIBUTING.md#local-setup-and-checks) lists the commands.
 
 ## What the answer pipeline does
 

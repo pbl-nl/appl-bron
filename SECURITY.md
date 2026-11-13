@@ -8,6 +8,8 @@ Before pushing, run `python scripts/check_repository.py`. It examines the staged
 
 Real credentials stay in the host's secret configuration. Example files contain placeholders. Test identities and fake credentials in tests are synthetic. Use a no-reply Git author address to keep a personal email out of commit metadata.
 
-Cloudflare Access and BRON's JWT checks protect the public demo. Collection permissions are enforced in PostgreSQL. Never tunnel a development-identity instance, remove the login gate, or publish the database port. The Windows launcher checks the version and anonymous rejection before updating the Worker.
+Cloudflare Access and BRON's JWT checks protect the public demo. Collection permissions are enforced in PostgreSQL. Never tunnel a development-identity instance, remove the login gate, or publish the database port. The Windows demo launcher checks the version and anonymous rejection before updating the Worker.
 
 If a real credential is ever committed, revoke/rotate it first; deleting the visible file does not remove it from Git history. Coordinate history repair and affected access separately. Do not place credentials, personal records or raw conversations in issues or pull requests.
+
+The local launcher creates `.env.starter` with the application database connection and encryption key. PostgreSQL administrator credentials are used during setup and are not saved. Protect and back up this file with the database and originals. Local startup binds to loopback and does not alter the public demo configuration.

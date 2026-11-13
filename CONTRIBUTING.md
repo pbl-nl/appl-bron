@@ -10,7 +10,7 @@ Use GitHub's no-reply address for commits if you do not want a personal email in
 
 ## Local setup and checks
 
-Use Python 3.12 and PostgreSQL 17. Create a virtual environment and install `requirements.txt`. Configure a local `.env.local` with `BRON_DATABASE_URL`, a Fernet `BRON_ENCRYPTION_KEY`, and the explicit loopback-only `BRON_DEV_USER`. Only opt into a shared model credential deliberately. Tests use stubbed provider calls; the database test role must be allowed to create disposable test databases.
+Use Python 3.12 or 3.13 and PostgreSQL 17. For guided local setup use `Start-BRON.vbs`; the commands below are the manual development route. Create a virtual environment and install `requirements.txt`. Configure a local `.env.local` with `BRON_DATABASE_URL`, a Fernet `BRON_ENCRYPTION_KEY`, and the explicit loopback-only `BRON_DEV_USER`. Only opt into a shared model credential deliberately. Tests use stubbed provider calls; the database test role must be allowed to create disposable test databases.
 
 ```sh
 python -m venv .venv
@@ -33,10 +33,10 @@ Activate the virtual environment before the Python commands, or use its Python e
 
 ## Before a release
 
-1. Update the version in `backend/version.py`, `ui/package.json`, `compose.yaml`, `package_hosting.py` and version checks in the Windows demo scripts. Record behavior and validation in `CHANGELOG.md`.
+1. Update the version in `backend/version.py`, `ui/package.json`, `compose.yaml` and version checks in the Windows demo scripts. `package_hosting.py` derives its archive version from `backend/version.py`. Record behavior and validation in `CHANGELOG.md` and `docs/RELEASE_CHECKS.md`.
 2. Run backend/authentication tests, UI tests/typecheck/build and applicable proxy checks. Keep live benchmark costs separate from functional tests.
 3. Stage only intended source and documentation changes. Run `python scripts/check_repository.py` and review `git diff --cached --stat` and `git diff --cached`.
-4. Commit, push, and tag the reviewed commit. Keep release tags immutable.
+4. Build with `python package_hosting.py` after staging intended new files and deleted paths. Inspect the archive and manifest. Validate first-run setup and collection flow in a browser, including visual/output confirmation. Commit, push, and tag the reviewed commit. Keep release tags immutable.
 5. Back up the database, original-file volume and encryption key separately. Deploy the tagged source with private configuration, then check `/health`, anonymous rejection, a real login, a question and a source link.
 
 Do not treat a passing login page as proof that answering works. Do not change experimental defaults based on a single favorable example; retain denominators, costs and negative results in the experiment record.
@@ -44,3 +44,5 @@ Do not treat a passing login page as proof that answering works. Do not change e
 ## What belongs in Git
 
 Code, deterministic test fixtures, dependency manifests, documentation and aggregate experiment summaries belong here. Secrets, real user records, provider transcripts, uploaded files, indexes, database backups, runtime logs and dependency folders do not. The ignore rules and staged-content checker support review; they are not a substitute for it.
+
+The [release workflow](docs/RELEASE_AUTOMATION.md) validates PRs and publishes the compiled ZIP and immutable version tag only after checks pass on main.

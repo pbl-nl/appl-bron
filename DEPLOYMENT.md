@@ -1,8 +1,9 @@
-# Overdracht aan de hostingpartner
+# BRON 4 - overdracht aan de hostingpartner
+
+Voor lokaal gebruik met één starticoon: [Getting started](docs/GETTING_STARTED.md). Deze handleiding beschrijft gedeelde, geauthenticeerde hosting.
 
 Lever de applicatie als container aan met een aparte PostgreSQL-database en
-persistent bestandsvolume. Deze map bevat de Dockerfile, Compose-configuratie,
-gebouwde webinterface, broncode en configuratievoorbeelden. `package_hosting.py`
+persistent bestandsvolume. De release-ZIP bevat de Dockerfile, Compose-configuratie, gebouwde webinterface, broncode en configuratievoorbeelden. Bouw bij een source-download eerst `ui/`. `package_hosting.py`
 maakt hiervan een ZIP zonder gegevens, API-sleutels, lokale omgeving of backups.
 De container is op deze Windows-machine nog niet gebouwd: Docker is hier niet
 geïnstalleerd. De partner moet de image bouwen en de stagingcontroles uitvoeren.
@@ -59,15 +60,14 @@ opgehaald. Het model is configureerbaar met `BRON_MODEL`; deze versie is getest
 met de aanwezige `gpt-6-luna`-configuratie en `text-embedding-3-small` (1536 dimensies).
 Controleer dat de accounts van gebruikers toegang hebben tot deze modellen.
 
+Hosted endpoints en modellen blijven serverbeheer. `BRON_API_BASE`/`BRON_MODEL` kiezen de chat-API; `BRON_EMBEDDING_API_BASE`/`BRON_EMBEDDING_MODEL` kiezen embeddings. Optioneel is `BRON_SHARED_EMBEDDING_API_KEY` een aparte embeddingsleutel. De API moet OpenAI-compatibel zijn; embeddings vereisen 1536 dimensies. Wijzig de embeddingruimte van bestaande documenten niet zonder een afzonderlijke installatie/herindexering.
+
 ## Gegevens overzetten en herstellen
 
-De bestaande v2-data zijn reeds naar de lokale v3-database gemigreerd. Voor hosting
-verdient een PostgreSQL-dump plus de v3-bestandsmap de voorkeur boven opnieuw
-ingesten. Maak een gecoördineerde backup tijdens een korte onderhoudspauze:
+Gebruik voor een hostmigratie een PostgreSQL-dump plus de bijbehorende bestandsmap. Opnieuw indexeren is voor deze release niet nodig. Maak een gecoördineerde backup tijdens een korte onderhoudspauze:
 
 1. Stop de app zodat geen vragen, uploads of indexeringen meer schrijven.
-2. Maak met `pg_dump -Fc` een dump van de geconfigureerde database (lokaal voor
-   v3.5 `bron_v35`; wachtwoord via secret/env,
+2. Maak met `pg_dump -Fc` een dump van de geconfigureerde database (wachtwoord via secret/env,
    nooit in een commando dat in logs terechtkomt).
 3. Archiveer `var/collections` respectievelijk het `application-data`-volume.
    Originele bestanden en bronmetadata zijn samen met de DB nodig. Scratch- en
@@ -81,11 +81,7 @@ ingesten. Maak een gecoördineerde backup tijdens een korte onderhoudspauze:
    documentaantallen, bronweergave en persoonlijk sleutelgebruik.
 6. Bewaar de backup en voer regelmatig een herstelproef in een aparte omgeving uit.
 
-De v2-snapshot blijft beschikbaar voor rollback. Overschakelen naar v2 herstelt de
-oude applicatie en oude gegevens; nieuwe v3-chats of uploads worden niet terugvertaald.
-De eenmalige v2-import is afgerond en gearchiveerd. v3.5 herstelt de database
-en bestanden uit een gecontroleerde v3-back-up; heringestie is niet nodig.
-Zie [README](README.md) voor de lokale v3.5-locatie en [onderzoekshistorie](RESEARCH_HISTORY.md) voor de migratiebesluiten.
+Bewaar de oude release met de passende database- en bestandsback-up voor rollback. Nieuwe chats en uploads worden niet automatisch naar oude versies terugvertaald. Historische migratiebesluiten staan in [de onderzoekshistorie](RESEARCH_HISTORY.md).
 
 ## Servermappen en opschalen
 

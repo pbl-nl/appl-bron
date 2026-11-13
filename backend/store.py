@@ -38,13 +38,20 @@ class Store:
             # stores the exact vectors, with bounded CPU ranking as a fallback.
             available = await c.fetchval("SELECT EXISTS(SELECT 1 FROM pg_available_extensions WHERE name='vector')")
             if available:
-                await c.execute('CREATE EXTENSION IF NOT EXISTS vector')
-                self.vector_extension = True
+                try:
+                    # A failed optional extension must not abort schema setup.
+                    async with c.transaction():
+                        await c.execute('CREATE EXTENSION IF NOT EXISTS vector')
+                    self.vector_extension = True
+                except asyncpg.InsufficientPrivilegeError:
+                    self.vector_extension = False
             await c.execute('INSERT INTO organisations VALUES($1,$2) ON CONFLICT DO NOTHING',DEFAULT_ORG,'SCP')
             await c.execute("INSERT INTO collections(id,name,description,kind,organisation_id) VALUES($1,'SCP-publicaties','Gedeelde organisatorische kennis','organisation',$2) ON CONFLICT DO NOTHING",DEFAULT_COLLECTION,DEFAULT_ORG)
             await c.execute(Path(__file__).with_name('access_schema.sql').read_text(encoding='utf-8'))
             for email in self.settings.admin_emails:
                 await c.execute("INSERT INTO organisation_accounts(organisation_id,email,role) VALUES($1,$2,'admin') ON CONFLICT DO NOTHING",DEFAULT_ORG,email)
+        from .provider_settings import load
+        await load(self)
         return self
 
     async def close(self):
@@ -89,16 +96,18 @@ class Store:
         return await self.collection(user,identifier)
 
     async def credential_status(self,user):
-        row=await self.pool.fetchrow('SELECT suffix,updated_at FROM credentials WHERE user_id=$1',user)
-        return {'personal_key':bool(row),'suffix':row['suffix'] if row else None,'shared_key_available':bool(self.settings.shared_api_key),'source':'personal' if row else 'organisation','model':self.settings.model,'embedding_model':'text-embedding-3-small'}
+        from .provider_settings import status
+        return await status(self,user)
 
     async def set_key(self,user,key):
-        if key is None:
-            await self.pool.execute('DELETE FROM credentials WHERE user_id=$1',user)
-        else:
-            if not isinstance(key,str) or not 20<=len(key.strip())<=512 or any(ch.isspace() for ch in key.strip()): raise HTTPException(422,'Voer een geldige API-sleutel in.')
-            key=key.strip()
-            await self.pool.execute('INSERT INTO credentials VALUES($1,$2,$3,now()) ON CONFLICT(user_id) DO UPDATE SET ciphertext=excluded.ciphertext,suffix=excluded.suffix,updated_at=now()',user,self.cipher.encrypt(key.encode()).decode(),key[-4:])
+        async with self.pool.acquire() as db,db.transaction():
+            await db.execute('SELECT pg_advisory_xact_lock(71280334)')
+            if key is None:
+                await db.execute('DELETE FROM credentials WHERE user_id=$1',user)
+            else:
+                if not isinstance(key,str) or not 20<=len(key.strip())<=512 or any(ch.isspace() for ch in key.strip()): raise HTTPException(422,'Voer een geldige API-sleutel in.')
+                key=key.strip()
+                await db.execute('INSERT INTO credentials(user_id,ciphertext,suffix,updated_at) VALUES($1,$2,$3,now()) ON CONFLICT(user_id) DO UPDATE SET ciphertext=excluded.ciphertext,suffix=excluded.suffix,updated_at=now()',user,self.cipher.encrypt(key.encode()).decode(),key[-4:])
         return await self.credential_status(user)
 
     async def credential(self,user):
@@ -106,6 +115,20 @@ class Store:
         if row: return self.cipher.decrypt(row['ciphertext'].encode()).decode(),'personal'
         if self.settings.shared_api_key: return self.settings.shared_api_key,'organisation'
         raise HTTPException(422,'Stel eerst je API-sleutel in bij Instellingen, of vraag de beheerder om een organisatiesleutel.')
+
+    async def embedding_credential(self,user,chat_key):
+        return (await self.provider_credentials(user))['embedding_key']
+
+    async def provider_credentials(self,user):
+        from .provider_settings import snapshot
+        async with self.pool.acquire() as db,db.transaction():
+            await db.execute('SELECT pg_advisory_xact_lock(71280334)')
+            connection=await snapshot(self,db,user)
+        if not connection['key']:
+            raise HTTPException(422,'Stel eerst je API-sleutel in bij Instellingen.')
+        if not connection['embedding_key']:
+            raise HTTPException(422,'Stel een aparte API-sleutel voor het embeddingmodel in bij Instellingen.')
+        return connection
 
     async def usage(self,user):
         rows=await self.pool.fetch("""SELECT stage,model,credential_source,count(*) AS calls,

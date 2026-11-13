@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
@@ -129,6 +130,22 @@ class CollectionsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.status_code,422)
         r=await self.client.get(path+'/bibliotheek')
         self.assertFalse(any(d['queryable'] for d in r.json()['publications']))
+    async def test_upload_file_copy_keeps_api_event_loop_responsive(self):
+        import shutil
+        collection=await self.create()
+        original=shutil.copyfile
+        heartbeat=asyncio.Event()
+        loop=asyncio.get_running_loop()
+        responsive=[]
+        def slow_copy(*args,**kwargs):
+            loop.call_soon_threadsafe(heartbeat.set)
+            time.sleep(.12)  # Reproduce a slow disk while staging a local upload.
+            responsive.append(heartbeat.is_set())
+            return original(*args,**kwargs)
+        with patch('backend.ingestion.shutil.copyfile',side_effect=slow_copy):
+            result=await self.client.post('/api/collections/'+collection+'/uploads',files={'files':('local.txt',b'Local document contents')})
+        self.assertEqual(result.status_code,202,result.text)
+        self.assertEqual(responsive,[True],'Staging an upload blocked the API event loop')
     async def test_server_paths_require_explicit_user_grant(self):
         collection=await self.create();root=Path(self.temp.name)/'imports';(root/'nested').mkdir(parents=True)
         (root/'nested'/'one.txt').write_text('A document for server import',encoding='utf-8')

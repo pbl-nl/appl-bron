@@ -22,10 +22,11 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | Bestand | Verantwoordelijkheid |
 | --- | --- |
 | `run.py` | Configuratie laden en Uvicorn starten; lokale poort 9635. |
+| `Start-BRON.vbs`, `Start-Local.cmd`, `Stop-Local.cmd`, `scripts/local_starter.py` | Lokale start, browserinrichting, PostgreSQL en stoppen; eigen configuratie op poort 9636. |
 | `Start-Collections.ps1` | Bestaande lokale PostgreSQL en app starten, versie controleren, logs bewaren. |
 | `backend/app.py` | FastAPI-lifecycle, geautoriseerde collectie-/document-/chat-/query-/bronroutes en streaming. |
 | `backend/config.py` | Instellingen, vaste organisatie-/collectie-ID's en configuratievalidatie. |
-| `backend/version.py` | Release-identiteit 3.5.0 voor de API. |
+| `backend/version.py` | Release-identiteit 4.0.0 voor de API. |
 | `backend/store.py` | PostgreSQL-transacties, collecties, documenten, chats, credentials, jobs, usage en queryleases. |
 | `backend/schema.sql` | Basisschema en indexen voor de collectieapp. |
 | `backend/access_schema.sql` | Migratie voor accounts, groepen, toegangsrechten en beheerlogboek. |
@@ -95,14 +96,14 @@ outline-, layout- en proportionprototypes staan alleen in de historische back-up
 | `ui/src/features/Administration.tsx` | Beheer van accounts, groepen en collectierechten. |
 | `ui/src/api/collections.ts` | Geautoriseerde collectie-API. |
 | `ui/src/api/lightrag.ts` | Query-, publicatie- en broncontracten die door de huidige query-UI worden hergebruikt. |
-| `ui/src/api/demo.ts`, `lib/demoSession.ts` | Behouden sessie-/chatcompatibiliteit die nog door gedeelde UI-code wordt gebruikt. |
+| `ui/src/lib/demoSession.ts` | Actieve sessiestatus die door de gedeelde UI wordt gebruikt. |
 | `ui/src/components/retrieval/ChatMessage.tsx`, `AnswerTable.tsx` | Antwoord, citaten en tabelweergave. |
 | `ui/src/components/retrieval/SourcePanel.tsx` | Bronpaneel en oorspronkelijke passage-/PDF-links. |
 | `ui/src/components/retrieval/AnswerProgress.tsx` | Werkelijke pipelinevoortgang. |
 | `ui/src/components/retrieval/RequestUsageDetails.tsx`, `ContextMeter.tsx` | Tokenbudget en geregistreerd gebruik. |
 | `ui/src/components/retrieval/QuerySettings.tsx`, `ExperimentalSettings.tsx` | Standaard- en optionele onderzoeksinstellingen. |
 | `ui/src/components/retrieval/PublicationFilter.tsx`, `SCPWelcome.tsx` | Bronselectie en startscherm. |
-| `ui/src/components/retrieval/conversation.ts`, `personalChats.ts` | Geschiedenispayload en opgeslagen gesprekken. |
+| `ui/src/components/retrieval/conversation.ts` | Geschiedenispayload; gesprekken worden opgeslagen via de collectie-API. |
 | `ui/src/lib/inputSecurity.ts`, `experimentalSettings.ts` | Clientvalidatie en consistente optiecombinaties. |
 | `ui/src/components/ui/`, `components/collection/Modal.tsx`, `ThemeProvider.tsx`, `hooks/useTheme.tsx` | De nog gebruikte bedieningselementen, dialogen en themakeuze. |
 | `ui/src/stores/`, `services/navigation.ts` | Gedeelde query-/auth-/navigatietoestand; nog transitief gebruikt. |
@@ -112,7 +113,7 @@ outline-, layout- en proportionprototypes staan alleen in de historische back-up
 | `webui/` | Gegenereerde productiebuild; aanpassen via `ui/`. |
 | `checks/test_*.py`, `test_access_auth.py`, `ui/src/**/*.test.ts` | Collectie-/autorisatie-/ingestion-/pipeline-/UI-regressies. |
 | `checks/fixtures/` | Kleine draagbare bron- en invoerfixtures voor die tests. |
-| `checks/refactor-v3.5/` | Alleen het huidige releasebewijs en het compacte archiefregister. Geen oude onderzoeksruntimes. |
+| `docs/RELEASE_CHECKS.md`, `docs/release-v4/` | Huidige functionele en visuele releasecontrole. Oude private traces blijven uitgesloten. |
 | `requirements.txt`, `Dockerfile`, `compose.yaml`, `.dockerignore` | Serverafhankelijkheden en hostingconfiguratie. |
 | `.env.example`, `access.example.json` | Configuratiesjablonen zonder echte secrets. |
 | `package_hosting.py` | Bouwt een gecontroleerde ZIP met broncode en webbuild, zonder runtime-/privégegevens. |

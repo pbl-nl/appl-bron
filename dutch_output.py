@@ -1,29 +1,16 @@
 """Enforce the pilot's Dutch output contract without changing Dutch answers.
 
-Reuse the language detector already installed with sibling APPL. Only foreign-
-language outputs need a Luna translation call; retrieval/evidence stay frozen.
+Only foreign-language outputs need a translation call; retrieval and evidence
+stay frozen. The language detector is installed from requirements.txt.
 """
-import importlib.util
 import hashlib
 import json
 import re
-import sys
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-try:
-    from langdetect import DetectorFactory, detect_langs
-except ImportError:
-    package = Path(__file__).resolve().parent.parent / "RAG/appl-kgraph/.venv/Lib/site-packages/langdetect"
-    spec = importlib.util.spec_from_file_location("langdetect", package / "__init__.py",
-                                                 submodule_search_locations=[str(package)])
-    if not spec or not spec.loader:
-        raise RuntimeError("De bestaande taaldetectiebibliotheek ontbreekt.")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["langdetect"] = module
-    spec.loader.exec_module(module)
-    from langdetect import DetectorFactory, detect_langs
+from langdetect import DetectorFactory, detect_langs
 
 DetectorFactory.seed = 0
 

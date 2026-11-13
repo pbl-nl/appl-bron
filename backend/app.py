@@ -3,7 +3,6 @@ import asyncio
 from contextlib import asynccontextmanager
 import hashlib
 import json
-import os
 from pathlib import Path
 import tempfile
 import time
@@ -24,7 +23,7 @@ from .version import VERSION
 from .store import Store,serial,uid
 from .provider import Provider
 from .runtime import Runtime,scope_links
-from .ingestion import Ingestion,SUPPORTED,relative_name,enqueue
+from .ingestion import Ingestion,SUPPORTED,relative_name,enqueue,scan_import_folder
 from .administration import Administration,AccountChange,GroupChange,CollectionChange
 from .input_security import guard_query_input
 from . import graph as graph_view
@@ -169,6 +168,11 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         p=await principal(request);body=await data(request)
         if 'api_key' not in body: raise HTTPException(422,'API-sleutel ontbreekt.')
         return await store.set_key(p.user_id,body['api_key'])
+    @app.put('/api/settings/provider')
+    async def set_provider(request:Request):
+        from .provider_settings import save
+        p=await principal(request)
+        return await save(store,p.user_id,await data(request))
     @app.get('/api/usage')
     async def usage(request:Request): return await store.usage((await principal(request)).user_id)
     @app.get('/api/chats')
@@ -218,7 +222,7 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
                         while chunk:=await upload.read(1024*1024):
                             size+=len(chunk);total+=len(chunk)
                             if size>settings.max_upload_bytes or total>settings.max_batch_bytes: raise HTTPException(413,'Maximaal 50 MB per bestand en 500 MB per upload.')
-                            target.write(chunk);digest.update(chunk)
+                            await asyncio.to_thread(target.write,chunk);digest.update(chunk)
                     if not size: results.append({'filename':str(name),'status':'skipped','reason':'Leeg bestand'});continue
                     files.append((str(name),path,digest.hexdigest()))
                 if not files and not results: raise HTTPException(422,'Selecteer minstens één bestand.')
@@ -241,18 +245,7 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         if not isinstance(raw,str) or len(raw)>1000: raise HTTPException(422,'Ongeldig mappad.')
         selected=(base/raw).resolve()
         if not selected.is_relative_to(base) or not selected.is_dir(): raise HTTPException(422,'Kies een bestaande map binnen de toegestane importlocatie.')
-        files=[];skipped=[];total=0
-        for directory,dirs,names in os.walk(selected,followlinks=False):
-            dirs[:]=[d for d in dirs if not (Path(directory)/d).is_symlink() and not getattr(os.path,'isjunction',lambda p:False)(Path(directory)/d)]
-            for name in names:
-                source=Path(directory)/name
-                relative=source.relative_to(selected).as_posix()
-                if source.is_symlink() or not source.resolve().is_relative_to(base): raise HTTPException(422,'De map bevat een verwijzing buiten de importlocatie.')
-                if source.suffix.lower() not in SUPPORTED: skipped.append({'filename':relative,'status':'skipped','reason':'Niet-ondersteund bestandstype'});continue
-                size=source.stat().st_size;total+=size
-                if size>settings.max_upload_bytes or total>settings.max_batch_bytes or len(files)>=settings.max_batch_files: raise HTTPException(413,'De map is te groot. Maximaal 500 bestanden en 500 MB per import.')
-                files.append((relative,source,hashlib.sha256(source.read_bytes()).hexdigest()))
-        if not files: raise HTTPException(422,'Deze map bevat geen ondersteunde documenten.')
+        files,skipped=await asyncio.to_thread(scan_import_folder,selected,base,settings)
         return {'files':await enqueue(store,p.user_id,collection,files)+skipped}
 
     @app.post('/api/collections/{collection}/jobs/{job_id}/retry',status_code=202)
@@ -289,11 +282,12 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         except ValidationError: raise HTTPException(422,'Een zoekinstelling of gespreksbericht is ongeldig.') from None
         if parsed.context_vector_strategy!='none': raise HTTPException(422,'Losse experimentele contextvector-indexen zijn niet beschikbaar voor databasecollecties.')
         if parsed.only_need_prompt or parsed.only_need_context: raise HTTPException(422,'Deze route beantwoordt alleen vragen.')
-        key,source=await store.credential(p.user_id)
+        connection=await store.provider_credentials(p.user_id)
+        key,source=connection['key'],connection['source']
         lease=store.query_slot(p.user_id);await lease.__aenter__()
         provider=None
         try:
-            provider=provider_factory(store,p.user_id,collection,key,source)
+            provider=provider_factory(store,p.user_id,collection,key,source,connection=connection)
             service=await runtime.query_service(p.user_id,collection,provider)
         except BaseException:
             if provider: await provider.close()

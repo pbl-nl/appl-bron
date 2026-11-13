@@ -1,4 +1,4 @@
-"""Run BRON v3.5 with explicit PostgreSQL and persistent-volume settings."""
+"""Run BRON v4 with explicit PostgreSQL and persistent-volume settings."""
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -25,4 +25,18 @@ from backend.app import create_app
 app=create_app()
 if __name__=='__main__':
     import uvicorn
-    uvicorn.run(app,host=os.getenv('BRON_HOST','127.0.0.1'),port=int(os.getenv('BRON_PORT','9635')),proxy_headers=False,access_log=False)
+    server = uvicorn.Server(uvicorn.Config(app,host=os.getenv('BRON_HOST','127.0.0.1'),port=int(os.getenv('BRON_PORT','9635')),proxy_headers=False,access_log=False))
+    # The desktop launcher requests graceful shutdown without killing a Windows
+    # venv redirector and leaving its child interpreter/listener behind.
+    if os.getenv('BRON_STARTER_CONTROL') == '1' and os.getenv('BRON_DEV_USER') and os.getenv('BRON_HOST', '127.0.0.1') == '127.0.0.1':
+        import sys
+        import threading
+        def watch_shutdown():
+            for command in sys.stdin:
+                if command.strip() == 'stop':
+                    server.should_exit = True
+                    return
+            # A lost launcher must not leave an unreachable background child.
+            server.should_exit = True
+        threading.Thread(target=watch_shutdown,daemon=True).start()
+    server.run()

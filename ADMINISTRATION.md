@@ -1,4 +1,4 @@
-# BRON 3.5 — gebruikers, groepen en kennisbeheer
+# BRON 4 — gebruikers, groepen en kennisbeheer
 
 Open **Beheer** in de zijbalk. Deze ingang verschijnt alleen voor administrators.
 De lokale ontwikkelomgeving gebruikt `local@scp.nl` als administrator. Dat zegt
@@ -114,15 +114,9 @@ dezelfde toegangscontrole als de collectie.
 
 ## Upgrade en herstel
 
-Schema-migratie 2 voegt accounts, groepen, rechten en logboek toe zonder het corpus
-te vervangen. De voorafgaande versie is lokaal bewaard in
-`backups/v3-before-administration-20261029-140038` onder de BRON-hoofdmap:
-applicatiepakket 3.0.0, PostgreSQL-dump en collectie-bestanden. De encryptiesleutel
-wordt afzonderlijk bewaard in de bestaande secretconfiguratie.
+Schema-migratie 2 voegde accounts, groepen, rechten en logboek toe zonder het corpus te vervangen. Maak voor een upgrade een gecoördineerde database- en bestandsback-up en bewaar de encryptiesleutel; zie [Deployment](DEPLOYMENT.md).
 
-Een rollback vereist het bijbehorende applicatiepakket **én** de passende database
-en bestandsbackup. Start de oude 3.0-app niet tegen de nieuwe database: die app
-kent de nieuwe groepsbeperkingen niet. Bewaar eerst eventueel nieuw werk.
+Een rollback vereist de passende applicatie, database en bestandsback-up. Start een oude app niet tegen een nieuwer schema: oudere versies kennen mogelijk de huidige groepsbeperkingen niet. Bewaar eerst eventueel nieuw werk.
 
 De server controleert rechten bij iedere aanvraag en nogmaals voor het afleveren
 van een nieuw antwoord. Een lopende ingestion controleert schrijfrechten vóór de
