@@ -286,5 +286,116 @@ class ProviderValidationTest(unittest.TestCase):
         self.assertIn('max_tokens', options)
 
 
+class ProviderProbeTest(unittest.IsolatedAsyncioTestCase):
+    config = {'api_base': provider_settings.OPENAI_BASE, 'model': 'gpt-6-luna',
+              'embedding_api_base': provider_settings.OPENAI_BASE, 'embedding_model': 'text-embedding-3-small'}
+    marker = 'SYNTHETIC-UPSTREAM-SECRET-MUST-NOT-LEAK'
+
+    @staticmethod
+    def chat_response(content='OK', finish_reason='stop', reasoning_tokens=0):
+        return httpx.Response(200, json={'id': 'test', 'object': 'chat.completion', 'created': 0,
+            'model': 'gpt-6-luna', 'choices': [{'index': 0, 'message': {'role': 'assistant', 'content': content}, 'finish_reason': finish_reason}],
+            'usage': {'prompt_tokens': 8, 'completion_tokens': 256 if reasoning_tokens else 1,
+                      'total_tokens': 264 if reasoning_tokens else 9,
+                      'completion_tokens_details': {'reasoning_tokens': reasoning_tokens}}})
+
+    @staticmethod
+    def embedding_response(dimensions=1536):
+        return httpx.Response(200, json={'data': [{'index': 0, 'embedding': [0.1] * dimensions}],
+            'model': 'text-embedding-3-small', 'usage': {'prompt_tokens': 3, 'total_tokens': 3}})
+
+    async def run_probe(self, handler, config=None):
+        def factory(**kwargs):
+            return AsyncOpenAI(**kwargs, http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+        with patch('backend.provider_settings.AsyncOpenAI', side_effect=factory):
+            await provider_settings.probe(config or self.config, self.marker, self.marker)
+
+    async def test_luna_probe_avoids_reasoning_exhaustion_without_changing_runtime_options(self):
+        requests = []
+        def response(request):
+            body = json.loads(request.content)
+            requests.append(body)
+            if request.url.path.endswith('/embeddings'):
+                return self.embedding_response()
+            # Reproduces the successful upstream response that the old probe
+            # rejected: all 256 tokens consumed before any visible text.
+            if body.get('reasoning_effort') != 'none':
+                return self.chat_response('', 'length', reasoning_tokens=256)
+            return self.chat_response()
+        await self.run_probe(response)
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(requests[0]['reasoning_effort'], 'none')
+        self.assertEqual(requests[0]['max_completion_tokens'], 256)
+        self.assertEqual(provider_settings.generation_options(self.config, {})['reasoning_effort'], 'low')
+
+    async def test_exhausted_valid_response_is_not_reported_as_key_or_embedding_failure(self):
+        with self.assertRaises(HTTPException) as caught:
+            await self.run_probe(lambda request: self.chat_response('', 'length', reasoning_tokens=256),
+                                 {**self.config, 'model': 'o3'})
+        self.assertEqual(caught.exception.status_code, 422)
+        self.assertTrue(caught.exception.detail.startswith('Taalmodel:'))
+        self.assertIn('uitvoerlimiet', caught.exception.detail)
+        self.assertIn('API-verbinding werkt', caught.exception.detail)
+        self.assertNotIn('1536', caught.exception.detail)
+
+    async def test_actual_sdk_http_errors_are_stage_specific_and_sanitized(self):
+        cases = [
+            (401, 'invalid_api_key', 'invalid_request_error', 'niet geaccepteerd'),
+            (403, 'permission_denied', 'invalid_request_error', 'schrijfrechten'),
+            (404, 'model_not_found', 'invalid_request_error', 'modeltoegang'),
+            (429, 'insufficient_quota', 'insufficient_quota', 'API-tegoed'),
+            (429, 'credit_balance_exhausted', 'insufficient_quota', 'API-tegoed'),
+            (429, 'project_spend_limit_exceeded', 'insufficient_quota', 'API-tegoed'),
+            (429, 'rate_limit_exceeded', 'tokens', 'tijdelijk'),
+            (400, 'unsupported_parameter', 'invalid_request_error', 'modelinstellingen'),
+            (500, 'server_error', 'server_error', 'serverfout'),
+        ]
+        for stage in ('chat', 'embedding'):
+            for status, code, kind, expected in cases:
+                with self.subTest(stage=stage, status=status, code=code):
+                    def response(request):
+                        request_stage = 'embedding' if request.url.path.endswith('/embeddings') else 'chat'
+                        if request_stage != stage:
+                            return self.chat_response()
+                        # Real AsyncOpenAI constructs AuthenticationError,
+                        # PermissionDeniedError, NotFoundError, RateLimitError,
+                        # BadRequestError or InternalServerError from this HTTP.
+                        return httpx.Response(status, json={'error': {'message': self.marker + ' https://private.invalid/secret',
+                            'code': code, 'type': kind, 'param': self.marker}})
+                    with self.assertRaises(HTTPException) as caught:
+                        await self.run_probe(response)
+                    detail = caught.exception.detail
+                    self.assertTrue(detail.startswith('Taalmodel:' if stage == 'chat' else 'Embeddingmodel:'))
+                    self.assertIn(expected, detail)
+                    self.assertNotIn(self.marker, detail)
+                    self.assertNotIn('private.invalid', detail)
+
+    async def test_actual_sdk_network_errors_are_distinct_and_sanitized(self):
+        for stage in ('chat', 'embedding'):
+            for error_type, expected in ((httpx.ReadTimeout, 'niet op tijd'), (httpx.ConnectError, 'niet bereikbaar')):
+                with self.subTest(stage=stage, error_type=error_type):
+                    def response(request):
+                        request_stage = 'embedding' if request.url.path.endswith('/embeddings') else 'chat'
+                        if request_stage != stage:
+                            return self.chat_response()
+                        raise error_type(self.marker, request=request)
+                    with self.assertRaises(HTTPException) as caught:
+                        await self.run_probe(response)
+                    self.assertIn(expected, caught.exception.detail)
+                    self.assertTrue(caught.exception.detail.startswith('Taalmodel:' if stage == 'chat' else 'Embeddingmodel:'))
+                    self.assertNotIn(self.marker, caught.exception.detail)
+
+    async def test_empty_output_and_embedding_mismatch_have_separate_explanations(self):
+        with self.assertRaises(HTTPException) as empty:
+            await self.run_probe(lambda request: self.chat_response('', 'stop'))
+        self.assertIn('zonder leesbare tekst', empty.exception.detail)
+        def response(request):
+            return self.embedding_response(1535) if request.url.path.endswith('/embeddings') else self.chat_response()
+        with self.assertRaises(HTTPException) as embedding:
+            await self.run_probe(response)
+        self.assertTrue(embedding.exception.detail.startswith('Embeddingmodel:'))
+        self.assertIn('1536', embedding.exception.detail)
+
+
 if __name__ == '__main__':
     unittest.main()

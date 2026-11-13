@@ -45,7 +45,7 @@ For coordinated database/file recovery, follow [Deployment](../DEPLOYMENT.md). T
 | Missing Python, Bun or PostgreSQL | Follow the prerequisite guidance; restart the launcher after installation. |
 | PostgreSQL connection refused | Start its service and check the selected host/port. |
 | Database password rejected | Correct the entered credentials and retry in the setup page. |
-| Provider test fails | Check API format, endpoint, key, model access, quota and internet connection. |
+| Provider test fails | Read whether the chat or embedding check failed, then check that service's endpoint, key, model access and quota. Retry after correcting it; failed tests leave saved settings unchanged. |
 | Documents are unavailable | Check processing status and any reported upload/indexing error. |
 | Port 9636 is occupied by another app | Stop the conflicting app; BRON must not attach to an unrelated server. |
 | Setup or server startup fails | Read the browser error and `var/local-starter/install.log` or `server.log`. Remove credentials/document content before sharing logs. |
