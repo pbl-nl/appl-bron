@@ -34,7 +34,7 @@ Documents, indexes, database dumps, chat histories, model responses, user accoun
 
 ## Run a fresh installation
 
-**Windows: double-click `Start-BRON.vbs`.** BRON opens its local setup window in your browser, guides you through prerequisites and PostgreSQL, then opens the first-run provider/model/API dialog. Later starts reuse your settings and reopen the existing app. `Start-Local.cmd` is the console fallback; `Stop-Local.cmd` stops the local instance after processing finishes.
+**Windows: double-click `Start-BRON.vbs`.** BRON opens its local setup window in your browser, guides you through prerequisites and PostgreSQL, then opens the first-run provider/model/API dialog. Later starts reuse your settings and reopen the existing app. `Start-Local.cmd` is the console fallback. Wait until document processing and answers have finished, then double-click `Stop-Local.cmd` to stop the local instance.
 
 You need Python 3.12 or 3.13 and a running PostgreSQL 17 installation. The release ZIP includes the built interface; a source download also needs Bun. Setup installs application dependencies and creates a dedicated database/role from the PostgreSQL administrator credentials, or connects to an existing database. The administrator password is not saved. The local app uses **http://127.0.0.1:9636/webui/**, `.env.starter` and `var/local-starter/data`, separately from the public demo. Follow [Getting started](docs/GETTING_STARTED.md).
 

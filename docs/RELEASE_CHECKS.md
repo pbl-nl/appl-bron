@@ -17,10 +17,11 @@
 | Native Windows startup | Start icon opens browser; first-run PostgreSQL provisioning creates a dedicated role without superuser/role/database creation privileges; repeat launch reuses the running instance |
 | Graceful stop and restart | Native icon startup, shutdown and restart passed; a database marker survived restart and the saved connection/encryption key remained unchanged; 24 affected launcher/environment tests passed after the final shutdown change |
 | Release-package guards | Extracted-source launchers/docs included; private/runtime exclusion and archive hash manifest verified |
+| Clean Linux CI | [GitHub run for 7a73f04](https://github.com/KevinWittenberg/BRON/actions/runs/43430126132) passed: fresh dependency installation, repository scan, 209 backend + 6 authentication tests, 21 UI tests, TypeScript/build, 3 proxy tests and release ZIP packaging |
 
 Screenshots: [first-run provider setup](release-v4/provider-setup.png), [provider validation](release-v4/provider-validation-fixture.png), [available imported document](release-v4/collection-import.png).
 
-**Validation limits:** the native operating-system file chooser could not be conclusively driven in this automation environment: browser-extension file-URL permission was unavailable and the native window could not be rendered. The original reported chooser freeze therefore has no confirmed end-to-end reproduction here. Upload handling and processed output were exercised separately. The provider was a synthetic local fixture, so these checks do not establish live-provider answer quality. No clean-machine installation or Linux container run is claimed.
+**Validation limits:** the native operating-system file chooser could not be conclusively driven in this automation environment: browser-extension file-URL permission was unavailable and the native window could not be rendered. The original reported chooser freeze therefore has no confirmed end-to-end reproduction here. Upload handling and processed output were exercised separately. The provider was a synthetic local fixture, so these checks do not establish live-provider answer quality. No clean-machine Windows installation or production application-container run is claimed.
 
 ## Historical BRON 3.5.0 checks
 
