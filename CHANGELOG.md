@@ -2,6 +2,14 @@
 
 [Home](README.md) · [Release process](CONTRIBUTING.md)
 
+## 4.0.1 - provider setup validation, 13 November 2026
+
+- Adjust the short chat connection test for the default `gpt-6-luna` model so its reasoning/output budget does not incorrectly reject a usable connection.
+- Report whether chat or embedding validation failed and provide safe, actionable diagnostics without exposing credentials or raw provider responses.
+- Keep saving conditional on successful chat and embedding checks. Existing saved credentials and configuration are not changed by a failed test.
+
+The cause of the reported user's setup failure remains unconfirmed. This patch does not establish that their API key, account quota or model access is valid. Focused validation is recorded in [release checks](docs/RELEASE_CHECKS.md).
+
 ## 4.0.0 - local startup and setup, 13 November 2026
 
 - Add one-icon local startup (`Start-BRON.vbs`), a browser setup window, prerequisite feedback, PostgreSQL provisioning/existing-database connection, and repeat-start detection. Keep the private local configuration separate from the authenticated demo.

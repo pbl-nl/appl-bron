@@ -4,7 +4,7 @@ import math
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, APIConnectionError, APITimeoutError
 
 OPENAI_BASE = 'https://api.openai.com/v1'
 EMBEDDING_DIMENSIONS = 1536
@@ -74,30 +74,81 @@ def generation_options(config, options):
     return options
 
 
+class _ProbeFailure(Exception):
+    """Only fixed internal reasons; never an upstream message or credential."""
+
+
+def _probe_error(error, stage):
+    prefix = 'Taalmodel' if stage == 'chat' else 'Embeddingmodel'
+    if isinstance(error, _ProbeFailure):
+        detail = {
+            'output_limit': 'De API-verbinding werkt, maar het testantwoord bereikte de uitvoerlimiet voordat er tekst beschikbaar was. Dit betekent niet dat je API-sleutel ongeldig is.',
+            'empty_output': 'De provider antwoordde zonder leesbare tekst. Controleer of het gekozen model tekstuitvoer ondersteunt.',
+            'embedding_dimensions': 'De API-verbinding werkt, maar het model levert geen geldige vector van 1536 dimensies. Kies een embeddingmodel dat 1536 dimensies ondersteunt.',
+        }[error.args[0]]
+    elif isinstance(error, (APITimeoutError, TimeoutError)):
+        detail = 'De provider reageerde niet op tijd. Probeer de verbindingstest opnieuw.'
+    elif isinstance(error, APIConnectionError):
+        detail = 'De provider is niet bereikbaar. Controleer je internetverbinding en eventuele proxy- of certificaatinstellingen.'
+    else:
+        status = getattr(error, 'status_code', None)
+        code = getattr(error, 'code', None)
+        code = code if isinstance(code, str) else None
+        kind = getattr(error, 'type', None)
+        quota_codes = {'insufficient_quota', 'credit_balance_exhausted', 'organization_usage_limit_exceeded',
+                       'organization_spend_limit_exceeded', 'project_spend_limit_exceeded'}
+        if status == 401:
+            detail = 'De API-sleutel is niet geaccepteerd. Controleer of je de volledige, actieve sleutel hebt ingevuld.'
+        elif status == 403:
+            endpoint_name = 'Chat Completions' if stage == 'chat' else 'Embeddings'
+            detail = f'Deze sleutel of dit project heeft geen toegang. Controleer modeltoegang en schrijfrechten voor {endpoint_name}.'
+        elif status == 404:
+            detail = 'Het ingestelde model of de API-route is niet beschikbaar voor dit project. Controleer de modelnaam, modeltoegang en API-basis-URL.'
+        elif status == 429 and (code in quota_codes or kind == 'insufficient_quota'):
+            detail = 'Het API-tegoed of een bestedingslimiet blokkeert de aanvraag. Controleer de facturering en limieten van je API-project; een nieuwe sleutel voegt geen tegoed toe.'
+        elif status == 429:
+            detail = 'De provider begrenst tijdelijk het aantal aanvragen of tokens. Wacht even en probeer opnieuw.'
+        elif status == 400:
+            detail = 'De provider accepteert deze modelinstellingen niet. Controleer de modelnaam en of de API het gekozen model ondersteunt.'
+        elif status is not None and status >= 500:
+            detail = 'De provider heeft een tijdelijke serverfout. Probeer het later opnieuw.'
+        else:
+            detail = 'De verbindingstest is niet gelukt. Controleer de instellingen van deze provider.'
+    return f'{prefix}: {detail}'
+
+
 async def probe(config, key, embedding_key):
     """Two small, explicitly requested billable calls, bounded by a total deadline."""
+    stage = 'chat'
     async def run():
+        nonlocal stage
+        options = {'max_completion_tokens': 256}
+        # Luna supports no-reasoning mode. This readiness check needs an OK,
+        # not hidden reasoning that can exhaust the small test-output budget.
+        # Normal question/ingestion generation keeps its existing settings.
+        if config['api_base'].rstrip('/') == OPENAI_BASE and config['model'] == 'gpt-6-luna':
+            options['reasoning_effort'] = 'none'
         async with AsyncOpenAI(api_key=key, base_url=config['api_base'], timeout=20, max_retries=0) as client:
             result = await client.chat.completions.create(
                 model=config['model'], messages=[{'role': 'user', 'content': 'Reply with OK.'}],
-                **generation_options(config, {'max_completion_tokens': 256}))
+                **generation_options(config, options))
             if not result.choices or not isinstance(result.choices[0].message.content, str) or not result.choices[0].message.content.strip():
-                raise ValueError('empty completion')
+                exhausted = bool(result.choices and result.choices[0].finish_reason == 'length')
+                raise _ProbeFailure('output_limit' if exhausted else 'empty_output')
+        stage = 'embedding'
         async with AsyncOpenAI(api_key=embedding_key, base_url=config['embedding_api_base'], timeout=20, max_retries=0) as client:
             result = await client.embeddings.create(model=config['embedding_model'], input=['BRON verbindingstest'], dimensions=EMBEDDING_DIMENSIONS)
             vector = result.data[0].embedding if result.data else []
-            if len(vector) != EMBEDDING_DIMENSIONS or not all(math.isfinite(v) for v in vector):
-                raise ValueError('embedding dimensions')
+            if (not result.data or len(result.data) != 1 or result.data[0].index != 0
+                    or not isinstance(vector, list) or len(vector) != EMBEDDING_DIMENSIONS
+                    or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in vector)):
+                raise _ProbeFailure('embedding_dimensions')
     try:
         await asyncio.wait_for(run(), timeout=45)
     except Exception as error:
         # Provider errors can include URLs, request fragments and credentials.
         # Never pass their message through to a browser or log.
-        status = getattr(error, 'status_code', None)
-        detail = ('De API-sleutel is geweigerd. Controleer sleutel en toegangsrechten.' if status in {401, 403}
-                  else 'De provider heeft geen capaciteit of tegoed beschikbaar.' if status == 429
-                  else 'Verbindingstest mislukt. Controleer beide API-URLs, sleutels en modelnamen. Het embeddingmodel moet 1536 dimensies ondersteunen.')
-        raise HTTPException(422, detail) from None
+        raise HTTPException(422, _probe_error(error, stage)) from None
 
 
 async def status(store, user):

@@ -26,7 +26,7 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `Start-Collections.ps1` | Bestaande lokale PostgreSQL en app starten, versie controleren, logs bewaren. |
 | `backend/app.py` | FastAPI-lifecycle, geautoriseerde collectie-/document-/chat-/query-/bronroutes en streaming. |
 | `backend/config.py` | Instellingen, vaste organisatie-/collectie-ID's en configuratievalidatie. |
-| `backend/version.py` | Release-identiteit 4.0.0 voor de API. |
+| `backend/version.py` | Release-identiteit 4.0.1 voor de API. |
 | `backend/store.py` | PostgreSQL-transacties, collecties, documenten, chats, credentials, jobs, usage en queryleases. |
 | `backend/schema.sql` | Basisschema en indexen voor de collectieapp. |
 | `backend/access_schema.sql` | Migratie voor accounts, groepen, toegangsrechten en beheerlogboek. |

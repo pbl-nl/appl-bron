@@ -2,6 +2,12 @@
 
 [Home](../README.md) · [Changelog](../CHANGELOG.md) · [Release process](../CONTRIBUTING.md)
 
+## BRON 4.0.1 - provider setup patch, 13 November 2026
+
+Focused validation passed: 19 provider/setup tests and 8 input-security tests, plus the production interface build. The regression reproduces a successful HTTP response whose reasoning consumed the test budget before visible output; the default Luna probe now reaches both chat and embedding validation. Actual SDK HTTP/network error cases verify stage-specific messages and secret redaction. An independent review reran 8 focused cases without blocking findings.
+
+The reported user's exact setup failure has not been confirmed. The running local test instance was found to inherit a restricted Windows token from the automation environment and was stopped for a fresh user launch from File Explorer. Successful validation of that user's API key and model access remains separate from these mocked-provider checks. Earlier v4.0.0 evidence below is unchanged and does not validate this patch.
+
 ## BRON 4.0.0 - 13 November 2026
 
 | Check | Result |
