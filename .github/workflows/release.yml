@@ -55,11 +55,6 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Check release sources
         run: python scripts/check_repository.py
-      - name: Test backend and authentication
-        run: |
-          mkdir -p var
-          python -B -m unittest discover -s checks -p 'test_*.py'
-          python -B -m unittest test_access_auth
       - name: Install interface dependencies
         working-directory: ui
         run: bun install --frozen-lockfile
@@ -69,6 +64,11 @@ jobs:
           bun test
           bun --bun node_modules/typescript/bin/tsc --noEmit
           bun run build
+      - name: Test backend and authentication
+        run: |
+          mkdir -p var
+          python -B -m unittest discover -s checks -p 'test_*.py'
+          python -B -m unittest test_access_auth
       - name: Test authenticated proxy
         run: node --test scripts/worker.test.mjs
       - name: Package the tested commit
