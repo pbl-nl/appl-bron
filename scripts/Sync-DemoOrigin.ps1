@@ -16,13 +16,13 @@ try {
     $old = @($bindings | Where-Object name -eq 'BRON_ORIGIN')
     if ($old.Count -eq 1 -and $old[0].text -eq $Origin) { Write-Output 'Cloudflare already points to this verified tunnel.'; return }
     $updated = @($bindings | Where-Object name -ne 'BRON_ORIGIN') + @(@{type='plain_text';name='BRON_ORIGIN';text=$Origin})
-    $settings = @{bindings=$updated;annotations=@{'workers/message'='BRON 3.5: verified authenticated origin'}} | ConvertTo-Json -Depth 20 -Compress
+    $settings = @{bindings=$updated;annotations=@{'workers/message'='BRON 4: verified authenticated origin'}} | ConvertTo-Json -Depth 20 -Compress
     $result = Invoke-RestMethod -Uri $endpoint -Method Patch -Headers $headers -Form @{settings=$settings} -TimeoutSec 45
     if (!$result.success) { throw 'Update failed' }
     $verified = Invoke-RestMethod -Uri $endpoint -Headers $headers -TimeoutSec 30
     $actual = @($verified.result.bindings | Where-Object name -eq 'BRON_ORIGIN')
     if (!$verified.success -or $actual.Count -ne 1 -or $actual[0].text -ne $Origin) { throw 'Readback failed' }
-    $record = @{version='3.5.0';public_url=('https://'+$config.public_hostname+'/webui/');origin=$Origin;previous_origin=if($old.Count){$old[0].text}else{$null};verified_at=[DateTime]::UtcNow.ToString('o')}
+    $record = @{version='4.0.0';public_url=('https://'+$config.public_hostname+'/webui/');origin=$Origin;previous_origin=if($old.Count){$old[0].text}else{$null};verified_at=[DateTime]::UtcNow.ToString('o')}
     $record | ConvertTo-Json | Set-Content -LiteralPath (Join-Path (Split-Path $PSScriptRoot) 'var/logs/demo-deployment.json')
     Write-Output 'Cloudflare origin updated and read back successfully.'
 } catch { throw 'Cloudflare update failed. Check connectivity and the scoped Worker credential; no success is assumed.' }

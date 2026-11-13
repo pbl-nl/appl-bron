@@ -1,21 +1,30 @@
 """A fresh provider client per user operation; never mutate global credentials."""
 import asyncio
+import math
 from uuid import uuid4
 import numpy as np
 from openai import AsyncOpenAI
 from lightrag.utils import TiktokenTokenizer
+from .provider_settings import current,generation_options,EMBEDDING_DIMENSIONS
 
 class Provider:
-    def __init__(self,store,user,collection,key,source,operation=None,purpose='query'):
+    def __init__(self,store,user,collection,key,source,operation=None,purpose='query',connection=None):
         self.store,self.user,self.collection,self.source=store,user,collection,source
         self.operation=operation or uuid4()
         self.purpose=purpose
-        self.client=AsyncOpenAI(api_key=key,base_url=store.settings.api_base,max_retries=0,timeout=180)
-        self.llm_model_name=store.settings.model
+        self.config=dict(connection['config'] if connection else current(store.settings))
+        self.key=connection['key'] if connection else key
+        self.embedding_key=(connection['embedding_key'] if connection else
+            key if self.config['embedding_api_base']==self.config['api_base'] else None)
+        self.embedding_client=None
+        self.client=AsyncOpenAI(api_key=self.key,base_url=self.config['api_base'],max_retries=0,timeout=180)
+        self.llm_model_name=self.config['model']
         self.tokenizer=TiktokenTokenizer()
         self.totals={'input_tokens':0,'output_tokens':0,'cached_tokens':0,'unknown_calls':0}
 
-    async def close(self): await self.client.close()
+    async def close(self):
+        await self.client.close()
+        if self.embedding_client: await self.embedding_client.close()
 
     async def record(self,stage,model,usage):
         if self.purpose=='ingestion': stage='ingestion_'+stage
@@ -30,12 +39,26 @@ class Provider:
 
     async def embedding_func(self,texts):
         arrays=[]
+        # Endpoint and both keys belong to this operation's immutable snapshot.
+        # Never resolve a saved credential again while an operation is running.
+        key=self.embedding_key
+        if not key:
+            raise ValueError('Create the provider with an explicit embedding credential snapshot.')
+        client=self.client if key==self.key and self.config['embedding_api_base']==self.config['api_base'] else None
+        if client is None:
+            if self.embedding_client is None:
+                self.embedding_client=AsyncOpenAI(api_key=key,base_url=self.config['embedding_api_base'],max_retries=0,timeout=180)
+            client=self.embedding_client
         for start in range(0,len(texts),64):
             response=None
             try:
-                response=await self.client.embeddings.create(model='text-embedding-3-small',dimensions=1536,input=texts[start:start+64])
-                arrays.extend(row.embedding for row in sorted(response.data,key=lambda row:row.index))
-            finally: await self.record('embedding','text-embedding-3-small',response.usage if response else None)
+                batch=texts[start:start+64]
+                response=await client.embeddings.create(model=self.config['embedding_model'],dimensions=EMBEDDING_DIMENSIONS,input=batch)
+                rows=sorted(response.data,key=lambda row:row.index)
+                if len(rows)!=len(batch) or [row.index for row in rows]!=list(range(len(batch))) or any(len(row.embedding)!=EMBEDDING_DIMENSIONS or not all(math.isfinite(v) for v in row.embedding) for row in rows):
+                    raise ValueError('Embedding API returned incompatible vectors; BRON requires 1536 finite dimensions per input.')
+                arrays.extend(row.embedding for row in rows)
+            finally: await self.record('embedding',self.config['embedding_model'],response.usage if response else None)
         return np.asarray(arrays,dtype=np.float32)
 
     async def llm_model_func(self,prompt,system_prompt=None,history_messages=None,**kwargs):
@@ -48,10 +71,7 @@ class Provider:
         messages=options.pop('messages',None) or ([{'role':'system','content':system_prompt}] if system_prompt else [])+(history_messages or [])+[{'role':'user','content':prompt}]
         allowed={'response_format','reasoning_effort','max_completion_tokens','stream','stream_options','temperature','top_p'}
         options={k:v for k,v in options.items() if k in allowed}
-        options.setdefault('reasoning_effort','low')
-        options.setdefault('max_completion_tokens',16384)
-        if options['reasoning_effort']!='none':
-            options.pop('temperature',None);options.pop('top_p',None)
+        options=generation_options(self.config,options)
         # BRON displays an answer only after source review. Buffering generation
         # preserves that contract and provides reliable usage on every call.
         options.pop('stream',None);options.pop('stream_options',None)

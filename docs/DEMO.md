@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Documentation](README.md) · [Deployment](../DEPLOYMENT.md)
 
-The demo runs on a Windows host and reaches users through Cloudflare Access → existing Worker → Quick Tunnel → BRON 3.5 on loopback port 9635. The app independently verifies the signed Access identity. The database stays local. Preserve the existing allowed audience; this launcher does not change Access policies.
+The demo runs on a Windows host and reaches users through Cloudflare Access → existing Worker → Quick Tunnel → BRON 4 on loopback port 9635. The app independently verifies the signed Access identity. The database stays local. Preserve the existing allowed audience; this launcher does not change Access policies.
 
 ## Host preparation
 
@@ -10,6 +10,8 @@ The demo runs on a Windows host and reaches users through Cloudflare Access → 
 2. Create `secrets/access.json` from `access.example.json`, with the existing Access team and application audience.
 3. Create private `secrets/demo.env` with `BRON_DATABASE_URL`, `BRON_ENCRYPTION_KEY`, `BRON_ACCESS_CONFIG`, `BRON_SHARED_API_KEY` if used, `BRON_HOST=127.0.0.1`, `BRON_PORT=9635`, and `BRON_ALLOWED_HOSTS` containing the public Worker hostname plus `127.0.0.1,localhost`. Do not include `BRON_DEV_USER` or `BRON_DEV_INHERIT_API_KEY`.
 4. Copy `scripts/demo-host.example.json` to `secrets/demo-host.json` and fill in the host paths, existing Worker/account identifiers and DPAPI token-file location. The credential must be scoped to editing the intended Worker. Its encrypted file is tied to the Windows user that saved it.
+
+The desktop icon `Start-BRON.vbs` starts a separate private local copy. It does not publish or update this demo.
 
 ## Start and verify
 
@@ -19,7 +21,7 @@ From this checkout in PowerShell 7:
 ./scripts/Start-Demo.ps1
 ```
 
-The launcher starts the existing local database when configured, starts the app with the explicit deployment file, checks `3.5.0`, checks that anonymous `/api/me` requests return 401, and creates or reuses a verified tunnel. It changes only the Worker's `BRON_ORIGIN` binding and reads the value back. Unexpected binding types stop the update. Public login must redirect to Cloudflare Access.
+The launcher starts the existing local database when configured, starts the app with the explicit deployment file, checks `4.0.0`, checks that anonymous `/api/me` requests return 401, and creates or reuses a verified tunnel. It changes only the Worker's `BRON_ORIGIN` binding and reads the value back. Unexpected binding types stop the update. Public login must redirect to Cloudflare Access.
 
 A newly created tunnel can temporarily fail through the host's DNS resolver. The health probe can use Cloudflare's HTTPS DNS answer while retaining the original hostname and normal HTTPS certificate verification. It does not change system DNS or disable TLS checks.
 
@@ -31,6 +33,6 @@ Keep the host powered, awake and online with BRON, PostgreSQL and cloudflared ru
 
 ## Recovery
 
-The previous Worker origin is recorded locally before a routing update. Restore only a known healthy, authenticated origin. Stopping the current app/tunnel requires matching the recorded PIDs to their executable paths first; never kill an arbitrary reused PID. Do not start the historical root launcher expecting it to publish an old version: on the original workstation it now delegates to this 3.5 launcher.
+The previous Worker origin is recorded locally before a routing update. Restore only a known healthy, authenticated origin. Stopping the current app/tunnel requires matching the recorded PIDs to their executable paths first; never kill an arbitrary reused PID. Do not start the historical root launcher expecting it to publish an old version: on the original workstation it now delegates to this demo launcher.
 
-The application data and encryption key require a separate backup. Git and release ZIPs do not contain them. New 3.5 chats are not automatically copied back into the older app's database.
+The application data and encryption key require a separate backup. Git and release ZIPs do not contain them. New chats are not automatically copied back into the older app's database.

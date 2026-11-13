@@ -50,28 +50,54 @@ export class ApiError extends Error {
     super(message)
   }
 }
-export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
-    ...options,
-    headers:
-      options.body instanceof FormData
-        ? options.headers
-        : { 'Content-Type': 'application/json', ...options.headers }
-  })
-  if (!response.ok) {
-    let message = 'De aanvraag kon niet worden voltooid.'
-    try {
-      const body = await response.json()
-      if (typeof body.detail === 'string') message = body.detail
-    } catch {
-      /* Generic message */
+export async function api<T>(
+  path: string,
+  options: RequestInit & { timeoutMs?: number } = {}
+): Promise<T> {
+  const { timeoutMs = 30_000, signal, ...request } = options
+  const controller = new AbortController()
+  let timedOut = false
+  const cancel = () => controller.abort()
+  if (signal?.aborted) cancel()
+  else signal?.addEventListener('abort', cancel, { once: true })
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+  try {
+    const response = await fetch(path, {
+      ...request,
+      signal: controller.signal,
+      headers:
+        request.body instanceof FormData
+          ? request.headers
+          : { 'Content-Type': 'application/json', ...request.headers }
+    })
+    if (!response.ok) {
+      let message = 'De aanvraag kon niet worden voltooid.'
+      try {
+        const body = await response.json()
+        if (typeof body.detail === 'string') message = body.detail
+      } catch {
+        /* Generic message */
+      }
+      throw new ApiError(message, response.status)
     }
-    throw new ApiError(message, response.status)
+    if (response.status === 204) return undefined as T
+    if (response.headers.get('content-type')?.includes('text/html'))
+      throw new Error('Je sessie is verlopen. Meld je opnieuw aan.')
+    return await response.json()
+  } catch (error) {
+    if (timedOut)
+      throw new Error('Geen reactie van BRON ontvangen. Controleer de verbinding en de documentstatus voordat je opnieuw probeert.')
+    if (signal?.aborted) throw new Error('De aanvraag is afgebroken.')
+    if (error instanceof TypeError)
+      throw new Error('BRON is niet bereikbaar. Controleer of de app nog draait en probeer opnieuw.')
+    throw error
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
   }
-  if (response.status === 204) return undefined as T
-  if (response.headers.get('content-type')?.includes('text/html'))
-    throw new Error('Je sessie is verlopen. Meld je opnieuw aan.')
-  return response.json()
 }
 export const collectionPath = (id: string, path: string) =>
   `/api/collections/${encodeURIComponent(id)}${path}`

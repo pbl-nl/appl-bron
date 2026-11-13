@@ -1,4 +1,4 @@
-name: bron-collections-v35
+name: bron-collections-v4
 services:
   database:
     image: postgres:17
@@ -15,7 +15,7 @@ services:
       timeout: 5s
       retries: 10
   app:
-    image: bron-collections:3.5.0
+    image: bron-collections:4.0.0
     build: .
     restart: unless-stopped
     init: true
@@ -29,6 +29,10 @@ services:
       BRON_ENCRYPTION_KEY: ${BRON_ENCRYPTION_KEY:?Set the persistent encryption master key}
       BRON_SHARED_API_KEY: ${BRON_SHARED_API_KEY:-}
       BRON_MODEL: ${BRON_MODEL:-gpt-6-luna}
+      BRON_API_BASE: ${BRON_API_BASE:-https://api.openai.com/v1}
+      BRON_EMBEDDING_API_BASE: ${BRON_EMBEDDING_API_BASE:-https://api.openai.com/v1}
+      BRON_EMBEDDING_MODEL: ${BRON_EMBEDDING_MODEL:-text-embedding-3-small}
+      BRON_SHARED_EMBEDDING_API_KEY: ${BRON_SHARED_EMBEDDING_API_KEY:-}
       BRON_ACCESS_CONFIG: /run/secrets/access.json
       BRON_ALLOWED_HOSTS: ${BRON_ALLOWED_HOSTS:?Set the public hostname},127.0.0.1,localhost
       BRON_ADMIN_EMAILS: ${BRON_ADMIN_EMAILS:?Set the organisation administrators}

@@ -52,6 +52,14 @@ class InputRouteTest(unittest.IsolatedAsyncioTestCase):
         self.store.register = AsyncMock(return_value=Principal('test-user', settings.dev_user))
         self.store.check_selection = AsyncMock()
         self.store.credential = AsyncMock(return_value=('synthetic-provider-credential', 'personal'))
+        self.connection = {
+            'config': {'provider': 'openai', 'api_base': 'https://api.openai.com/v1',
+                       'model': 'synthetic-model', 'embedding_api_base': 'https://api.openai.com/v1',
+                       'embedding_model': 'synthetic-embedding'},
+            'key': 'synthetic-provider-credential', 'embedding_key': 'synthetic-embedding-credential',
+            'source': 'personal',
+        }
+        self.store.provider_credentials = AsyncMock(return_value=self.connection)
         self.store.collection = AsyncMock()
         self.store.set_key = AsyncMock(return_value={'configured': True})
 
@@ -72,6 +80,7 @@ class InputRouteTest(unittest.IsolatedAsyncioTestCase):
 
     def assert_no_downstream_work(self):
         self.store.credential.assert_not_called()
+        self.store.provider_credentials.assert_not_called()
         self.store.query_slot.assert_not_called()
         self.provider_factory.assert_not_called()
         self.app.state.runtime.query_service.assert_not_called()
@@ -133,6 +142,10 @@ class InputRouteTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.service.answer.await_count, 2)
         self.assertEqual(self.service.review.await_count, 2)
         self.assertEqual(self.provider.close.await_count, 2)
+        self.assertEqual(self.store.provider_credentials.await_count, 2)
+        for call in self.provider_factory.call_args_list:
+            self.assertIs(call.kwargs['connection'], self.connection)
+            self.assertEqual(call.args[3:5], ('synthetic-provider-credential', 'personal'))
 
     async def test_credentials_setting_and_retrieved_answer_are_not_scanned(self):
         key = 'sk-proj-synthetic_0123456789_abcdefghijk'

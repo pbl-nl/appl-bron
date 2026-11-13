@@ -9,8 +9,8 @@ if (!(Test-Path -LiteralPath $pythonPath)) { throw 'Maak een .venv en installeer
 $healthUrl = 'http://127.0.0.1:9635/health'
 try {
     $health = Invoke-RestMethod $healthUrl -TimeoutSec 2
-    if ($health.version -eq '3.5.0') {
-        Write-Output 'BRON 3.5 draait op http://127.0.0.1:9635/webui/'
+    if ($health.version -eq '4.0.0') {
+        Write-Output 'BRON 4 draait op http://127.0.0.1:9635/webui/'
         exit 0
     }
     throw 'Poort 9635 is al in gebruik door een andere versie.'
@@ -37,8 +37,8 @@ for ($attempt=0; $attempt -lt 30; $attempt++) {
     if ($process.HasExited) { throw 'BRON kon niet starten. Zie var\logs\server.stderr.log.' }
     try {
         $health = Invoke-RestMethod $healthUrl -TimeoutSec 1
-        if ($health.version -eq '3.5.0') {
-            Write-Output 'BRON 3.5: http://127.0.0.1:9635/webui/'
+        if ($health.version -eq '4.0.0') {
+            Write-Output 'BRON 4: http://127.0.0.1:9635/webui/'
             exit 0
         }
     } catch { }

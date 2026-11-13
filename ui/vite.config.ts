@@ -8,24 +8,13 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [
     react(),
-    tailwindcss(),
-    {
-      name: 'scp-dutch-toast-label',
-      // Sonner 1.7 exposes the container label but not its close-button label.
-      // Localize the bundled copy without editing the shared dependency.
-      transform(code, id) {
-        if (/[/\\]sonner[/\\]dist[/\\]/.test(id)) {
-          return { code: code.replace(/Close toast/g, 'Melding sluiten'), map: null }
-        }
-      }
-    }
+    tailwindcss()
   ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src')
     }
   },
-  // base: import.meta.env.VITE_BASE_URL || '/webui/',
   base: webuiPrefix,
   build: {
     outDir: path.resolve(__dirname, '../webui'),

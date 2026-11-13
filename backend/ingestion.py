@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
 from pathlib import Path, PurePosixPath
 import shutil
 import tempfile
@@ -18,6 +19,36 @@ from .provider import Provider
 from .store import uid,serial
 
 SUPPORTED={'.pdf','.txt','.md','.docx','.csv','.tsv'}
+
+def hash_file(path):
+    digest=hashlib.sha256()
+    with path.open('rb') as source:
+        for chunk in iter(lambda:source.read(1024*1024),b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+def scan_import_folder(selected,base,settings):
+    """Bounded disk work; callers run this outside the API event loop."""
+    files=[];skipped=[];total=0
+    for directory,dirs,names in os.walk(selected,followlinks=False):
+        dirs[:]=[d for d in dirs if not (Path(directory)/d).is_symlink() and not getattr(os.path,'isjunction',lambda p:False)(Path(directory)/d)]
+        for name in names:
+            if len(files)+len(skipped)>=settings.max_batch_files:
+                raise HTTPException(413,'De map is te groot. Maximaal 500 bestanden en 500 MB per import.')
+            source=Path(directory)/name
+            relative=source.relative_to(selected).as_posix()
+            if source.is_symlink() or not source.resolve().is_relative_to(base):
+                raise HTTPException(422,'De map bevat een verwijzing buiten de importlocatie.')
+            if source.suffix.lower() not in SUPPORTED:
+                skipped.append({'filename':relative,'status':'skipped','reason':'Niet-ondersteund bestandstype'});continue
+            size=source.stat().st_size;total+=size
+            if size>settings.max_upload_bytes or total>settings.max_batch_bytes:
+                raise HTTPException(413,'De map is te groot. Maximaal 500 bestanden en 500 MB per import.')
+            if not size:
+                skipped.append({'filename':relative,'status':'skipped','reason':'Leeg bestand'});continue
+            files.append((relative,source,hash_file(source)))
+    if not files: raise HTTPException(422,'Deze map bevat geen ondersteunde documenten.')
+    return files,skipped
 
 def relative_name(name):
     if not isinstance(name,str) or not name or len(name)>800 or '\\' in name or ':' in name or any(ord(c)<32 for c in name):
@@ -74,7 +105,7 @@ async def enqueue(store,user,collection,files):
                 results.append({'filename':name,'status':'duplicate','document_id':duplicate['id']});continue
             number=next_id;next_id+=1
             storage='files/'+uuid4().hex+rel.suffix.lower()
-            shutil.copyfile(temp,root/storage)
+            await asyncio.to_thread(shutil.copyfile,temp,root/storage)
             folder='' if str(rel.parent)=='.' else str(rel.parent)
             title=rel.stem.replace('_',' ')
             metadata={'origin':'upload','pdf_url':f'document:{number}','source_aliases':[f'document:{number}'],
@@ -127,12 +158,13 @@ class Ingestion:
         beat=asyncio.create_task(heartbeat())
         try:
             await self.store.collection(job['user_id'],job['collection_id'],write=True)
-            key,source=await self.store.credential(job['user_id'])
-            provider=Provider(self.store,job['user_id'],job['collection_id'],key,source,job['id'],purpose='ingestion')
+            connection=await self.store.provider_credentials(job['user_id'])
+            key,source=connection['key'],connection['source']
+            provider=Provider(self.store,job['user_id'],job['collection_id'],key,source,job['id'],purpose='ingestion',connection=connection)
             doc=await self.store.pool.fetchrow('SELECT * FROM documents WHERE collection_id=$1 AND id=$2',job['collection_id'],job['document_id'])
             root=self.store.settings.data_dir/'collections'/str(job['collection_id'])
             path=(root/doc['storage_path']).resolve()
-            if not path.is_relative_to(root.resolve()) or hashlib.sha256(path.read_bytes()).hexdigest()!=doc['sha256']: raise ValueError('Het bestand is gewijzigd of niet beschikbaar.')
+            if not path.is_relative_to(root.resolve()) or await asyncio.to_thread(hash_file,path)!=doc['sha256']: raise ValueError('Het bestand is gewijzigd of niet beschikbaar.')
             text,pages=await asyncio.to_thread(extract,path,doc['title'])
             await self.store.pool.execute("UPDATE jobs SET stage='Zoekindex en kennisnetwerk opbouwen',updated_at=now() WHERE id=$1",job['id'])
             scratch=self.store.settings.data_dir/'scratch';scratch.mkdir(exist_ok=True)

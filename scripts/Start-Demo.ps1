@@ -6,7 +6,7 @@ $root = Split-Path $PSScriptRoot
 if (![IO.Path]::IsPathRooted($Configuration)) { $Configuration = Join-Path $root $Configuration }
 $config = Get-Content -LiteralPath $Configuration -Raw | ConvertFrom-Json
 if ($config.public_hostname -notmatch '^[a-z0-9][a-z0-9.-]+\.workers\.dev$') { throw 'Invalid public hostname.' }
-if ($config.port -ne 9635) { throw 'This launcher serves BRON 3.5 on port 9635.' }
+if ($config.port -ne 9635) { throw 'This launcher serves BRON 4 on port 9635.' }
 $logRoot = Join-Path $root 'var/logs'
 New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
 try { $lock = [IO.File]::Open((Join-Path $logRoot 'demo-start.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
@@ -37,7 +37,7 @@ try {
             try { $health = Invoke-RestMethod "$base/health" -TimeoutSec 2; break } catch {}
         }
     }
-    if ($health.version -ne '3.5.0' -or $health.status -ne 'healthy') { throw 'The origin is not healthy BRON 3.5.0.' }
+    if ($health.version -ne '4.0.0' -or $health.status -ne 'healthy') { throw 'The origin is not healthy BRON 4.0.0.' }
     foreach ($headers in @(@{}, @{Host=$config.public_hostname})) {
         $identity = Invoke-WebRequest "$base/api/me" -Headers $headers -SkipHttpErrorCheck -TimeoutSec 5
         if ($identity.StatusCode -ne 401) { throw 'The origin must reject anonymous users. No tunnel was published.' }
@@ -78,6 +78,6 @@ try {
     $public = 'https://'+$config.public_hostname+'/webui/'
     $edge = Invoke-WebRequest $public -SkipHttpErrorCheck -MaximumRedirection 0 -TimeoutSec 15 -ErrorAction SilentlyContinue
     if ($edge.StatusCode -ne 302 -or [string]$edge.Headers.Location -notlike 'https://*.cloudflareaccess.com/*') { throw 'The public Cloudflare login was not confirmed.' }
-    Write-Output "BRON 3.5.0 is serving through $public"
+    Write-Output "BRON 4.0.0 is serving through $public"
     Write-Output 'Keep this PC awake and online. A signed-in answer/source check is still required after deployment.'
 } finally { $lock.Dispose() }

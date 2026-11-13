@@ -1,11 +1,11 @@
 {
   "name": "lightrag-webui",
   "private": true,
-  "version": "3.5.0",
+  "version": "4.0.0",
   "type": "module",
   "scripts": {
     "dev": "bunx --bun vite",
-    "build": "bunx --bun vite build",
+    "build": "bun --bun node_modules/vite/bin/vite.js build --configLoader native",
     "lint": "eslint .",
     "preview": "bunx --bun vite preview",
     "test": "bun test",

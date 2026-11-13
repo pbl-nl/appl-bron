@@ -26,6 +26,5 @@ backups/
 logs/
 tmp/
 checks/refactor-v3.5/
-checks/runtime/
 .DS_Store
 .venv*/

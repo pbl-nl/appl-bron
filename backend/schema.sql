@@ -42,3 +42,8 @@ CREATE TABLE IF NOT EXISTS usage_events(id uuid PRIMARY KEY, user_id text NOT NU
 CREATE INDEX IF NOT EXISTS usage_by_user ON usage_events(user_id,created_at);
 CREATE TABLE IF NOT EXISTS query_leases(id uuid PRIMARY KEY, user_id text NOT NULL REFERENCES users, expires_at timestamptz NOT NULL);
 INSERT INTO schema_migrations(version) VALUES(1) ON CONFLICT DO NOTHING;
+ALTER TABLE credentials ADD COLUMN IF NOT EXISTS embedding_ciphertext text;
+ALTER TABLE credentials ADD COLUMN IF NOT EXISTS embedding_suffix text;
+ALTER TABLE credentials ADD COLUMN IF NOT EXISTS embedding_use_chat_key boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS provider_configuration(id integer PRIMARY KEY CHECK(id=1), configuration jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
+INSERT INTO schema_migrations(version) VALUES(3) ON CONFLICT DO NOTHING;

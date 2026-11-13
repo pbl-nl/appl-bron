@@ -24,8 +24,10 @@ import ThemeProvider from '@/components/ThemeProvider'
 import Button from '@/components/ui/Button'
 import RetrievalTesting from './RetrievalTesting'
 import Administration from './Administration'
+import ProviderSettings, { type ProviderStatus } from './ProviderSettings'
 import CollectionGraph from './CollectionGraph'
 import Modal from '@/components/collection/Modal'
+import { prepareUpload } from '@/components/collection/uploads'
 import {
   api,
   ApiError,
@@ -45,201 +47,6 @@ const message = (error: unknown) =>
   error instanceof Error ? error.message : 'De actie is niet gelukt.'
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-background px-3 py-2.5 text-sm outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100 dark:border-slate-700'
-
-function SettingsModal({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState('key'),
-    [key, setKey] = useState(''),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
-    [notice, setNotice] = useState('')
-  const [settings, setSettings] = useState<{
-    personal_key: boolean
-    suffix: string | null
-    shared_key_available: boolean
-    source: string
-  } | null>(null)
-  const [usage, setUsage] = useState<{
-    rows: {
-      stage: string
-      model: string
-      credential_source: string
-      input_tokens: number
-      output_tokens: number
-      cached_tokens: number
-      unknown_calls: number
-      calls: number
-    }[]
-  } | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([api<typeof settings>('/api/settings'), api<typeof usage>('/api/usage')])
-      .then(([s, u]) => {
-        if (!cancelled) {
-          setSettings(s)
-          setUsage(u)
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) setError(message(e))
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-  const save = async (value: string | null) => {
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      setSettings(
-        await api('/api/settings/key', { method: 'PUT', body: JSON.stringify({ api_key: value }) })
-      )
-      setKey('')
-      setNotice(
-        value
-          ? 'Je persoonlijke API-sleutel is opgeslagen.'
-          : 'Je persoonlijke API-sleutel is verwijderd.'
-      )
-    } catch (e) {
-      setError(message(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  const total = usage?.rows.reduce((sum, row) => sum + row.input_tokens + row.output_tokens, 0) || 0
-  return (
-    <Modal title="Mijn instellingen" onClose={onClose}>
-      <div className="mb-6 flex gap-2 border-b" role="tablist">
-        {[
-          ['key', 'API-sleutel'],
-          ['usage', 'Tokenverbruik']
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`border-b-2 px-3 pb-3 text-sm ${tab === id ? 'border-sky-800 font-semibold text-sky-900' : 'text-muted-foreground border-transparent'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {error && (
-        <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-          {notice}
-        </p>
-      )}
-      {tab === 'key' ? (
-        <>
-          <p className="text-muted-foreground mb-5 text-sm leading-6">
-            Gebruik de sleutel van je organisatie of stel je eigen OpenAI API-sleutel in. Je eigen
-            sleutel wordt gebruikt voor je vragen en voor bestanden die jij laat verwerken.
-          </p>
-          <div className="mb-5 rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-900">
-            <span className="font-medium">Actieve sleutel</span>
-            <p className="text-muted-foreground mt-1">
-              {settings?.personal_key
-                ? `Persoonlijk · eindigt op ${settings.suffix}`
-                : settings?.shared_key_available
-                  ? 'Organisatie'
-                  : 'Nog geen sleutel beschikbaar'}
-            </p>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              void save(key)
-            }}
-          >
-            <label htmlFor="personal-key" className="mb-2 block text-sm font-medium">
-              Persoonlijke API-sleutel
-            </label>
-            <input
-              id="personal-key"
-              type="password"
-              autoComplete="new-password"
-              spellCheck={false}
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              placeholder="Plak je API-sleutel"
-              className={inputClass}
-            />
-            <p className="text-muted-foreground mt-2 text-xs leading-5">
-              Je sleutel wordt versleuteld opgeslagen en wordt niet opnieuw getoond. Andere
-              gebruikers kunnen hem niet gebruiken.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button type="submit" disabled={busy || key.trim().length < 20}>
-                {busy ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : null}Sleutel opslaan
-              </Button>
-              {settings?.personal_key && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => void save(null)}
-                >
-                  Eigen sleutel verwijderen
-                </Button>
-              )}
-            </div>
-          </form>
-        </>
-      ) : (
-        <>
-          <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-            Deze maand · Amsterdam
-          </p>
-          <p className="mt-2 text-3xl font-semibold">
-            {total.toLocaleString('nl-NL')}{' '}
-            <span className="text-muted-foreground text-sm font-normal">tokens</span>
-          </p>
-          <p className="text-muted-foreground mt-2 mb-5 text-xs leading-5">
-            Gebruik voor vragen én documentverwerking, op basis van de aantallen die de provider
-            terugstuurt. Dit is geen factuurbedrag.
-          </p>
-          <div className="space-y-3">
-            {usage?.rows.map((row, index) => (
-              <div key={index} className="rounded-lg border p-3 text-sm">
-                <div className="flex justify-between gap-3">
-                  <span className="font-medium">
-                    {row.stage.startsWith('ingestion')
-                      ? 'Documentverwerking'
-                      : row.stage === 'embedding'
-                        ? 'Zoekvectoren'
-                        : 'Vragen'}{' '}
-                    · {row.credential_source === 'personal' ? 'eigen sleutel' : 'organisatie'}
-                  </span>
-                  <span>{(row.input_tokens + row.output_tokens).toLocaleString('nl-NL')}</span>
-                </div>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {row.input_tokens.toLocaleString('nl-NL')} invoer ·{' '}
-                  {row.output_tokens.toLocaleString('nl-NL')} uitvoer · {row.calls} aanroepen
-                </p>
-                {row.unknown_calls > 0 && (
-                  <p className="mt-1 text-xs text-amber-800">
-                    Voor {row.unknown_calls} onderbroken aanroep(en) is het verbruik onbekend.
-                  </p>
-                )}
-              </div>
-            ))}
-            {!usage?.rows.length && (
-              <p className="text-muted-foreground rounded-xl bg-slate-50 p-4 text-sm">
-                Deze maand is nog geen verbruik geregistreerd.
-              </p>
-            )}
-          </div>
-        </>
-      )}
-    </Modal>
-  )
-}
 
 function CollectionPicker({
   collections,
@@ -415,6 +222,9 @@ function CollectionLibrary({
   }, [collections, selected])
   const fileInput = useRef<HTMLInputElement>(null),
     folderInput = useRef<HTMLInputElement>(null)
+  const uploadRequest = useRef<AbortController | null>(null)
+  const [uploadCount, setUploadCount] = useState(0)
+  useEffect(() => () => uploadRequest.current?.abort(), [])
   const load = useCallback(async () => {
     if (!selected) return
     const value = await api<{ documents: DocumentRow[]; jobs: Job[] }>(
@@ -426,10 +236,12 @@ function CollectionLibrary({
   useEffect(() => {
     if (!selected) return
     let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    const controller = new AbortController()
     const tick = async () => {
       try {
         const value = await api<{ documents: DocumentRow[]; jobs: Job[] }>(
-          collectionPath(selected.id, '/documents')
+          collectionPath(selected.id, '/documents'), { signal: controller.signal }
         )
         if (!cancelled) {
           setDocuments(value.documents)
@@ -438,13 +250,15 @@ function CollectionLibrary({
         }
       } catch (e) {
         if (!cancelled) setPollError(message(e))
+      } finally {
+        if (!cancelled) timer = setTimeout(tick, 3000)
       }
     }
     void tick()
-    const timer = window.setInterval(tick, 3000)
     return () => {
       cancelled = true
-      clearInterval(timer)
+      controller.abort()
+      clearTimeout(timer)
     }
   }, [selected])
   const addCollection = async () => {
@@ -467,30 +281,38 @@ function CollectionLibrary({
       setBusy(false)
     }
   }
-  const upload = async (files: FileList | null) => {
-    if (!selected || !files?.length) return
+  const upload = async (selection: FileList | null) => {
+    if (!selected || busy || uploadRequest.current || !selection?.length) return
     setBusy(true)
     setError('')
     setResults([])
+    const controller = new AbortController()
+    uploadRequest.current = controller
     try {
-      if (
-        files.length > 500 ||
-        Array.from(files).reduce((n, f) => n + f.size, 0) > 500 * 1024 * 1024
-      )
-        throw new Error('Selecteer maximaal 500 bestanden en 500 MB per upload.')
+      const { files, skipped } = prepareUpload(selection)
+      setResults(skipped)
+      if (!files.length) return
+      setUploadCount(files.length)
       const form = new FormData()
-      for (const file of Array.from(files))
+      for (const file of files)
         form.append('files', file, file.webkitRelativePath || file.name)
       const value = await api<{ files: UploadResult[] }>(collectionPath(selected.id, '/uploads'), {
         method: 'POST',
-        body: form
+        body: form,
+        signal: controller.signal,
+        timeoutMs: 300_000
       })
-      setResults(value.files)
-      await load()
-      await refresh()
+      setResults([...value.files, ...skipped])
+      setUploadCount(0)
+      uploadRequest.current = null
+      await Promise.all([load(), refresh()])
     } catch (e) {
-      setError(message(e))
+      setError(controller.signal.aborted
+        ? 'Overdracht afgebroken. Bestanden die al zijn ontvangen kunnen nog worden verwerkt; controleer de documentstatus.'
+        : message(e))
     } finally {
+      uploadRequest.current = null
+      setUploadCount(0)
       setBusy(false)
       if (fileInput.current) fileInput.current.value = ''
       if (folderInput.current) folderInput.current.value = ''
@@ -536,12 +358,13 @@ function CollectionLibrary({
         <>
           <button
             className="text-muted-foreground hover:text-foreground mb-5 flex items-center gap-2 text-sm"
+            disabled={busy}
             onClick={() => {
               setSelected(null)
               setResults([])
               setSearch('')
               setError('')
-              void refresh()
+              void refresh().catch((e) => setError(message(e)))
             }}
           >
             <ArrowLeft className="size-4" />
@@ -577,11 +400,18 @@ function CollectionLibrary({
             </div>
           </div>
           {selected.can_write && (
-            <section className="mt-7 rounded-2xl border bg-slate-50/60 p-5 dark:bg-slate-900/40">
+            <section
+              className="mt-7 rounded-2xl border bg-slate-50/60 p-5 dark:bg-slate-900/40"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault()
+                if (!busy) void upload(event.dataTransfer.files)
+              }}
+            >
               <h2 className="text-sm font-semibold">Kennis toevoegen</h2>
               <p className="text-muted-foreground mt-1 text-xs leading-5">
                 PDF, Word, tekst, Markdown en CSV/TSV. Maximaal 50 MB per bestand. Mappen worden
-                inclusief submappen verwerkt; dubbele bestanden tellen één keer.
+                inclusief submappen verwerkt; dubbele bestanden tellen één keer. Je kunt bestanden ook hierheen slepen.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button
@@ -613,6 +443,7 @@ function CollectionLibrary({
               <input
                 ref={fileInput}
                 type="file"
+                multiple
                 className="hidden"
                 aria-label="Bestand uploaden"
                 accept=".pdf,.docx,.txt,.md,.csv,.tsv"
@@ -629,11 +460,16 @@ function CollectionLibrary({
                 aria-label="Map uploaden"
                 onChange={(e) => void upload(e.target.files)}
               />
-              {busy && (
-                <p role="status" className="mt-4 flex items-center gap-2 text-sm">
-                  <LoaderCircle className="size-4 animate-spin" />
-                  Bestanden overdragen…
-                </p>
+              {uploadCount > 0 && (
+                <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                  <p role="status" className="flex items-center gap-2">
+                    <LoaderCircle className="size-4 animate-spin" />
+                    {uploadCount} bestand(en) overdragen. Daarna begint de verwerking.
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => uploadRequest.current?.abort()}>
+                    Overdracht afbreken
+                  </Button>
+                </div>
               )}
             </section>
           )}
@@ -935,6 +771,7 @@ export default function CollectionsApp() {
     [saving, setSaving] = useState(false),
     [error, setError] = useState(''),
     [settings, setSettings] = useState(false),
+    [firstRun, setFirstRun] = useState(false),
     [sidebar, setSidebar] = useState(false),
     [saveError, setSaveError] = useState('')
   const [graphCollection, setGraphCollection] = useState<Collection | null>(null)
@@ -1000,13 +837,18 @@ export default function CollectionsApp() {
     Promise.all([
       api<Account>('/api/me'),
       api<{ collections: Collection[] }>('/api/collections'),
-      api<{ chats: CollectionChat[] }>('/api/chats')
+      api<{ chats: CollectionChat[] }>('/api/chats'),
+      api<ProviderStatus>('/api/settings')
     ])
-      .then(([user, cs, hs]) => {
+      .then(([user, cs, hs, providerStatus]) => {
         if (!cancelled) {
           setAccount(user)
           setCollections(cs.collections)
           setChats(hs.chats)
+          if (providerStatus.setup_required) {
+            setFirstRun(true)
+            setSettings(true)
+          }
         }
       })
       .catch((e) => {
@@ -1130,7 +972,7 @@ export default function CollectionsApp() {
             </span>
             {account?.development && (
               <span className="hidden rounded-full bg-amber-50 px-2 py-1 text-[10px] text-amber-800 lg:block">
-                Lokale ontwikkelomgeving
+                Lokaal op deze computer
               </span>
             )}
             <Button
@@ -1360,7 +1202,7 @@ export default function CollectionsApp() {
             ) : null}
           </section>
         </div>
-        {settings && <SettingsModal onClose={() => setSettings(false)} />}
+        {settings && <ProviderSettings firstRun={firstRun} onClose={() => { setSettings(false); setFirstRun(false) }} />}
       </main>
     </ThemeProvider>
   )
