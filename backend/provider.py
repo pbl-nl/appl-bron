@@ -1,5 +1,6 @@
 """A fresh provider client per user operation; never mutate global credentials."""
 import asyncio
+from collections import OrderedDict
 import math
 from uuid import uuid4
 import numpy as np
@@ -20,9 +21,15 @@ class Provider:
         self.client=AsyncOpenAI(api_key=self.key,base_url=self.config['api_base'],max_retries=0,timeout=180)
         self.llm_model_name=self.config['model']
         self.tokenizer=TiktokenTokenizer()
+        self.embedding_tokenizer=TiktokenTokenizer(model_name='text-embedding-3-small').tokenizer
+        # Exact input reuse belongs to this immutable provider/credential snapshot.
+        # Never retain another user's vectors or cache an ingestion corpus here.
+        self._query_embeddings=OrderedDict()
+        self._embedding_lock=asyncio.Lock()
         self.totals={'input_tokens':0,'output_tokens':0,'cached_tokens':0,'unknown_calls':0}
 
     async def close(self):
+        self._query_embeddings.clear()
         await self.client.close()
         if self.embedding_client: await self.embedding_client.close()
 
@@ -38,6 +45,38 @@ class Provider:
         return values
 
     async def embedding_func(self,texts):
+        if not texts: return np.empty((0,EMBEDDING_DIMENSIONS),dtype=np.float32)
+        if self.purpose!='query': return await self._embed(texts)
+        # Text retrieval and graph seeding commonly use exactly the same queries.
+        # The lock also coalesces concurrent repeats within this single operation.
+        async with self._embedding_lock:
+            missing=list(dict.fromkeys(text for text in texts if text not in self._query_embeddings))
+            values=dict(self._query_embeddings)
+            if missing:
+                embedded=await self._embed(missing)
+                values.update(zip(missing,embedded))
+            for text in dict.fromkeys(texts):
+                self._query_embeddings[text]=values[text]
+                self._query_embeddings.move_to_end(text)
+            while len(self._query_embeddings)>128: self._query_embeddings.popitem(last=False)
+            # Return a copy: callers can normalise/mutate without changing the cache.
+            return np.asarray([values[text] for text in texts],dtype=np.float32)
+
+    def _embedding_batches(self,texts):
+        batches=[]
+        batch=[]
+        tokens=0
+        for text in texts:
+            count=len(self.embedding_tokenizer.encode(text,disallowed_special=()))
+            if count>64000:
+                raise ValueError('Embedding input exceeds the request token limit; text was not truncated.')
+            if batch and (len(batch)>=64 or tokens+count>64000):
+                batches.append(batch);batch=[];tokens=0
+            batch.append(text);tokens+=count
+        if batch: batches.append(batch)
+        return batches
+
+    async def _embed(self,texts):
         arrays=[]
         # Endpoint and both keys belong to this operation's immutable snapshot.
         # Never resolve a saved credential again while an operation is running.
@@ -49,10 +88,11 @@ class Provider:
             if self.embedding_client is None:
                 self.embedding_client=AsyncOpenAI(api_key=key,base_url=self.config['embedding_api_base'],max_retries=0,timeout=180)
             client=self.embedding_client
-        for start in range(0,len(texts),64):
+        # Bound both input count and aggregate tokens; preserve every input intact.
+        batches=await asyncio.to_thread(self._embedding_batches,texts)
+        for batch in batches:
             response=None
             try:
-                batch=texts[start:start+64]
                 response=await client.embeddings.create(model=self.config['embedding_model'],dimensions=EMBEDDING_DIMENSIONS,input=batch)
                 rows=sorted(response.data,key=lambda row:row.index)
                 if len(rows)!=len(batch) or [row.index for row in rows]!=list(range(len(batch))) or any(len(row.embedding)!=EMBEDDING_DIMENSIONS or not all(math.isfinite(v) for v in row.embedding) for row in rows):

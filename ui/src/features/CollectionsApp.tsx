@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { collectionText as tr, translateApiMessage } from '@/lib/interfaceLanguage'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import LanguageSelector from '@/components/LanguageSelector'
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,9 +27,10 @@ import {
 import ThemeProvider from '@/components/ThemeProvider'
 import Button from '@/components/ui/Button'
 import RetrievalTesting from './RetrievalTesting'
-import Administration from './Administration'
-import ProviderSettings, { type ProviderStatus } from './ProviderSettings'
-import CollectionGraph from './CollectionGraph'
+const Administration = lazy(() => import('./Administration'))
+import type { ProviderStatus } from './ProviderSettings'
+const ProviderSettings = lazy(() => import('./ProviderSettings'))
+const CollectionGraph = lazy(() => import('./CollectionGraph'))
 import IngestionOverview from './IngestionOverview'
 import IngestionProgress from '@/components/collection/IngestionProgress'
 import Modal from '@/components/collection/Modal'
@@ -51,9 +55,14 @@ import { setDemoMode } from '@/lib/demoSession'
 setDemoMode(true)
 
 const message = (error: unknown) =>
-  error instanceof Error ? error.message : 'De actie is niet gelukt.'
+  error instanceof Error ? translateApiMessage(error.message) : tr("De actie is niet gelukt.")
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-background px-3 py-2.5 text-sm outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100 dark:border-slate-700'
+
+function ScreenLoading() {
+  useTranslation('collections')
+  return <p role="status" className="p-5 text-sm text-muted-foreground">{tr('Je omgeving laden…')}</p>
+}
 
 function CollectionPicker({
   collections,
@@ -70,6 +79,7 @@ function CollectionPicker({
   onSelect: (id: string) => void
   busy: boolean
 }) {
+  useTranslation('collections')
   const [kind, setKind] = useState<'organisation' | 'personal' | null>(null)
   const selectedKind = collections.find((collection) => collection.id === selected)?.kind
   useEffect(() => {
@@ -78,29 +88,22 @@ function CollectionPicker({
   const options = collections.filter((c) => c.kind === kind)
   return (
     <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-5 py-10 md:px-10">
-      <p className="text-[11px] font-semibold tracking-[.18em] text-sky-800 uppercase">
-        BRON · Jouw kennis, binnen handbereik
-      </p>
-      <h1 className="mt-3 text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
-        Waar wil je je vraag op baseren?
-      </h1>
-      <p className="text-muted-foreground mt-4 max-w-xl text-[15px] leading-7">
-        Kies een kenniscollectie om een gesprek te beginnen. Daarna kun je de publicaties kiezen die
-        je wilt raadplegen.
-      </p>
+      <p className="text-[11px] font-semibold tracking-[.18em] text-sky-800 uppercase">{tr("BRON · Jouw kennis, binnen handbereik")}{" "}</p>
+      <h1 className="mt-3 text-3xl leading-tight font-semibold tracking-tight md:text-4xl">{tr("Waar wil je je vraag op baseren?")}{" "}</h1>
+      <p className="text-muted-foreground mt-4 max-w-xl text-[15px] leading-7">{tr("Kies een kenniscollectie om een gesprek te beginnen. Daarna kun je de publicaties kiezen die je wilt raadplegen.")}{" "}</p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {(
           [
             {
               id: 'organisation',
-              title: 'Kennis van de organisatie',
-              description: 'Verken de gedeelde publicaties en collecties.',
+              title: tr("Kennis van de organisatie"),
+              description: tr("Verken de gedeelde publicaties en collecties."),
               Icon: Library
             },
             {
               id: 'personal',
-              title: 'Mijn eigen kennis',
-              description: 'Stel vragen over documenten die je zelf hebt toegevoegd.',
+              title: tr("Mijn eigen kennis"),
+              description: tr("Stel vragen over documenten die je zelf hebt toegevoegd."),
               Icon: FolderOpen
             }
           ] as const
@@ -125,16 +128,14 @@ function CollectionPicker({
             </span>
             <span className="text-muted-foreground mt-5 block text-xs">
               {collections.filter((c) => c.kind === id).length}{' '}
-              {collections.filter((c) => c.kind === id).length === 1 ? 'collectie' : 'collecties'}
+              {collections.filter((c) => c.kind === id).length === 1 ? tr("collectie") : tr("collecties")}
             </span>
           </button>
         ))}
       </div>
       {kind && (
         <div className="bg-background mt-6 rounded-xl border p-5">
-          <label htmlFor="start-collection" className="mb-2 block text-sm font-medium">
-            Welke collectie wil je raadplegen?
-          </label>
+          <label htmlFor="start-collection" className="mb-2 block text-sm font-medium">{tr("Welke collectie wil je raadplegen?")}{" "}</label>
           {options.length ? (
             <>
               <select
@@ -143,10 +144,10 @@ function CollectionPicker({
                 value={selected}
                 onChange={(e) => onSelect(e.target.value)}
               >
-                <option value="">Selecteer een collectie</option>
+                <option value="">{tr("Selecteer een collectie")}</option>
                 {options.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} · {c.document_count} beschikbaar{c.pending_count ? ` · ${c.pending_count} in verwerking` : ''}
+                    {c.name} · {c.document_count}{" "}{tr("beschikbaar")}{c.pending_count ? ` · ${c.pending_count} ${tr('in verwerking')}` : ''}
                   </option>
                 ))}
               </select>
@@ -154,35 +155,26 @@ function CollectionPicker({
                 <button
                   className="text-xs text-sky-800 underline underline-offset-4"
                   onClick={onManage}
-                >
-                  Collecties bekijken en bestanden toevoegen
-                </button>
+                >{tr("Collecties bekijken en bestanden toevoegen")}{" "}</button>
                 <Button
                   disabled={
                     !selected || busy || !collections.find((c) => c.id === selected)?.document_count
                   }
                   onClick={() => onOpen(selected)}
-                >
-                  Begin gesprek
-                  <ArrowRight className="ml-2 size-4" />
+                >{tr("Begin gesprek")}{" "}<ArrowRight className="ml-2 size-4" />
                 </Button>
               </div>
               {selected && !collections.find((c) => c.id === selected)?.document_count && (
-                <p className="mt-3 text-xs text-amber-800">
-                  Deze collectie bevat nog geen verwerkte publicaties. Voeg eerst bestanden toe via
-                  Collecties.
-                </p>
+                <p className="mt-3 text-xs text-amber-800">{tr("Deze collectie bevat nog geen verwerkte publicaties. Voeg eerst bestanden toe via Collecties.")}{" "}</p>
               )}
             </>
           ) : (
             <>
               <p className="text-muted-foreground text-sm">
-                Je hebt nog geen {kind === 'personal' ? 'persoonlijke' : 'gedeelde'} collecties.
+                {tr(kind === 'personal' ? 'Je hebt nog geen persoonlijke collecties.' : 'Je hebt nog geen gedeelde collecties.')}
               </p>
               <Button className="mt-4" onClick={onManage}>
-                <Plus className="mr-2 size-4" />
-                Naar mijn collecties
-              </Button>
+                <Plus className="mr-2 size-4" />{tr("Naar mijn collecties")}{" "}</Button>
             </>
           )}
         </div>
@@ -214,6 +206,7 @@ function CollectionLibrary({
   onBackgroundError: (error: string) => void
   openRequest: { id: string; sequence: number } | null
 }) {
+  useTranslation('collections')
   const [selected, setSelectedValue] = useState<Collection | null>(null),
     [create, setCreate] = useState(false),
     [name, setName] = useState(''),
@@ -257,7 +250,7 @@ function CollectionLibrary({
       setDocuments([])
       setJobs([])
       setResults([])
-      setError('Je hebt geen toegang meer tot deze collectie.')
+      setError(tr("Je hebt geen toegang meer tot deze collectie."))
     } else if (
       current.can_write !== selected.can_write ||
       current.name !== selected.name ||
@@ -365,7 +358,7 @@ function CollectionLibrary({
       await Promise.all([load(), refresh()])
     } catch (e) {
       const failure = controller.signal.aborted
-        ? 'Overdracht afgebroken. Bestanden die al zijn ontvangen kunnen nog worden verwerkt; controleer de documentstatus.'
+        ? tr("Overdracht afgebroken. Bestanden die al zijn ontvangen kunnen nog worden verwerkt; controleer de documentstatus.")
         : message(e)
       onBackgroundError(failure)
     } finally {
@@ -431,36 +424,29 @@ function CollectionLibrary({
               void refresh().catch((e) => setError(message(e)))
             }}
           >
-            <ArrowLeft className="size-4" />
-            Alle collecties
-          </button>
+            <ArrowLeft className="size-4" />{tr("Alle collecties")}{" "}</button>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs text-sky-800">
                 {selected.kind === 'personal'
-                  ? 'Persoonlijke collectie · alleen voor jou'
+                  ? tr("Persoonlijke collectie · alleen voor jou")
                   : selected.visibility === 'organisation'
-                    ? 'Organisatiecollectie · gedeeld binnen de organisatie'
-                    : 'Organisatiecollectie · beperkte toegang'}
+                    ? tr("Organisatiecollectie · gedeeld binnen de organisatie")
+                    : tr("Organisatiecollectie · beperkte toegang")}
               </p>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight">{selected.name}</h1>
               <p className="text-muted-foreground mt-2 text-sm">
-                {documents.filter((d) => d.status === 'processed').length} publicaties beschikbaar
-                {pending ? ` · ${pending} in verwerking` : ''}
+                {documents.filter((d) => d.status === 'processed').length}{" "}{tr("publicaties beschikbaar")}{" "}{pending ? ` · ${pending} ${tr('in verwerking')}` : ''}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" disabled={busy} onClick={() => onGraph(selected)}>
-                <Network className="mr-2 size-4" />
-                Kennisgraaf bekijken
-              </Button>
+                <Network className="mr-2 size-4" />{tr("Kennisgraaf bekijken")}{" "}</Button>
               <Button
                 disabled={!documents.some((d) => d.status === 'processed') || busy}
                 onClick={() => onQuery(selected.id)}
               >
-                <MessageSquare className="mr-2 size-4" />
-                Stel een vraag
-              </Button>
+                <MessageSquare className="mr-2 size-4" />{tr("Stel een vraag")}{" "}</Button>
             </div>
           </div>
           {selected.can_write && (
@@ -472,10 +458,8 @@ function CollectionLibrary({
                 if (!busy) void upload(event.dataTransfer.files)
               }}
             >
-              <h2 className="text-sm font-semibold">Kennis toevoegen</h2>
-              <p className="text-muted-foreground mt-1 text-xs leading-5">
-                Sleep bestanden hierheen of kies een bestand of map. Maximaal 50 MB per bestand.
-              </p>
+              <h2 className="text-sm font-semibold">{tr("Kennis toevoegen")}</h2>
+              <p className="text-muted-foreground mt-1 text-xs leading-5">{tr("Sleep bestanden hierheen of kies een bestand of map. Maximaal 50 MB per bestand.")}{" "}</p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button
                   variant="outline"
@@ -483,30 +467,26 @@ function CollectionLibrary({
                   disabled={busy}
                   onClick={() => fileInput.current?.click()}
                 >
-                  <Upload className="mr-2 size-4" />
-                  Bestand kiezen
-                </Button>
+                  <Upload className="mr-2 size-4" />{tr("Bestand kiezen")}{" "}</Button>
                 <Button
                   variant="outline"
                   className="bg-background"
                   disabled={busy}
                   onClick={() => folderInput.current?.click()}
                 >
-                  <FolderUp className="mr-2 size-4" />
-                  Map kiezen
-                </Button>
+                  <FolderUp className="mr-2 size-4" />{tr("Map kiezen")}{" "}</Button>
               </div>
               <details className="text-muted-foreground mt-3 text-xs">
-                <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">Bestandstypen en importopties</summary>
-                <p className="mt-2 leading-5">PDF, Word, tekst, Markdown en CSV/TSV. Mappen worden inclusief submappen verwerkt; dubbele bestanden tellen één keer. Maximaal 500 bestanden en 500 MB per upload.</p>
-                <button className="mt-2 text-sky-800 underline underline-offset-4 disabled:opacity-50" disabled={busy} onClick={() => void openServerFolder()}>Servermap importeren</button>
+                <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">{tr("Bestandstypen en importopties")}</summary>
+                <p className="mt-2 leading-5">{tr("PDF, Word, tekst, Markdown en CSV/TSV. Mappen worden inclusief submappen verwerkt; dubbele bestanden tellen één keer. Maximaal 500 bestanden en 500 MB per upload.")}</p>
+                <button className="mt-2 text-sky-800 underline underline-offset-4 disabled:opacity-50" disabled={busy} onClick={() => void openServerFolder()}>{tr("Servermap importeren")}</button>
               </details>
               <input
                 ref={fileInput}
                 type="file"
                 multiple
                 className="hidden"
-                aria-label="Bestand uploaden"
+                aria-label={tr("Bestand uploaden")}
                 accept=".pdf,.docx,.txt,.md,.csv,.tsv"
                 onChange={(e) => void upload(e.target.files)}
               />
@@ -518,18 +498,16 @@ function CollectionLibrary({
                 type="file"
                 multiple
                 className="hidden"
-                aria-label="Map uploaden"
+                aria-label={tr("Map uploaden")}
                 onChange={(e) => void upload(e.target.files)}
               />
               {uploadCount > 0 && (
                 <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
                   <p role="status" className="flex items-center gap-2">
                     <LoaderCircle className="size-4 animate-spin" />
-                    {uploadCount} bestand(en) overdragen naar {uploadDestination}. Daarna begint de verwerking.
+                    {tr('{{count}} bestand(en) overdragen naar {{destination}}. Daarna begint de verwerking.', { count: uploadCount, destination: uploadDestination })}
                   </p>
-                  <Button variant="outline" size="sm" onClick={() => uploadRequest.current?.abort()}>
-                    Overdracht afbreken
-                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => uploadRequest.current?.abort()}>{tr("Overdracht afbreken")}{" "}</Button>
                 </div>
               )}
             </section>
@@ -537,19 +515,18 @@ function CollectionLibrary({
           {results.length > 0 && (
             <details className="mt-4 rounded-lg border px-4 py-3 text-xs">
               <summary className="cursor-pointer font-medium">
-                {results.filter((r) => r.status === 'pending').length} toegevoegd ·{' '}
-                {results.filter((r) => r.status === 'duplicate').length} al aanwezig ·{' '}
-                {results.filter((r) => r.status === 'skipped').length} overgeslagen
-              </summary>
+                {results.filter((r) => r.status === 'pending').length}{" "}{tr("toegevoegd ·")}{' '}
+                {results.filter((r) => r.status === 'duplicate').length}{" "}{tr("al aanwezig ·")}{' '}
+                {results.filter((r) => r.status === 'skipped').length}{" "}{tr("overgeslagen")}{" "}</summary>
               <ul className="mt-3 max-h-44 space-y-2 overflow-auto">
                 {results.map((r, i) => (
                   <li key={i}>
                     {r.filename} —{' '}
-                    {r.reason ||
+                    {(r.reason && translateApiMessage(r.reason)) ||
                       (r.status === 'duplicate'
-                        ? 'Al aanwezig'
+                        ? tr("Al aanwezig")
                         : r.status === 'pending'
-                          ? 'In wachtrij'
+                          ? tr("In wachtrij")
                           : r.status)}
                   </li>
                 ))}
@@ -558,8 +535,8 @@ function CollectionLibrary({
           )}
           {pending > 0 && (
             <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
-              <p>{pending} bestand(en) in verwerking. Je kunt ondertussen verder werken.</p>
-              <button className="font-medium underline underline-offset-4" onClick={onProcessing}>Verwerking bekijken</button>
+              <p>{pending}{" "}{tr("bestand(en) in verwerking. Je kunt ondertussen verder werken.")}</p>
+              <button className="font-medium underline underline-offset-4" onClick={onProcessing}>{tr("Verwerking bekijken")}</button>
             </div>
           )}
           <div className="relative mt-7">
@@ -567,8 +544,8 @@ function CollectionLibrary({
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Zoeken in documenten"
-              placeholder="Zoek op titel, bestandsnaam of map"
+              aria-label={tr("Zoeken in documenten")}
+              placeholder={tr("Zoek op titel, bestandsnaam of map")}
               className={`${inputClass} pl-10`}
             />
           </div>
@@ -582,11 +559,11 @@ function CollectionLibrary({
                     <p className="text-sm font-medium break-words">{doc.title}</p>
                     {job && <IngestionProgress job={job} title={doc.title} />}
                     <details className="text-muted-foreground mt-1 text-xs">
-                      <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">Bestandsdetails</summary>
+                      <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">{tr("Bestandsdetails")}</summary>
                       <p className="mt-1 break-words">{doc.folder ? doc.folder + '/' : ''}{doc.filename}</p>
                     </details>
                     {job?.error && (
-                      <p className="mt-2 text-xs leading-5 text-red-800">{job.error}</p>
+                      <p className="mt-2 text-xs leading-5 text-red-800">{translateApiMessage(job.error)}</p>
                     )}
                   </div>
                   <div className="max-w-[40%] text-right">
@@ -617,9 +594,7 @@ function CollectionLibrary({
                             })
                             .finally(() => setBusy(false))
                         }}
-                      >
-                        Opnieuw proberen
-                      </button>
+                      >{tr("Opnieuw proberen")}{" "}</button>
                     )}
                   </div>
                 </div>
@@ -628,8 +603,8 @@ function CollectionLibrary({
             {!visible.length && (
               <p className="text-muted-foreground p-8 text-center text-sm">
                 {documents.length
-                  ? 'Geen documenten gevonden.'
-                  : 'Deze collectie is nog leeg. Voeg een bestand of een map toe om te beginnen.'}
+                  ? tr("Geen documenten gevonden.")
+                  : tr("Deze collectie is nog leeg. Voeg een bestand of een map toe om te beginnen.")}
               </p>
             )}
           </div>
@@ -638,23 +613,17 @@ function CollectionLibrary({
         <>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold tracking-wider text-sky-800 uppercase">
-                Bibliotheek
-              </p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight">Mijn collecties</h1>
-              <p className="text-muted-foreground mt-3 text-sm leading-6">
-                Beheer je eigen documenten en bekijk de kennis die je organisatie deelt.
-              </p>
+              <p className="text-xs font-semibold tracking-wider text-sky-800 uppercase">{tr("Bibliotheek")}{" "}</p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight">{tr("Mijn collecties")}</h1>
+              <p className="text-muted-foreground mt-3 text-sm leading-6">{tr("Beheer je eigen documenten en bekijk de kennis die je organisatie deelt.")}{" "}</p>
             </div>
             <Button disabled={busy} onClick={() => setCreate(true)}>
-              <Plus className="mr-2 size-4" />
-              Nieuwe collectie
-            </Button>
+              <Plus className="mr-2 size-4" />{tr("Nieuwe collectie")}{" "}</Button>
           </div>
           {(['organisation', 'personal'] as const).map((type) => (
             <section key={type} className="mt-9">
               <h2 className="mb-4 text-sm font-semibold">
-                {type === 'organisation' ? 'Kennis van de organisatie' : 'Mijn eigen kennis'}
+                {type === 'organisation' ? tr("Kennis van de organisatie") : tr("Mijn eigen kennis")}
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {collections
@@ -679,12 +648,11 @@ function CollectionLibrary({
                       <p className="text-muted-foreground mt-1 text-xs leading-5">
                         {c.description ||
                           (type === 'personal'
-                            ? 'Alleen jij hebt toegang tot deze collectie.'
-                            : 'Gedeeld binnen je organisatie.')}
+                            ? tr("Alleen jij hebt toegang tot deze collectie.")
+                            : tr("Gedeeld binnen je organisatie."))}
                       </p>
                       <p className="text-muted-foreground mt-4 text-xs">
-                        {c.document_count} publicaties
-                        {c.pending_count ? ` · ${c.pending_count} in verwerking` : ''}
+                        {c.document_count}{" "}{tr("publicaties")}{" "}{c.pending_count ? ` · ${c.pending_count} ${tr('in verwerking')}` : ''}
                       </p>
                     </button>
                   ))}
@@ -692,8 +660,8 @@ function CollectionLibrary({
               {!collections.some((c) => c.kind === type) && (
                 <p className="text-muted-foreground rounded-xl border border-dashed p-6 text-sm">
                   {type === 'personal'
-                    ? 'Maak een persoonlijke collectie om je eigen bestanden toe te voegen.'
-                    : 'Er zijn nog geen organisatiecollecties beschikbaar.'}
+                    ? tr("Maak een persoonlijke collectie om je eigen bestanden toe te voegen.")
+                    : tr("Er zijn nog geen organisatiecollecties beschikbaar.")}
                 </p>
               )}
             </section>
@@ -701,21 +669,19 @@ function CollectionLibrary({
         </>
       )}
       {pollError && (
-        <p role="status" className="mt-5 text-sm text-amber-800">
-          De verbinding is tijdelijk onderbroken. De status wordt automatisch opnieuw opgehaald.
-        </p>
+        <p role="status" className="mt-5 text-sm text-amber-800">{tr("De verbinding is tijdelijk onderbroken. De status wordt automatisch opnieuw opgehaald.")}{" "}</p>
       )}
       {error && (
         <p
           role="alert"
           className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
         >
-          {error}
+          {translateApiMessage(error)}
         </p>
       )}
       {create && (
         <Modal
-          title="Nieuwe collectie"
+          title={tr("Nieuwe collectie")}
           onClose={() => {
             if (!busy) setCreate(false)
           }}
@@ -726,54 +692,48 @@ function CollectionLibrary({
               void addCollection()
             }}
           >
-            <label htmlFor="collection-name" className="mb-2 block text-sm font-medium">
-              Naam
-            </label>
+            <label htmlFor="collection-name" className="mb-2 block text-sm font-medium">{tr("Naam")}{" "}</label>
             <input
               id="collection-name"
               autoFocus
               required
               maxLength={160}
               className={inputClass}
-              placeholder="Bijvoorbeeld: mijn literatuuronderzoek"
+              placeholder={tr("Bijvoorbeeld: mijn literatuuronderzoek")}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             {account.can_create_organisation && (
               <>
-                <label htmlFor="collection-kind" className="mt-5 mb-2 block text-sm font-medium">
-                  Zichtbaarheid
-                </label>
+                <label htmlFor="collection-kind" className="mt-5 mb-2 block text-sm font-medium">{tr("Zichtbaarheid")}{" "}</label>
                 <select
                   id="collection-kind"
                   className={inputClass}
                   value={kind}
                   onChange={(e) => setKind(e.target.value as typeof kind)}
                 >
-                  <option value="personal">Persoonlijk — alleen voor mij</option>
-                  <option value="organisation">Organisatie — gedeeld met collega’s</option>
+                  <option value="personal">{tr("Persoonlijk — alleen voor mij")}</option>
+                  <option value="organisation">{tr("Organisatie — gedeeld met collega’s")}</option>
                 </select>
               </>
             )}
             <p className="text-muted-foreground mt-3 text-xs leading-5">
               {kind === 'personal'
-                ? 'Je bestanden en gesprekken zijn alleen voor jou toegankelijk.'
-                : 'Deze collectie begint met beperkte toegang. Een administrator stelt bij Collectierechten in welke groepen de kennis mogen gebruiken.'}
+                ? tr("Je bestanden en gesprekken zijn alleen voor jou toegankelijk.")
+                : tr("Deze collectie begint met beperkte toegang. Een administrator stelt bij Collectierechten in welke groepen de kennis mogen gebruiken.")}
             </p>
             {error && (
               <p role="alert" className="mt-3 text-sm text-red-800">
-                {error}
+                {translateApiMessage(error)}
               </p>
             )}
-            <Button type="submit" className="mt-6" disabled={busy || !name.trim()}>
-              Collectie maken
-            </Button>
+            <Button type="submit" className="mt-6" disabled={busy || !name.trim()}>{tr("Collectie maken")}{" "}</Button>
           </form>
         </Modal>
       )}
       {serverFolder && (
         <Modal
-          title="Map vanaf de server importeren"
+          title={tr("Map vanaf de server importeren")}
           onClose={() => {
             if (!busy) setServerFolder(false)
           }}
@@ -785,9 +745,7 @@ function CollectionLibrary({
                 void importServerFolder()
               }}
             >
-              <label className="mb-2 block text-sm font-medium" htmlFor="server-location">
-                Importlocatie
-              </label>
+              <label className="mb-2 block text-sm font-medium" htmlFor="server-location">{tr("Importlocatie")}{" "}</label>
               <select
                 id="server-location"
                 className={inputClass}
@@ -798,34 +756,24 @@ function CollectionLibrary({
                   <option key={l}>{l}</option>
                 ))}
               </select>
-              <label className="mt-5 mb-2 block text-sm font-medium" htmlFor="folder-path">
-                Map of mappad binnen deze locatie
-              </label>
+              <label className="mt-5 mb-2 block text-sm font-medium" htmlFor="folder-path">{tr("Map of mappad binnen deze locatie")}{" "}</label>
               <input
                 id="folder-path"
                 className={inputClass}
                 value={folderPath}
                 onChange={(e) => setFolderPath(e.target.value)}
-                placeholder="Leeg laten voor de hele locatie"
+                placeholder={tr("Leeg laten voor de hele locatie")}
               />
-              <p className="text-muted-foreground mt-3 text-xs leading-5">
-                Alle ondersteunde documenten in deze map en de submappen worden toegevoegd.
-              </p>
+              <p className="text-muted-foreground mt-3 text-xs leading-5">{tr("Alle ondersteunde documenten in deze map en de submappen worden toegevoegd.")}{" "}</p>
               {error && (
                 <p className="mt-3 text-sm text-red-800" role="alert">
-                  {error}
+                  {translateApiMessage(error)}
                 </p>
               )}
-              <Button type="submit" className="mt-6" disabled={busy}>
-                Map importeren
-              </Button>
+              <Button type="submit" className="mt-6" disabled={busy}>{tr("Map importeren")}{" "}</Button>
             </form>
           ) : (
-            <p className="text-muted-foreground text-sm leading-6">
-              Er zijn nog geen servermappen voor jouw account beschikbaar. Je kunt met ‘Map kiezen’
-              wel een map op je eigen computer uploaden. Een beheerder kan een serverlocatie aan je
-              account toewijzen.
-            </p>
+            <p className="text-muted-foreground text-sm leading-6">{tr("Er zijn nog geen servermappen voor jouw account beschikbaar. Je kunt met ‘Map kiezen’ wel een map op je eigen computer uploaden. Een beheerder kan een serverlocatie aan je account toewijzen.")}{" "}</p>
           )}
         </Modal>
       )}
@@ -834,6 +782,7 @@ function CollectionLibrary({
 }
 
 export default function CollectionsApp() {
+  useTranslation('collections')
   const [account, setAccount] = useState<Account | null>(null),
     [collections, setCollections] = useState<Collection[]>([]),
     [chats, setChats] = useState<CollectionChat[]>([]),
@@ -894,7 +843,7 @@ export default function CollectionsApp() {
         setSaveError('')
         setBusy(false)
         setView('new')
-        setError('De toegang tot de collectie van dit gesprek is gewijzigd.')
+        setError(tr("De toegang tot de collectie van dit gesprek is gewijzigd."))
       }
     } catch (e) {
       if (e instanceof ApiError && [401, 403].includes(e.status)) {
@@ -931,7 +880,7 @@ export default function CollectionsApp() {
     if (graphCollection && !collections.some((c) => c.id === graphCollection.id)) {
       setGraphCollection(null)
       setView('library')
-      setError('Deze collectie is niet meer beschikbaar.')
+      setError(tr("Deze collectie is niet meer beschikbaar."))
     }
   }, [collections, graphCollection])
   useEffect(() => {
@@ -1013,7 +962,7 @@ export default function CollectionsApp() {
   }
   const save = async (fields: Record<string, unknown>) => {
     const current = chatRef.current
-    if (!current) throw new Error('Open eerst een gesprek.')
+    if (!current) throw new Error(tr("Open eerst een gesprek."))
     pending.current = fields
     setSaving(true)
     setSaveError('')
@@ -1073,7 +1022,7 @@ export default function CollectionsApp() {
             variant="ghost"
             size="icon"
             className="md:hidden"
-            aria-label="Navigatie openen"
+            aria-label={tr("Navigatie openen")}
             onClick={() => setSidebar((v) => !v)}
           >
             <Menu className="size-5" />
@@ -1082,20 +1031,19 @@ export default function CollectionsApp() {
           <span className="border-l pl-3 text-xl font-bold tracking-[.12em] text-sky-900 dark:text-sky-200">
             BRON
           </span>
-          <span className="text-muted-foreground hidden text-xs sm:block">Kennis verkennen</span>
+          <span className="text-muted-foreground hidden text-xs sm:block">{tr("Kennis verkennen")}</span>
           <div className="ml-auto flex items-center gap-2">
             <span className="text-muted-foreground hidden max-w-[30vw] truncate text-xs sm:block">
               {account?.email}
             </span>
             {account?.development && (
-              <span className="hidden rounded-full bg-amber-50 px-2 py-1 text-[10px] text-amber-800 lg:block">
-                Lokaal op deze computer
-              </span>
+              <span className="hidden rounded-full bg-amber-50 px-2 py-1 text-[10px] text-amber-800 lg:block">{tr("Lokaal op deze computer")}{" "}</span>
             )}
+            <LanguageSelector />
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Mijn instellingen"
+              aria-label={tr("Mijn instellingen")}
               onClick={() => setSettings(true)}
               disabled={!account}
             >
@@ -1106,14 +1054,14 @@ export default function CollectionsApp() {
         <div className="relative flex min-h-0 flex-1">
           {sidebar && (
             <button
-              aria-label="Navigatie sluiten"
+              aria-label={tr("Navigatie sluiten")}
               className="absolute inset-0 z-30 bg-slate-950/25 md:hidden"
               onClick={() => setSidebar(false)}
             />
           )}
           <aside
             className={`${sidebar ? 'flex' : 'hidden'} absolute inset-y-0 left-0 z-40 w-64 shrink-0 flex-col border-r bg-slate-50 md:static md:flex dark:bg-slate-950`}
-            aria-label="Navigatie"
+            aria-label={tr("Navigatie")}
           >
             <div className="space-y-1 p-3 pt-5">
               <Button
@@ -1121,26 +1069,20 @@ export default function CollectionsApp() {
                 disabled={blocked || !account}
                 onClick={() => navigate('new')}
               >
-                <Plus className="size-4" />
-                Nieuw gesprek
-              </Button>
+                <Plus className="size-4" />{tr("Nieuw gesprek")}{" "}</Button>
               <button
                 disabled={blocked || !account}
                 onClick={() => navigate('library')}
                 className={`mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-3 text-sm disabled:opacity-50 ${view === 'library' ? 'bg-sky-100 font-medium text-sky-950' : 'text-slate-600 hover:bg-slate-100'}`}
               >
-                <Library className="size-4" />
-                Collecties
-              </button>
+                <Library className="size-4" />{tr("Collecties")}{" "}</button>
               <button
                 disabled={blocked || !account}
                 onClick={() => navigate('ingestion')}
                 className={`flex w-full items-center gap-2 rounded-lg px-3 py-3 text-sm disabled:opacity-50 ${view === 'ingestion' ? 'bg-sky-100 font-medium text-sky-950' : 'text-slate-600 hover:bg-slate-100'}`}
               >
-                <ListChecks className="size-4" />
-                Verwerking
-                {(totals.queued + totals.running + transferCount > 0 || totals.failed > 0 || ingestion.error) && (
-                  <span className={`ml-auto rounded-full px-2 py-0.5 text-xs ${totals.failed || ingestion.error ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`} aria-label={ingestion.error ? 'Status niet beschikbaar' : `${totals.queued + totals.running} in verwerking, ${totals.failed} mislukt, ${transferCount} in overdracht`}>
+                <ListChecks className="size-4" />{tr("Verwerking")}{" "}{(totals.queued + totals.running + transferCount > 0 || totals.failed > 0 || ingestion.error) && (
+                  <span className={`ml-auto rounded-full px-2 py-0.5 text-xs ${totals.failed || ingestion.error ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`} aria-label={ingestion.error ? tr("Status niet beschikbaar") : tr('{{active}} in verwerking, {{failed}} mislukt, {{transfers}} in overdracht', { active: totals.queued + totals.running, failed: totals.failed, transfers: transferCount })}>
                     {ingestion.error ? '!' : totals.queued + totals.running + transferCount || totals.failed}
                   </span>
                 )}
@@ -1151,14 +1093,10 @@ export default function CollectionsApp() {
                   onClick={() => navigate('admin')}
                   className={`flex w-full items-center gap-2 rounded-lg px-3 py-3 text-sm disabled:opacity-50 ${view === 'admin' ? 'bg-sky-100 font-medium text-sky-950' : 'text-slate-600 hover:bg-slate-100'}`}
                 >
-                  <ShieldCheck className="size-4" />
-                  Beheer
-                </button>
+                  <ShieldCheck className="size-4" />{tr("Beheer")}{" "}</button>
               )}
             </div>
-            <p className="text-muted-foreground px-5 pt-3 pb-2 text-[11px] font-semibold tracking-wider uppercase">
-              Mijn gesprekken
-            </p>
+            <p className="text-muted-foreground px-5 pt-3 pb-2 text-[11px] font-semibold tracking-wider uppercase">{tr("Mijn gesprekken")}{" "}</p>
             <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-4">
               {chats.map((item) => (
                 <button
@@ -1170,17 +1108,15 @@ export default function CollectionsApp() {
                 >
                   <MessageSquare className="mt-0.5 size-3.5 shrink-0" />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm">{item.title}</span>
+                    <span className="block truncate text-sm">{item.title === 'Nieuw gesprek' ? tr('Nieuw gesprek') : item.title}</span>
                     <span className="mt-1 block truncate text-[10px] opacity-65">
-                      {collections.find((c) => c.id === item.collection_id)?.name || 'Collectie'}
+                      {collections.find((c) => c.id === item.collection_id)?.name || tr("Collectie")}
                     </span>
                   </span>
                 </button>
               ))}
               {!chats.length && !loading && (
-                <p className="text-muted-foreground px-3 py-3 text-xs leading-5">
-                  Je gesprekken verschijnen hier. Elk gesprek blijft gekoppeld aan zijn collectie.
-                </p>
+                <p className="text-muted-foreground px-3 py-3 text-xs leading-5">{tr("Je gesprekken verschijnen hier. Elk gesprek blijft gekoppeld aan zijn collectie.")}{" "}</p>
               )}
             </nav>
             <div className="border-t p-3">
@@ -1189,58 +1125,54 @@ export default function CollectionsApp() {
                 onClick={() => setSettings(true)}
                 disabled={!account}
               >
-                <Settings2 className="size-4" />
-                Instellingen en verbruik
-              </button>
+                <Settings2 className="size-4" />{tr("Instellingen en verbruik")}{" "}</button>
               {!account?.development && (
                 <a
                   href="/api/logout"
                   className="text-muted-foreground mt-1 flex items-center gap-2 px-3 py-2 text-xs"
                 >
-                  <LogOut className="size-4" />
-                  Uitloggen
-                </a>
+                  <LogOut className="size-4" />{tr("Uitloggen")}{" "}</a>
               )}
             </div>
           </aside>
           <section className="flex min-w-0 flex-1 flex-col">
             {error && (
               <div role="alert" className="m-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-                {error}
+                {translateApiMessage(error)}
               </div>
             )}
             {importError && (
               <div role="alert" className="mx-4 mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-                <p>{importError}</p>
-                <button disabled={blocked} className="mt-1 underline" onClick={() => navigate('library')}>Naar bestanden</button>
-                <button className="mt-1 ml-4 underline" onClick={() => setImportError('')}>Sluiten</button>
+                <p>{translateApiMessage(importError)}</p>
+                <button disabled={blocked} className="mt-1 underline" onClick={() => navigate('library')}>{tr("Naar bestanden")}</button>
+                <button className="mt-1 ml-4 underline" onClick={() => setImportError('')}>{tr("Sluiten")}</button>
               </div>
             )}
             {transferCount > 0 && view !== 'library' && view !== 'ingestion' && (
               <div role="status" className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
                 <LoaderCircle className="size-4 animate-spin" />
-                <span>{transferCount} bestand(en) overdragen. Houd dit browservenster open.</span>
-                <button disabled={blocked} className="underline" onClick={() => navigate('library')}>Bekijken of afbreken</button>
+                <span>{transferCount}{" "}{tr("bestand(en) overdragen. Houd dit browservenster open.")}</span>
+                <button disabled={blocked} className="underline" onClick={() => navigate('library')}>{tr("Bekijken of afbreken")}</button>
               </div>
             )}
             {ingestion.error && view !== 'ingestion' && (
               <div role="status" className="mx-4 mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-                {ingestion.error} <button disabled={blocked} className="underline" onClick={() => navigate('ingestion')}>Verwerking openen</button>
+                {translateApiMessage(ingestion.error)} <button disabled={blocked} className="underline" onClick={() => navigate('ingestion')}>{tr("Verwerking openen")}</button>
               </div>
             )}
             {readyCollection && ingestion.status?.collections.some((item) => item.id === readyCollection.id) && (
               <div role="status" className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
-                <p><strong>{readyCollection.name}</strong>: {readyCollection.document_count} beschikbaar{readyCollection.failed_count ? ` · ${readyCollection.failed_count} mislukt` : ''}.</p>
+                <p><strong>{readyCollection.name}</strong>: {readyCollection.document_count}{" "}{tr("beschikbaar")}{readyCollection.failed_count ? ` · ${readyCollection.failed_count} ${tr('mislukt')}` : ''}.</p>
                 <div className="flex gap-3">
-                  <button disabled={blocked} className="font-medium underline" onClick={() => { setReadyCollection(null); void start(readyCollection.id) }}>Stel een vraag</button>
-                  {readyCollection.failed_count > 0 && <button disabled={blocked} className="underline" onClick={() => navigate('ingestion')}>Fouten bekijken</button>}
-                  <button className="underline" onClick={() => setReadyCollection(null)}>Sluiten</button>
+                  <button disabled={blocked} className="font-medium underline" onClick={() => { setReadyCollection(null); void start(readyCollection.id) }}>{tr("Stel een vraag")}</button>
+                  {readyCollection.failed_count > 0 && <button disabled={blocked} className="underline" onClick={() => navigate('ingestion')}>{tr("Fouten bekijken")}</button>}
+                  <button className="underline" onClick={() => setReadyCollection(null)}>{tr("Sluiten")}</button>
                 </div>
               </div>
             )}
             {saveError && (
               <div role="alert" className="m-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
-                <p>{saveError} Je wijzigingen blijven in dit venster.</p>
+                <p>{translateApiMessage(saveError)}{" "}{tr("Je wijzigingen blijven in dit venster.")}</p>
                 <div className="mt-2 flex gap-4">
                   <button
                     className="underline"
@@ -1248,9 +1180,7 @@ export default function CollectionsApp() {
                     onClick={() => {
                       if (pending.current) void save(pending.current).catch(() => {})
                     }}
-                  >
-                    Opslaan opnieuw proberen
-                  </button>
+                  >{tr("Opslaan opnieuw proberen")}{" "}</button>
                   <button
                     className="underline"
                     disabled={saving || busy}
@@ -1258,24 +1188,20 @@ export default function CollectionsApp() {
                       if (
                         chat &&
                         window.confirm(
-                          'De opgeslagen versie laden? Niet-opgeslagen wijzigingen vervallen.'
+                          tr("De opgeslagen versie laden? Niet-opgeslagen wijzigingen vervallen.")
                         )
                       )
                         void api<CollectionChat>('/api/chats/' + chat.id)
                           .then(open)
                           .catch((e) => setError(message(e)))
                     }}
-                  >
-                    Opgeslagen versie laden
-                  </button>
+                  >{tr("Opgeslagen versie laden")}{" "}</button>
                 </div>
               </div>
             )}
             {loading ? (
               <div className="text-muted-foreground flex flex-1 items-center justify-center gap-2 text-sm">
-                <LoaderCircle className="size-4 animate-spin" />
-                Je omgeving laden…
-              </div>
+                <LoaderCircle className="size-4 animate-spin" />{tr("Je omgeving laden…")}{" "}</div>
             ) : view === 'new' ? (
               <div className="min-h-0 flex-1 overflow-auto">
                 <CollectionPicker
@@ -1291,7 +1217,7 @@ export default function CollectionsApp() {
               <div className="min-h-0 flex-1 overflow-auto">
                 <IngestionOverview
                   status={ingestion.status}
-                  error={ingestion.error}
+                  error={translateApiMessage(ingestion.error)}
                   transferCount={transferCount}
                   blocked={blocked}
                   retrying={retrying}
@@ -1303,34 +1229,30 @@ export default function CollectionsApp() {
               </div>
             ) : view === 'admin' && account?.is_admin ? (
               <div className="min-h-0 flex-1 overflow-auto">
-                <Administration onChanged={refresh} />
+                <Suspense fallback={<ScreenLoading />}><Administration onChanged={refresh} /></Suspense>
               </div>
             ) : view === 'graph' && graphCollection ? (
               <div className="min-h-0 flex-1 overflow-auto">
-                <CollectionGraph
+                <Suspense fallback={<ScreenLoading />}><CollectionGraph
                   key={graphCollection.id}
                   collection={graphCollection}
                   onBack={() => navigate('library')}
-                />
+                /></Suspense>
               </div>
             ) : view === 'library' ? null : chat ? (
               <>
                 <div className="flex items-center gap-2 border-b px-5 py-2.5">
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{chat.title}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{chat.title === 'Nieuw gesprek' ? tr('Nieuw gesprek') : chat.title}</span>
                   <span
                     role="status"
                     className="text-muted-foreground flex items-center gap-1 text-[11px]"
                   >
                     {saving ? (
                       <>
-                        <LoaderCircle className="size-3 animate-spin" />
-                        Opslaan…
-                      </>
+                        <LoaderCircle className="size-3 animate-spin" />{tr("Opslaan…")}{" "}</>
                     ) : (
                       <>
-                        <Check className="size-3" />
-                        Opgeslagen
-                      </>
+                        <Check className="size-3" />{tr("Opgeslagen")}{" "}</>
                     )}
                   </span>
                 </div>
@@ -1341,7 +1263,7 @@ export default function CollectionsApp() {
                       initialMessages: chat.messages,
                       documentIds: chat.document_ids,
                       collectionId: chat.collection_id,
-                      collectionName: active?.name || 'Collectie',
+                      collectionName: active?.name || tr("Collectie"),
                       chatId: chat.id,
                       blocked: saving || !!saveError,
                       chatEnabled: true,
@@ -1383,7 +1305,7 @@ export default function CollectionsApp() {
             )}
           </section>
         </div>
-        {settings && <ProviderSettings firstRun={firstRun} onClose={() => { setSettings(false); setFirstRun(false) }} />}
+        {settings && <Suspense fallback={<ScreenLoading />}><ProviderSettings firstRun={firstRun} onClose={() => { setSettings(false); setFirstRun(false) }} /></Suspense>}
       </main>
     </ThemeProvider>
   )

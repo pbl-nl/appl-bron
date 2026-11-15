@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react'
 import { QueryMode, QueryRequest } from '@/api/lightrag'
-// Removed unused import for Text component
 import Checkbox from '@/components/ui/Checkbox'
 import Input from '@/components/ui/Input'
 import UserPromptInputWithHistory from '@/components/ui/UserPromptInputWithHistory'
@@ -20,8 +19,20 @@ import { RotateCcw } from 'lucide-react'
 import { pilotDefaults, researchResponseType } from '@/pilotDefaults'
 import ExperimentalSettings from './ExperimentalSettings'
 
+// These are API instructions, not interface copy: switching UI language keeps them intact.
+const conciseResponseType = 'Een bondig Nederlands antwoord van ongeveer 150 woorden; behoud noodzakelijke bronverwijzingen en beperkingen.'
+const detailedResponseType = 'Een uitgebreid Nederlands antwoord van ongeveer 600 woorden; behandel methoden, bronverwijzingen en beperkingen waar relevant.'
+function answerHelp(value: string | undefined) {
+  if (!value || value === researchResponseType) return 'research'
+  if (value === conciseResponseType) return 'concise'
+  if (value === detailedResponseType) return 'detailed'
+  return ({ 'Multiple Paragraphs': 'paragraphs', 'Single Paragraph': 'paragraph', 'Bullet Points': 'bullets' } as Record<string, string>)[value] || 'custom'
+}
+
 export default function QuerySettings({collectionMode=false}:{collectionMode?:boolean}) {
   const { t } = useTranslation()
+  const { t: s, i18n } = useTranslation('settingsHelp')
+  const locale = i18n.resolvedLanguage === 'en' ? 'en-GB' : 'nl-NL'
   const querySettings = useSettingsStore((state) => state.querySettings)
   const userPromptHistory = useSettingsStore((state) => state.userPromptHistory)
 
@@ -85,58 +96,51 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
       <CardContent className="m-0 flex grow flex-col p-0 text-xs">
         <div className="relative size-full">
           <div className="absolute inset-0 flex flex-col gap-2 overflow-auto px-2 pr-2">
-            <label htmlFor="retrieval-strategy" className="font-semibold">Zoekaanpak</label>
-            <select id="retrieval-strategy" className="rounded border bg-background p-2" value={querySettings.retrieval_strategy || 'legacy'} onChange={event => useSettingsStore.getState().updateQuerySettings({
+            <label htmlFor="retrieval-strategy" className="font-semibold">{s('query.retrieval')}</label>
+            <select id="retrieval-strategy" aria-describedby="retrieval-strategy-help" className="rounded border bg-background p-2" value={querySettings.retrieval_strategy || 'legacy'} onChange={event => useSettingsStore.getState().updateQuerySettings({
               retrieval_strategy: event.target.value as QueryRequest['retrieval_strategy'],
               ...(event.target.value === 'legacy' ? { context_strategy: 'none', context_vector_strategy: 'none', temporal_cutoff: null } : {})
             })}>
-              <option value="reranked">Gerichte bewijsselectie</option>
-              <option value="iterative">Bewijsselectie + aanvullende zoekronde</option>
-              <option value="graph">Deelvragen + kennisnetwerk</option>
-              <option value="decomposed">Deelvragen + tekst en tabellen</option>
-              <option value="fused">Tekst en tabellen</option>
-              {!collectionMode&&<option value="legacy" disabled={querySettings.document_ids != null}>Eerdere LightRAG + PathRAG-aanpak (alle publicaties)</option>}
+              {['reranked', 'iterative', 'graph', 'decomposed', 'fused'].map(value =>
+                <option key={value} value={value}>{s(`query.retrievalOptions.${value}`)}</option>)}
+              {!collectionMode&&<option value="legacy" disabled={querySettings.document_ids != null}>{s('query.retrievalOptions.legacy')}</option>}
             </select>
+            <p id="retrieval-strategy-help" aria-live="polite" className="text-muted-foreground leading-relaxed">{s(`query.retrievalHelp.${querySettings.retrieval_strategy || 'legacy'}`)}</p>
             {querySettings.retrieval_strategy && querySettings.retrieval_strategy !== 'legacy' && <>
-              <details className="rounded bg-muted p-2 leading-relaxed">
-                <summary className="w-fit cursor-pointer font-medium">Over deze zoekaanpak</summary>
-                <p className="mt-2 text-muted-foreground">BRON zoekt in tekst en beschikbare tabellen. Je vraag bepaalt of extra aandacht voor methoden of cijfers nodig is.</p>
-              </details>
               <details className="rounded border p-3">
-                <summary className="cursor-pointer font-semibold">Fijnmazige instellingen</summary>
+                <summary className="cursor-pointer font-semibold">{s('query.fine')}</summary>
                 <div className="mt-3 flex flex-col gap-2">
-                  <label htmlFor="evidence-budget" className="font-medium">Maximaal bronbudget</label>
-                  <select id="evidence-budget" className="rounded border bg-background p-2" value={querySettings.evidence_budget ?? 24000} onChange={event => handleChange('evidence_budget', Number(event.target.value))}>
-                    {[8000, 12000, 18000, 24000, 32000, 40000].map(value => <option key={value} value={value}>{value.toLocaleString('nl-NL')} tokens</option>)}
+                  <label htmlFor="evidence-budget" className="font-medium">{s('query.evidence')}</label>
+                  <select id="evidence-budget" aria-describedby="evidence-budget-help" className="rounded border bg-background p-2" value={querySettings.evidence_budget ?? 24000} onChange={event => handleChange('evidence_budget', Number(event.target.value))}>
+                    {[8000, 12000, 18000, 24000, 32000, 40000].map(value => <option key={value} value={value}>{value.toLocaleString(locale)} tokens</option>)}
                   </select>
-                  <p className="text-muted-foreground leading-relaxed">Meer bronruimte garandeert geen beter antwoord.</p>
-                  <label htmlFor="answer-preference" className="mt-2 font-medium">Antwoordvorm</label>
-                  <select id="answer-preference" className="rounded border bg-background p-2" value={querySettings.response_type || researchResponseType} onChange={event => handleChange('response_type', event.target.value)}>
-                    <option value={researchResponseType}>Onderzoeksantwoord (circa 300 woorden)</option>
-                    <option value="Een bondig Nederlands antwoord van ongeveer 150 woorden; behoud noodzakelijke bronverwijzingen en beperkingen.">Bondig (circa 150 woorden)</option>
-                    <option value="Een uitgebreid Nederlands antwoord van ongeveer 600 woorden; behandel methoden, bronverwijzingen en beperkingen waar relevant.">Uitgebreid (circa 600 woorden)</option>
-                    {querySettings.response_type && ![researchResponseType, 'Een bondig Nederlands antwoord van ongeveer 150 woorden; behoud noodzakelijke bronverwijzingen en beperkingen.', 'Een uitgebreid Nederlands antwoord van ongeveer 600 woorden; behandel methoden, bronverwijzingen en beperkingen waar relevant.'].includes(querySettings.response_type) && <option value={querySettings.response_type}>Bewaarde eigen antwoordvorm</option>}
+                  <p id="evidence-budget-help" aria-live="polite" className="text-muted-foreground leading-relaxed">{s('query.evidenceHelp', { budget: (querySettings.evidence_budget ?? 24000).toLocaleString(locale) })}</p>
+                  <label htmlFor="answer-preference" className="mt-2 font-medium">{s('query.answer')}</label>
+                  <select id="answer-preference" aria-describedby="answer-preference-help" className="rounded border bg-background p-2" value={querySettings.response_type || researchResponseType} onChange={event => handleChange('response_type', event.target.value)}>
+                    <option value={researchResponseType}>{s('query.research')}</option>
+                    <option value={conciseResponseType}>{s('query.concise')}</option>
+                    <option value={detailedResponseType}>{s('query.detailed')}</option>
+                    {querySettings.response_type && ![researchResponseType, conciseResponseType, detailedResponseType].includes(querySettings.response_type) && <option value={querySettings.response_type}>{s('query.custom')}</option>}
                   </select>
-                  <label htmlFor="research-preferences" className="mt-2 font-medium">Aanvullende instructies</label>
-                  <textarea id="research-preferences" className="min-h-24 rounded border bg-background p-2 leading-relaxed" value={querySettings.user_prompt || ''} onChange={event => handleChange('user_prompt', event.target.value)} placeholder="Bijvoorbeeld: licht verschillen tussen doelgroepen toe." />
-                  <p className="text-muted-foreground leading-relaxed">BRON blijft bronverwijzingen gebruiken.</p>
+                  <p id="answer-preference-help" aria-live="polite" className="text-muted-foreground leading-relaxed">{s(`query.answerHelp.${answerHelp(querySettings.response_type)}`)}</p>
+                  <label htmlFor="research-preferences" className="mt-2 font-medium">{s('query.instructions')}</label>
+                  <textarea id="research-preferences" className="min-h-24 rounded border bg-background p-2 leading-relaxed" value={querySettings.user_prompt || ''} onChange={event => handleChange('user_prompt', event.target.value)} placeholder={s('query.instructionExample')} />
+                  <p className="text-muted-foreground leading-relaxed">{s('query.citations')}</p>
                 </div>
               </details>
               <details className="rounded border p-3">
-                <summary className="cursor-pointer font-semibold">Zoekplanning vergelijken</summary>
-                <label htmlFor="planning-strategy" className="mt-3 block">Experimentele variant</label>
-                <select id="planning-strategy" className="mt-2 w-full rounded border bg-background p-2" value={querySettings.planning_strategy || 'current'} onChange={event => handleChange('planning_strategy', event.target.value)}>
-                  <option value="current">Huidige vraaggestuurde planning</option>
-                  <option value="original">Oorspronkelijke + zelfstandige vraag</option>
-                  <option value="complementary">Aanvullende aspecten en zoektermen</option>
-                  <option value="standard">Vaste methoden- en cijferzoekvraag</option>
+                <summary className="cursor-pointer font-semibold">{s('query.planning')}</summary>
+                <label htmlFor="planning-strategy" className="mt-3 block">{s('query.variant')}</label>
+                <select id="planning-strategy" aria-describedby="planning-strategy-help" className="mt-2 w-full rounded border bg-background p-2" value={querySettings.planning_strategy || 'current'} onChange={event => handleChange('planning_strategy', event.target.value)}>
+                  {['current', 'original', 'complementary', 'standard'].map(value =>
+                    <option key={value} value={value}>{s(`query.planningOptions.${value}`)}</option>)}
                 </select>
-                <p className="text-muted-foreground mt-2 leading-relaxed">Voor vergelijking in de pilot. De gewone tekst- en tabelzoekslag blijft actief. Bij ‘Tekst en tabellen’ zonder deelvragen is deze planning niet van toepassing.</p>
+                <p id="planning-strategy-help" aria-live="polite" className="text-muted-foreground mt-2 leading-relaxed">{s(`query.planningHelp.${querySettings.retrieval_strategy === 'fused' ? 'inactive' : querySettings.planning_strategy || 'current'}`)}</p>
               </details>
               <ExperimentalSettings />
               <details className="rounded border p-3">
-                <summary className="cursor-pointer font-semibold">Hoe groot zijn de tekstblokken?</summary>
-                <p className="text-muted-foreground mt-2 leading-relaxed">De index is opgebouwd met blokken van maximaal 1.200 tokens en 150 tokens overlap. Een andere bloklengte vereist opnieuw verwerken. Voor bronverwijzingen worden gekozen blokken verder verdeeld in korte, oorspronkelijke passages. De oudere top-k-regelaars staan bij de eerdere LightRAG-aanpak.</p>
+                <summary className="cursor-pointer font-semibold">{s('query.chunks')}</summary>
+                <p className="text-muted-foreground mt-2 leading-relaxed">{s('query.chunksHelp')}</p>
               </details>
             </>}
             {(!querySettings.retrieval_strategy || querySettings.retrieval_strategy === 'legacy') && <>
@@ -189,6 +193,7 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                 >
                   <SelectTrigger
                     id="query_mode_select"
+                    aria-describedby="query-mode-help"
                     className="hover:bg-primary/5 h-9 cursor-pointer focus:ring-0 focus:ring-offset-0 focus:outline-0 active:right-0 flex-1 text-left [&>span]:break-all [&>span]:line-clamp-1"
                   >
                     <SelectValue />
@@ -204,35 +209,34 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                 </Select>
                 <ResetButton
                   onClick={() => handleReset('mode')}
-                  title="Terug naar standaardvraagmodus"
+                  title={s('query.resetMode')}
                 />
               </div>
+              <p id="query-mode-help" aria-live="polite" className="text-muted-foreground leading-relaxed">{s(`query.modeHelp.${querySettings.mode || 'mix'}`)}</p>
             </>
 
             <div className="rounded-md border border-sky-200 bg-sky-50/50 p-2 dark:border-sky-900 dark:bg-sky-950/30">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="use_paths" className="cursor-pointer font-medium">Verbanden volgen (PathRAG)</label>
+                <label htmlFor="use_paths" className="cursor-pointer font-medium">{s('query.paths')}</label>
                 <Checkbox id="use_paths" checked={querySettings.use_paths ?? false}
                   disabled={querySettings.mode === 'naive' || querySettings.mode === 'bypass'}
                   onCheckedChange={(checked) => handleChange('use_paths', checked === true)} />
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">Proefstand: betrekt verbindingen tussen begrippen en bijbehorende bronpassages. Kan langer duren.</p>
+              <p className="mt-1 text-xs text-muted-foreground">{s('query.pathsHelp')}</p>
             </div>
 
             <div className="rounded-md border p-2">
-              <label htmlFor="media_method" className="font-medium">Tabellen en figuren</label>
+              <label htmlFor="media_method" className="font-medium">{s('query.media')}</label>
               <Select value={querySettings.media_method ?? 'none'}
                 disabled={querySettings.mode === 'naive' || querySettings.mode === 'bypass'}
                 onValueChange={(value) => handleChange('media_method', value)}>
-                <SelectTrigger id="media_method" className="mt-2 h-9"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="media_method" aria-describedby="media-method-help" className="mt-2 h-9"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Alleen lopende tekst</SelectItem>
-                  <SelectItem value="layout">PDF-opmaak meenemen</SelectItem>
-                  <SelectItem value="structured">Tabellen en figuren meenemen</SelectItem>
-                  <SelectItem value="verified">Ook originele pagina lezen</SelectItem>
+                  {['none', 'layout', 'structured', 'verified'].map(value =>
+                    <SelectItem key={value} value={value}>{s(`query.mediaOptions.${value}`)}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <p className="mt-1 text-xs text-muted-foreground">Neemt ook kolommen, eenheden en voetnoten mee. Een originele pagina meegeven kan langer duren.</p>
+              <p id="media-method-help" aria-live="polite" className="mt-1 text-xs text-muted-foreground">{s(`query.mediaHelp.${querySettings.media_method || 'none'}`)}</p>
             </div>
 
             {/* Response Format */}
@@ -256,6 +260,7 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                 >
                   <SelectTrigger
                     id="response_format_select"
+                    aria-describedby="response-format-help"
                     className="hover:bg-primary/5 h-9 cursor-pointer focus:ring-0 focus:ring-offset-0 focus:outline-0 active:right-0 flex-1 text-left [&>span]:break-all [&>span]:line-clamp-1"
                   >
                     <SelectValue />
@@ -265,15 +270,16 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                       <SelectItem value="Multiple Paragraphs">{t('retrievePanel.querySettings.responseFormatOptions.multipleParagraphs')}</SelectItem>
                       <SelectItem value="Single Paragraph">{t('retrievePanel.querySettings.responseFormatOptions.singleParagraph')}</SelectItem>
                       <SelectItem value="Bullet Points">{t('retrievePanel.querySettings.responseFormatOptions.bulletPoints')}</SelectItem>
-                      <SelectItem value={researchResponseType}>Onderzoeksantwoord (volledig)</SelectItem>
+                      <SelectItem value={researchResponseType}>{s('query.researchFull')}</SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
                 <ResetButton
                   onClick={() => handleReset('response_type')}
-                  title="Terug naar standaardantwoordformaat"
+                  title={s('query.resetFormat')}
                 />
               </div>
+              <p id="response-format-help" aria-live="polite" className="text-muted-foreground leading-relaxed">{s(`query.answerHelp.${answerHelp(querySettings.response_type)}`)}</p>
             </>
 
             {/* Top K */}
@@ -311,7 +317,7 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                 />
                 <ResetButton
                   onClick={() => handleReset('top_k')}
-                  title="Terug naar standaard"
+                  title={s('query.reset')}
                 />
               </div>
             </>
@@ -351,7 +357,7 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                 />
                 <ResetButton
                   onClick={() => handleReset('chunk_top_k')}
-                  title="Terug naar standaard"
+                  title={s('query.reset')}
                 />
               </div>
             </>
@@ -391,7 +397,7 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                 />
                 <ResetButton
                   onClick={() => handleReset('max_entity_tokens')}
-                  title="Terug naar standaard"
+                  title={s('query.reset')}
                 />
               </div>
             </>
@@ -431,7 +437,7 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                 />
                 <ResetButton
                   onClick={() => handleReset('max_relation_tokens')}
-                  title="Terug naar standaard"
+                  title={s('query.reset')}
                 />
               </div>
             </>
@@ -471,7 +477,7 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                 />
                 <ResetButton
                   onClick={() => handleReset('max_total_tokens')}
-                  title="Terug naar standaard"
+                  title={s('query.reset')}
                 />
               </div>
             </>

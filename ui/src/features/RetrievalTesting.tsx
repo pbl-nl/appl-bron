@@ -1,3 +1,5 @@
+import { localizeRetrievalMessage } from '@/lib/retrievalMessages'
+import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Plus, Settings2, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
@@ -16,7 +18,6 @@ import {
   queryTextStream
 } from '@/api/lightrag'
 import { useSettingsStore } from '@/stores/settings'
-import { useBackendState } from '@/stores/state'
 import { ChatMessage, MessageWithError, OpenSource } from '@/components/retrieval/ChatMessage'
 import QuerySettings from '@/components/retrieval/QuerySettings'
 import SCPWelcome from '@/components/retrieval/SCPWelcome'
@@ -57,11 +58,11 @@ const demoQuerySettings: Omit<QueryRequest, 'query'> = {
 }
 
 export default function RetrievalTesting({ session }: { session?: PersonalChatSession }) {
+  const { t } = useTranslation('retrieval')
   const localQuerySettings = useSettingsStore.use.querySettings()
   const localCurrentTab = useSettingsStore.use.currentTab()
   const querySettings = session?.collectionId ? localQuerySettings : session ? demoQuerySettings : localQuerySettings
   const currentTab = session ? 'retrieval' : localCurrentTab
-  const lastHealthCheck = useBackendState.use.lastCheckTime()
   const [messages, setMessages] = useState<MessageWithError[]>(() =>
     (session ? session.initialMessages : useSettingsStore.getState().retrievalHistory)
       .map((message) => ({ ...message, id: ('id' in message && typeof message.id === 'string') ? message.id : id(), isThinking: false }))
@@ -135,13 +136,13 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
         setPublicationError('')
       } catch {
         if (!cancelled && requestSequence === sequence)
-          setPublicationError('De publicatielijst kon niet worden vernieuwd. Er wordt automatisch opnieuw geprobeerd.')
+          setPublicationError(t('form.publicationError'))
       }
     }
     void refresh()
     window.addEventListener('focus', refresh)
     return () => { cancelled = true; window.removeEventListener('focus', refresh) }
-  }, [currentTab, lastHealthCheck])
+  }, [currentTab, session?.collectionId, t])
 
   useEffect(() => {
     if (isLoading) {
@@ -212,7 +213,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
   }, [])
   const openSource: OpenSource = (href, title, trigger) => {
     const url = sourcePanelUrl(href, window.location.origin)
-    if (url) setSource({ url, title: title || 'Bronpassage', trigger })
+    if (url) setSource({ url, title: title || t('source.passage'), trigger })
   }
   const fillQuestion = (question: string) => {
     setInputValue(question)
@@ -225,7 +226,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
     const submittedHistory = resume ? buildConversationHistory(messages.slice(0, -1)) : history
     const securityError = inputSecurityError({ ...querySettings, query, conversation_history: submittedHistory })
     if (securityError) {
-      setInputError(securityError)
+      setInputError(t('form.sensitive'))
       return
     }
     if (session?.limits && (
@@ -234,13 +235,13 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
       submittedHistory.reduce((total, message) => total + message.content.length, 0) > (session.limits.max_history_chars ?? Infinity)
     )) {
       setInputError(query.length > (session.limits.max_query_chars ?? Infinity)
-        ? `Maak je vraag korter (maximaal ${session.limits.max_query_chars} tekens).`
-        : 'Dit gesprek heeft de grens van de demo bereikt. Begin een nieuw gesprek; de volledige geschiedenis blijft opgeslagen.')
+        ? t('form.tooLong', { count: session.limits.max_query_chars })
+        : t('form.demoLimit'))
       return
     }
     if (!canAsk) {
       setInputError(
-        publicationError || 'Selecteer minstens één publicatie om een vraag te stellen.'
+        publicationError || t('form.required')
       )
       return
     }
@@ -263,7 +264,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
       content: '',
       isThinking: true,
       document_ids: documentIds,
-      progress: { stage: 'prepare', label: 'Vraag voorbereiden…' }
+      progress: { stage: 'prepare', label: t('form.prepare') }
     }
     const prior = resume ? [...messages.slice(0, -1), user] : [...messages, user]
     const requestHistory = submittedHistory
@@ -302,10 +303,10 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
     let questionSaved = !session
     try {
       if (session) {
-        update({ progress: { stage: 'save', label: 'Vraag veilig opslaan…' } })
+        update({ progress: { stage: 'save', label: t('form.save') } })
         await session.saveMessages(prior)
         questionSaved = true
-        update({ progress: { stage: 'prepare', label: 'Vraag voorbereiden…' } })
+        update({ progress: { stage: 'prepare', label: t('form.prepare') } })
       }
       if (querySettings.stream !== false) {
         queryAbort.current = new AbortController()
@@ -315,7 +316,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
           (error) =>
             update({
               content: assistant.content
-                ? `${assistant.content}\n\nHet antwoord kon niet worden voltooid: ${error}`
+                ? `${assistant.content}\n\n${t('form.incomplete', { error })}`
                 : error,
               isError: true
             }),
@@ -327,21 +328,21 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
           queryAbort.current.signal
         )
       } else {
-        update({ progress: { stage: 'request', label: 'Bronnen zoeken en antwoord opstellen…' } })
+        update({ progress: { stage: 'request', label: t('form.request') } })
         const { response, ...data } = await queryText(request)
         metadata(data)
         update({ content: response })
       }
       if (!assistant.content.trim() && !assistant.isError)
         update({
-          content: 'Er is geen antwoord ontvangen. Probeer je vraag opnieuw.',
+          content: t('form.empty'),
           isError: true
         })
     } catch (error) {
       if (questionSaved) update({ content: errorMessage(error), isError: true })
       else {
         if (mountedRef.current) setMessages(prior)
-        setInputError('Je vraag is nog niet aan het model verstuurd. Rond eerst het opslaan af.')
+        setInputError(t('form.notSent'))
       }
     } finally {
       if (questionSaved) {
@@ -377,10 +378,10 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 py-4 dark:border-slate-800">
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-              {session?.collectionName || 'Publicatieverkenner'}
+              {session?.collectionName || t('form.title')}
             </h1>
             <p className="text-muted-foreground mt-0.5 text-xs">
-              {session?.collectionId ? 'Stel vragen over deze collectie. Verfijn je bronnen rechtsboven.' : 'SCP-onderzoek, met de bron binnen handbereik.'}
+              {session?.collectionId ? t('form.collectionDescription') : t('form.description')}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -388,7 +389,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
               publications={publications}
               selection={selection}
               disabled={isLoading || session?.blocked}
-              error={publicationError}
+              error={localizeRetrievalMessage(publicationError)}
               counts={catalogueCounts}
               onChange={(document_ids) => {
                 if (session) {
@@ -409,7 +410,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
               variant="ghost"
               size="icon"
               className="text-muted-foreground size-8"
-              aria-label="Geavanceerde zoekinstellingen"
+              aria-label={t('form.settings')}
               onClick={() => setSettingsOpen(true)}
               disabled={isLoading}
             >
@@ -419,13 +420,12 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
         </header>
         {publicationError && (
           <p role="alert" className="mt-2 rounded-lg bg-red-50 p-3 text-xs text-red-800">
-            {publicationError}
+            {localizeRetrievalMessage(publicationError)}
           </p>
         )}
         {scopeChanged && !isLoading && (
           <p className="text-muted-foreground shrink-0 px-1 pt-3 text-xs leading-5">
-            Je bronselectie is gewijzigd. Volgende antwoorden gebruiken deze selectie; eerdere
-            antwoorden houden hun oorspronkelijke bronnen.
+            {t('form.scopeChanged')}
           </p>
         )}
         <div className="relative min-h-0 flex-1">
@@ -475,7 +475,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
             <Button
               variant="outline"
               size="icon"
-              aria-label="Naar het laatste antwoord"
+              aria-label={t('form.last')}
               className="bg-background absolute bottom-3 left-1/2 size-8 -translate-x-1/2 rounded-full shadow-sm"
               onClick={() => {
                 followRef.current = true
@@ -489,7 +489,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
           )}
         </div>
         <div className="mx-auto w-full max-w-3xl shrink-0 pt-2">
-          {session && unansweredQuestion && !isLoading && <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-950 dark:bg-sky-950 dark:text-sky-100"><span>Deze vraag heeft nog geen antwoord.</span><Button size="sm" variant="ghost" disabled={!canAsk} onClick={() => void submit(true)}>Vraag beantwoorden</Button></div>}
+          {session && unansweredQuestion && !isLoading && <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-950 dark:bg-sky-950 dark:text-sky-100"><span>{t('form.unanswered')}</span><Button size="sm" variant="ghost" disabled={!canAsk} onClick={() => void submit(true)}>{t('form.resume')}</Button></div>}
           <form
             onSubmit={(event) => {
               event.preventDefault()
@@ -498,7 +498,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
             className="bg-background rounded-2xl border border-slate-200 p-3 shadow-[0_2px_16px_rgba(15,23,42,0.04)] focus-within:border-sky-400 dark:border-slate-700"
           >
             <label htmlFor="query-input" className="sr-only">
-              Vraag over de geselecteerde publicaties
+              {t('form.label')}
             </label>
             <Textarea
               ref={inputRef}
@@ -513,9 +513,9 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
               placeholder={
                 selected.length || !publications.length
                   ? messages.length
-                    ? 'Stel een vervolgvraag…'
-                    : 'Wat wil je weten over de publicaties?'
-                  : 'Selecteer eerst een publicatie…'
+                    ? t('form.followupPlaceholder')
+                    : t('form.placeholder')
+                  : t('form.selectPlaceholder')
               }
               className="max-h-40 min-h-11 resize-none border-0 bg-transparent px-2 py-2 text-[15px] shadow-none focus-visible:ring-0"
               onKeyDown={(event) => {
@@ -535,7 +535,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
                 type="button"
               >
                 <Plus className="size-3.5" />
-                Nieuw gesprek
+                {t('form.new')}
               </Button>
               <div className="ml-auto">
                 <ContextMeter
@@ -550,7 +550,7 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
                 type="submit"
                 size="icon"
                 className="ml-1 size-9 shrink-0 rounded-full bg-sky-900 text-white hover:bg-sky-800"
-                aria-label="Vraag versturen"
+                aria-label={t('form.submit')}
                 disabled={!canAsk || !inputValue.trim()}
               >
                 <ArrowUp className="size-4" />
@@ -561,20 +561,19 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
             <span>
               {inputError ? (
                 <span role="alert" className="text-red-700">
-                  {inputError}
+                  {localizeRetrievalMessage(inputError)}
                 </span>
               ) : (
-                'AI kan fouten maken. Controleer belangrijke uitspraken in de bron.'
+                t('form.caution')
               )}
             </span>
             <span className="hidden shrink-0 sm:inline">
-              Enter om te versturen · Shift+Enter voor een nieuwe regel
+              {t('form.keyboard')}
             </span>
           </div>
           {contextUsage?.history_truncated && (
             <p className="px-2 text-[11px] text-amber-800 dark:text-amber-300">
-              De oudste gespreksbeurten passen niet meer in het contextvenster. Bekijk de
-              contextmeter voor details.
+              {t('form.history')}
             </p>
           )}
         </div>
@@ -583,14 +582,14 @@ export default function RetrievalTesting({ session }: { session?: PersonalChatSe
       {settingsOpen && (
         <aside
           className="bg-background absolute inset-y-0 right-0 z-30 flex max-w-full flex-col rounded-l-xl border p-3 shadow-xl"
-          aria-label="Zoekinstellingen"
+          aria-label={t('form.settingsPanel')}
         >
           <div className="mb-2 flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold">Geavanceerde instellingen</span>
+            <span className="text-sm font-semibold">{t('form.advanced')}</span>
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Instellingen sluiten"
+              aria-label={t('form.closeSettings')}
               onClick={() => setSettingsOpen(false)}
             >
               <X className="size-4" />

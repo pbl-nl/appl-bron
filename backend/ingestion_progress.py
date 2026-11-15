@@ -12,8 +12,8 @@ import logging
 import re
 
 
-PHASES = frozenset({'reading', 'extracting', 'entities', 'relations', 'saving', 'complete', 'failed'})
-UNITS = frozenset({'fragments', 'entities', 'relations'})
+PHASES = frozenset({'reading', 'extracting', 'entities', 'relations', 'embedding', 'saving', 'complete', 'failed'})
+UNITS = frozenset({'fragments', 'entities', 'relations', 'vectors'})
 MAX_EVENTS = 12
 MAX_COUNT = 10_000_000
 _current = ContextVar('bron_ingestion_progress', default=None)
@@ -37,10 +37,10 @@ def _number(value):
 
 def _counts(value, phase):
     total, current = _number(value.get('total')), _number(value.get('current'))
-    unit = {'extracting': 'fragments', 'entities': 'entities', 'relations': 'relations'}.get(phase)
-    # Upstream only reports completed fragment counts. Merge events report a
-    # total, not a completed count; never infer percentages for those phases.
-    if phase != 'extracting' or total is None or current is None or current > total:
+    unit = {'extracting': 'fragments', 'entities': 'entities', 'relations': 'relations', 'embedding': 'vectors'}.get(phase)
+    # Only fragment extraction and our vector flush report completed counts.
+    # Merge events report a total; never infer percentages for those phases.
+    if phase not in {'extracting', 'embedding'} or total is None or current is None or current > total:
         current = None
     if unit is None:
         total = None
@@ -138,9 +138,9 @@ class IngestionProgress:
             return
         at = self.now()
         values = _counts({'current': current, 'total': total}, phase)
-        # Completed chunk events can arrive from parallel tasks. A delayed
+        # Completed chunk/vector events can arrive from parallel tasks. A delayed
         # event must not move the visible counter backwards.
-        if phase == self.data.get('phase') == 'extracting' and values['current'] is not None:
+        if phase == self.data.get('phase') and phase in {'extracting', 'embedding'} and values['current'] is not None:
             if (self.data.get('total') == values['total'] and self.data.get('current') is not None
                     and values['current'] < self.data['current']):
                 return

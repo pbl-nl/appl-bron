@@ -1,54 +1,42 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { useSettingsStore } from '@/stores/settings'
-
+import { normalizeLanguage } from '@/lib/interfaceLanguage'
 import en from './locales/en.json'
 import nl from './locales/nl.json'
-import zh from './locales/zh.json'
-import fr from './locales/fr.json'
-import ar from './locales/ar.json'
-import zh_TW from './locales/zh_TW.json'
+import collections from './locales/collections'
+import retrieval from './locales/retrieval'
+import settingsHelp from './locales/settingsHelp'
+import administration from './locales/administration'
 
-const getStoredLanguage = () => {
-  try {
-    const settingsString = localStorage.getItem('scp-settings-storage')
-    if (settingsString) {
-      const settings = JSON.parse(settingsString)
-      return settings.state?.language || 'nl'
-    }
-  } catch (e) {
-    console.error('Failed to get stored language:', e)
+// Reuse the actual persisted application state, including its language migration.
+void i18n.use(initReactI18next).init({
+  resources: {
+    nl: { translation: nl, collections: collections.nl, retrieval: retrieval.nl, settingsHelp: settingsHelp.nl, administration: administration.nl },
+    en: { translation: en, collections: collections.en, retrieval: retrieval.en, settingsHelp: settingsHelp.en, administration: administration.en }
+  },
+  lng: normalizeLanguage(useSettingsStore.getState().language),
+  supportedLngs: ['nl', 'en'],
+  fallbackLng: 'nl',
+  defaultNS: 'translation',
+  interpolation: { escapeValue: false },
+  returnEmptyString: false,
+  returnNull: false
+})
+
+function syncDocumentLanguage(language: string) {
+  if (typeof document !== 'undefined') {
+    const selected = normalizeLanguage(language)
+    document.documentElement.lang = selected
+    document.title = `BRON · ${collections[selected]['Kennis verkennen']}`
   }
-  return 'nl'
 }
+syncDocumentLanguage(i18n.language)
+i18n.on('languageChanged', syncDocumentLanguage)
 
-i18n
-  .use(initReactI18next)
-  .init({
-    resources: {
-      nl: { translation: nl },
-      en: { translation: en },
-      zh: { translation: zh },
-      fr: { translation: fr },
-      ar: { translation: ar },
-      zh_TW: { translation: zh_TW }
-    },
-    lng: getStoredLanguage(), // Use stored language settings
-    fallbackLng: 'nl',
-    interpolation: {
-      escapeValue: false
-    },
-    // Configuration to handle missing translations
-    returnEmptyString: false,
-    returnNull: false,
-  })
-
-// Subscribe to language changes
 useSettingsStore.subscribe((state) => {
-  const currentLanguage = state.language
-  if (i18n.language !== currentLanguage) {
-    i18n.changeLanguage(currentLanguage)
-  }
+  const language = normalizeLanguage(state.language)
+  if (i18n.language !== language) void i18n.changeLanguage(language)
 })
 
 export default i18n

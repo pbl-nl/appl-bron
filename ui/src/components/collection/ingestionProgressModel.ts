@@ -1,3 +1,4 @@
+import { collectionText as tr } from '@/lib/interfaceLanguage'
 import type { IngestionPhase, IngestionProgress, IngestionUnit } from '@/api/ingestion'
 
 export const ingestionPhases: Record<IngestionPhase, string> = {
@@ -5,17 +6,18 @@ export const ingestionPhases: Record<IngestionPhase, string> = {
   extracting: 'Tekstfragmenten analyseren',
   entities: 'Kennisnetwerk: entiteiten samenvoegen',
   relations: 'Kennisnetwerk: relaties samenvoegen',
+  embedding: 'Zoekvectoren berekenen',
   saving: 'Zoekindex opslaan',
   complete: 'Beschikbaar voor vragen',
   failed: 'Verwerking mislukt'
 }
 
 const units: Record<IngestionUnit, string> = {
-  fragments: 'tekstfragmenten', entities: 'entiteiten', relations: 'relaties'
+  fragments: 'tekstfragmenten', entities: 'entiteiten', relations: 'relaties', vectors: 'zoekvectoren'
 }
 
 export function phaseLabel(phase?: string) {
-  return phase && Object.prototype.hasOwnProperty.call(ingestionPhases, phase) ? ingestionPhases[phase as IngestionPhase] : null
+  return phase && Object.prototype.hasOwnProperty.call(ingestionPhases, phase) ? tr(ingestionPhases[phase as IngestionPhase]) : null
 }
 
 export function progressCounts(progress?: Partial<IngestionProgress> | null) {
@@ -24,7 +26,7 @@ export function progressCounts(progress?: Partial<IngestionProgress> | null) {
   if (typeof total !== 'number' || !Number.isSafeInteger(total) || total <= 0) return null
   const current = progress.current
   const known = typeof current === 'number' && Number.isSafeInteger(current) && current >= 0 && current <= total
-  return { total, current: known ? current : null, text: `${known ? `${current} van ` : ''}${total} ${units[progress.unit]}` }
+  return { total, current: known ? current : null, text: known ? tr('{{current}} van {{total}} {{unit}}', { current, total, unit: tr(units[progress.unit]) }) : `${total} ${tr(units[progress.unit])}` }
 }
 
 export function timestamp(value?: string | null) {
@@ -37,7 +39,7 @@ export function duration(milliseconds: number) {
   const seconds = Math.floor(Math.max(0, milliseconds) / 1000)
   if (seconds < 60) return `${seconds} sec`
   if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${seconds % 60} sec`
-  return `${Math.floor(seconds / 3600)} uur ${Math.floor(seconds % 3600 / 60)} min`
+  return tr('{{hours}} uur {{minutes}} min', { hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds % 3600 / 60) })
 }
 
 export function elapsedTime(status: string, progress: Partial<IngestionProgress>, updatedAt: string | undefined, now: number) {

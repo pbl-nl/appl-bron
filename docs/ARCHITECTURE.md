@@ -21,9 +21,21 @@ Search phrases find up to eight starting concepts (entities). BRON follows sourc
 
 Uploaded files → text extraction → LightRAG indexing → text blocks, concept links and meaning vectors → PostgreSQL and original files. A vector is a number list used to match meaning. New uploads do not automatically receive OCR, chart reading or visual footnote interpretation.
 
+## Interface and settings
+
+The header language selector switches the interface between Dutch and English and remembers the choice in this browser. It changes labels, controls, status messages and setting explanations. Source documents, titles, quoted passages and generated answer text keep their original language. The answer-generation policy is unchanged.
+
+Each settings dropdown explains the currently selected option immediately below the control.
+
 ## Optional settings
 
 Metadata adds source labels. Structured context adds nearby headers or notes. Adaptive context searches once more for a missing point. Other options change search wording, merge similar results, match aliases, limit chat history, clarify an ambiguous question, handle dates, keep short tables together or reserve method passages. They are not all better in the tests; see the [complete experiment table](experiments/all-experiments.md).
+
+## Processing and performance
+
+One report enters LightRAG's shared indexing pipeline at a time; other reports remain queued while existing collections can be queried. Each attempt has separate temporary storage, so retries cannot reuse a failed attempt's in-memory state. Per-report status shows the stage, measured fragment progress, elapsed time, recent activity and a short stage history. Graph merging and saving have named stages without a guessed total percentage.
+
+After graph merging, the final entity and relation vectors are embedded in bounded batches with up to two requests in parallel, then saved before publishing the index. Embedding requests are grouped within the same report or question. A question can reuse identical embedding input within its own request, with no cache shared across requests or users. See [Performance](PERFORMANCE.md) for the call-count measurements and validation limits.
 
 ## Supporting parts
 

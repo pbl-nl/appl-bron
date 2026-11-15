@@ -94,6 +94,17 @@ class ProgressTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn('WHERE id=$1 AND worker_id=$2', sql)
         self.assertEqual(args[:2], (self.job['id'], self.job['worker_id']))
 
+    async def test_vector_flush_counts_are_measured_and_do_not_go_backwards(self):
+        async with self.recorder() as progress:
+            progress.set_phase('embedding', current=0, total=191)
+            progress.set_phase('embedding', current=64, total=191)
+            progress.set_phase('embedding', current=32, total=191)
+            self.assertEqual(progress.data['current'], 64)
+            progress.set_phase('embedding', current=191, total=191)
+        saved = self.pool.writes[-1][1][2]
+        self.assertEqual((saved['phase'], saved['current'], saved['total'], saved['unit']),
+                         ('embedding', 191, 191, 'vectors'))
+
     async def test_activity_is_real_work_and_writes_are_coalesced(self):
         async with self.recorder(interval=.01) as progress:
             start = progress.data['last_activity_at']

@@ -12,6 +12,10 @@ BRON runs in your browser. The app, PostgreSQL database and original documents s
 
 Later, double-click the same icon. Settings and data are reused; if BRON is already running the browser opens that instance. The main icon runs without a console window. Use **Stop-Local.cmd** after active processing finishes to stop the local app. Closing the browser alone does not stop it.
 
+## Choose your interface language
+
+Use the **Nederlands / English** selector in the app header. The choice applies immediately and is remembered in this browser. It translates the interface, including setting explanations and processing status; it does not translate documents, source titles, quotations or generated answers. When you change a settings dropdown, the explanation underneath describes the selected option.
+
 ## Choose provider, API and model
 
 Select **OpenAI** or **OpenAI-compatible API**, then enter the Chat Completions API base URL, model and personal API key. Native Anthropic and Gemini API formats are not supported; an endpoint must implement the OpenAI-compatible contract.

@@ -27,7 +27,7 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `Start-Demo.cmd`, `scripts/Start-Demo.ps1` | Voorbereide demo-host starten vanuit Windows, met versie- en toegangscontrole voordat de tunnel wordt gepubliceerd. |
 | `backend/app.py` | FastAPI-lifecycle, geautoriseerde collectie-/document-/chat-/query-/bronroutes en streaming. |
 | `backend/config.py` | Instellingen, vaste organisatie-/collectie-ID's en configuratievalidatie. |
-| `backend/version.py` | Release-identiteit 4.1.0 voor de API. |
+| `backend/version.py` | Centrale release-identiteit voor API en distributie. |
 | `backend/store.py` | PostgreSQL-transacties, collecties, documenten, chats, credentials, jobs, usage en queryleases. |
 | `backend/schema.sql` | Basisschema en indexen voor de collectieapp. |
 | `backend/access_schema.sql` | Migratie voor accounts, groepen, toegangsrechten en beheerlogboek. |
@@ -37,10 +37,12 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `access_auth.py` | Verifieert Cloudflare Access JWT's en maakt stabiele gebruikersidentiteiten. |
 | `backend/email_domains.py` | Exacte domeincontrole voor aanmelding en accountbeheer; standaard SCP, PBL en UU. |
 | `backend/identity.py` | Het kleine gedeelde `Principal`-waardetype; geen opslagafhankelijkheid. |
-| `backend/provider.py` | Providerclient per gebruiker/verzoek, chat/embeddingbinding, tokenregistratie. |
+| `backend/provider.py` | Providerclient per gebruiker/verzoek, chat/embeddingbinding, begrensde embeddingbatches en tokenregistratie; hergebruik van identieke query-embeddings blijft binnen dat ene verzoek. |
 | `backend/runtime.py` | Collectie-snapshotcache per revisie, `DatabaseCatalog`, `DatabaseVectors` en request-local `DatabaseQueries`. |
 | `backend/metadata_router.py`, `backend/verified_bibliography.json` | Optionele bibliografische zoekroute met gecontroleerde PDF-hashes, toegestane bronscope en oorspronkelijke citeerbare passages; standaard uit. |
 | `backend/ingestion.py` | Upload/mapimport, veilige paden, hash-deduplicatie, jobleases en indexpublicatie. LightRAG-bestandsopslag is hier tijdelijk scratch en blijft nodig. |
+| `backend/ingestion_vectors.py` | Verzamelt definitieve graafvectorrecords in een verse importpoging en schrijft ze in begrensde batches vóór databasepublicatie. |
+| `backend/ingestion_progress.py` | Begrensde fase-/fragmentvoortgang per job, echte activiteit en veilige publieke velden; geen ruwe globale logs. |
 | `backend/ingestion_status.py` | Veilige openbare verwerkingsmeldingen zonder ruwe parser- of providerfouten. |
 | `scripts/copy_collection.py` | Gecontroleerde overdracht van een bestaande PDF-organisatiecollectie naar een lege doelcollectie, met behoud van de index en hashcontrole. |
 | `backend/graph.py` | Begrensde, doorzoekbare kennisgraaf voor de collectie-interface. |
@@ -107,19 +109,20 @@ outline-, layout- en proportionprototypes staan alleen in de historische back-up
 | `ui/src/components/retrieval/SourcePanel.tsx` | Bronpaneel en oorspronkelijke passage-/PDF-links. |
 | `ui/src/components/retrieval/AnswerProgress.tsx` | Werkelijke pipelinevoortgang. |
 | `ui/src/components/retrieval/RequestUsageDetails.tsx`, `ContextMeter.tsx` | Tokenbudget en geregistreerd gebruik. |
-| `ui/src/components/retrieval/QuerySettings.tsx`, `ExperimentalSettings.tsx` | Standaard- en optionele onderzoeksinstellingen. |
+| `ui/src/components/retrieval/QuerySettings.tsx`, `ExperimentalSettings.tsx` | Standaard- en optionele onderzoeksinstellingen; uitleg volgt de geselecteerde optie. |
 | `ui/src/components/retrieval/PublicationFilter.tsx`, `SCPWelcome.tsx` | Bronselectie en startscherm. |
 | `ui/src/components/retrieval/conversation.ts` | Geschiedenispayload; gesprekken worden opgeslagen via de collectie-API. |
 | `ui/src/lib/inputSecurity.ts`, `experimentalSettings.ts` | Clientvalidatie en consistente optiecombinaties. |
 | `ui/src/components/ui/`, `components/collection/Modal.tsx`, `ThemeProvider.tsx`, `hooks/useTheme.tsx` | De nog gebruikte bedieningselementen, dialogen en themakeuze. |
-| `ui/src/stores/`, `services/navigation.ts` | Gedeelde query-/auth-/navigatietoestand; nog transitief gebruikt. |
-| `ui/src/index.css`, `i18n.ts`, `locales/`, `public/` | Bestaande vormgeving, vertalingen, logo's en statische assets. |
+| `ui/src/stores/settings.ts` | Voorkeuren voor zoekinstellingen, thema en bewaarde interfacetaal. |
+| `ui/src/index.css`, `i18n.ts`, `locales/`, `public/` | Vormgeving, Nederlandse/Engelse interfaceteksten, logo's en statische assets. De taalkeuze verandert geen broninhoud of antwoordprompts. |
 | `ui/src/pilotDefaults.ts`, `lib/constants.ts`, `lib/utils.ts` | Gedeelde defaults, constanten en UI-hulpfuncties. |
 | `ui/package.json`, `bun.lock`, `vite.config.ts`, `tsconfig*.json` | Frontendafhankelijkheden, build en typecontrole. |
 | `webui/` | Gegenereerde productiebuild; aanpassen via `ui/`. |
 | `checks/test_*.py`, `test_access_auth.py`, `ui/src/**/*.test.ts` | Collectie-/autorisatie-/ingestion-/pipeline-/UI-regressies. |
 | `checks/fixtures/` | Kleine draagbare bron- en invoerfixtures voor die tests. |
-| `docs/RELEASE_CHECKS.md`, `docs/release-v4/` | Huidige functionele en visuele releasecontrole. Oude private traces blijven uitgesloten. |
+| `docs/RELEASE_CHECKS.md`, `docs/release-*/` | Functionele en visuele controles per release. Oude private traces blijven uitgesloten. |
+| `docs/PERFORMANCE.md` | Gemeten optimalisaties, reproduceerbare controles en grenzen van de metingen. |
 | `requirements.txt`, `Dockerfile`, `compose.yaml`, `.dockerignore` | Serverafhankelijkheden en hostingconfiguratie. |
 | `.env.example`, `access.example.json` | Configuratiesjablonen zonder echte secrets. |
 | `package_hosting.py` | Bouwt een gecontroleerde ZIP met broncode en webbuild, zonder runtime-/privégegevens. |

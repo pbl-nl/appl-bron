@@ -14,3 +14,17 @@ Removed the Sonner-only Vite transform (dependency absent), unused Vite environm
 Fixed release packaging so an extracted source download retains scripts, docs and desktop launchers. The archive version comes from `backend/version.py`; private/runtime paths are rejected and a SHA-256 manifest is verified. Three packaging regressions cover these behaviors.
 
 Updated current startup/provider/recovery documentation. Research modules remain active optional features; the experimental results, architecture exports and third-party notices remain. Hosting assessments from 10 November are marked historical. Current validation is in [Release checks](RELEASE_CHECKS.md).
+
+## Current interface cleanup
+
+The collections app no longer initializes the original LightRAG router or graph store. An import/export reference audit, including tests and build entry points, identified the obsolete subtree:
+
+- Removed `ui/src/services/navigation.ts`: its `setNavigate` initializer had no callers; attempted login navigation was a no-op. Current collection authentication and session-expiry handling remain.
+- Removed `ui/src/stores/graph.ts`: only the obsolete navigation cleanup referenced it. The active `CollectionGraph.tsx` owns its graph state.
+- Removed `ui/src/stores/state.ts`: no active code called its health check or auth actions. Its sole UI consumer subscribed to an initial timestamp that never changed; that subscription was removed.
+- Pruned 26 unused original LightRAG API methods, 20 associated types and two error constants from `ui/src/api/lightrag.ts`. Query/streaming, source, context, input-security and collection authorization paths remain.
+- Removed 23 unreferenced constants, including obsolete graph styling, health polling and an unsupported legacy upload-format list.
+- Removed `minisearch` and `react-router-dom` and updated the lockfile. Their only consumers were the obsolete graph store and router type.
+- Removed the unused Arabic, French and Chinese locale resources after restricting the interface to the requested Dutch and English choices. Existing supported language choices are migrated and retained.
+
+Optional research features, graph exploration, saved conversations, runtime files and the outer historical workspace are retained. This cleanup reduces code and dependency surface; it does not claim a measured query-latency gain by itself. Current performance measurements are in [Performance](PERFORMANCE.md).

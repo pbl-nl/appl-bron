@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import { collectionText as tr } from '@/lib/interfaceLanguage'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import Button from '@/components/ui/Button'
@@ -11,6 +13,7 @@ export default function Modal({
   children: ReactNode
   onClose: () => void
 }) {
+  useTranslation('collections')
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current
@@ -32,7 +35,7 @@ export default function Modal({
     >
       <div className="flex items-center justify-between border-b px-6 py-4">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <Button variant="ghost" size="icon" aria-label="Venster sluiten" onClick={onClose}>
+        <Button variant="ghost" size="icon" aria-label={tr("Venster sluiten")} onClick={onClose}>
           <X className="size-4" />
         </Button>
       </div>

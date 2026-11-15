@@ -2,6 +2,16 @@
 
 [Home](README.md) · [Release process](CONTRIBUTING.md)
 
+## 4.2.0 - faster ingestion and bilingual interface, 15 November 2026
+
+- Batch final graph-vector writes within each private ingestion attempt, with at most two embedding requests in flight. Keep the process-wide LightRAG guard and require successful vector persistence before publishing an index. Show measured search-vector progress before saving.
+- Reuse identical search-query embeddings within one operation, bounded to 128 entries and isolated by provider/credentials. Bound outgoing embedding batches by both input count and token count; never truncate source text to fit a batch.
+- Add a persistent English/Dutch interface selector, including collections, processing, questions, settings, administration, graph controls and source-viewer controls. Source documents, titles, stored answers and answer-generation instructions retain their original language.
+- Update explanations immediately beneath dropdowns to describe the selected retrieval, planning, context, answer and provider options.
+- Load optional screens, diagrams and code highlighting on demand. Remove unused legacy LightRAG API methods, stores, navigation, language resources and two dependencies; update the current architecture, code map and startup documentation.
+
+The deterministic ingestion benchmark reduces 192 embedding requests to 5 for the same 192 texts, with equivalent saved graph, vectors and source metadata. This measures request overhead, not live-provider report duration or answer quality. See [performance measurements](docs/PERFORMANCE.md) and [release checks](docs/RELEASE_CHECKS.md). Existing indexed reports do not require rebuilding; restart BRON to use the new processing code.
+
 ## 4.1.1 - reliable ingestion and per-report progress, 15 November 2026
 
 - Prevent simultaneous imports from entering LightRAG's process-wide pipeline together. Waiting reports remain queued while one report builds its index; query handling stays available.

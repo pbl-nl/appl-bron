@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import { translateApiMessage } from '@/lib/interfaceLanguage'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Graph from 'graphology'
 import Sigma from 'sigma'
@@ -42,6 +44,12 @@ type GraphData = {
   revision: number
 }
 type Match = { id: string; label: string; degree: number }
+const sourceViewerLanguage = (url: string, language: string) => {
+  const target = new URL(url, window.location.origin)
+  if (target.origin === window.location.origin && target.pathname.includes('/bron'))
+    target.searchParams.set('lang', language === 'en' ? 'en' : 'nl')
+  return target.toString()
+}
 const colors = ['#036985', '#7c3aed', '#b45309', '#15803d', '#be185d', '#475569']
 const color = (type: string) =>
   colors[Array.from(type).reduce((n, c) => n + c.charCodeAt(0), 0) % colors.length]
@@ -55,6 +63,7 @@ function NetworkCanvas({
   selectNode: (id: string) => void
   selectEdge: (index: number) => void
 }) {
+  const { t } = useTranslation('administration')
   const container = useRef<HTMLDivElement>(null),
     renderer = useRef<Sigma | null>(null)
   const callbacks = useRef({ selectNode, selectEdge })
@@ -131,9 +140,7 @@ function NetworkCanvas({
         renderer.current = null
       }
     } catch {
-      setError(
-        'Deze browser kan de grafische weergave niet tekenen. Je kunt alle getoonde begrippen in de lijst eronder openen.'
-      )
+      setError('canvasUnavailable')
     }
   }, [data])
   return (
@@ -141,7 +148,7 @@ function NetworkCanvas({
       <div
         ref={container}
         role="img"
-        aria-label="Interactieve kennisgraaf. Gebruik de begrippenlijst voor bediening met het toetsenbord."
+        aria-label={t('graphAria')}
         className="h-[440px] min-h-80 w-full"
       />
       {error && (
@@ -149,14 +156,14 @@ function NetworkCanvas({
           role="status"
           className="absolute inset-x-5 top-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-900"
         >
-          {error}
+          {translateApiMessage(t(error, { defaultValue: error }))}
         </p>
       )}
       <div className="absolute right-3 bottom-3 flex gap-1 rounded-lg border bg-white p-1 shadow-sm">
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Inzoomen op kennisgraaf"
+          aria-label={t('zoomIn')}
           onClick={() => void renderer.current?.getCamera().animatedZoom({ duration: 250 })}
         >
           <ZoomIn className="size-4" />
@@ -164,7 +171,7 @@ function NetworkCanvas({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Uitzoomen op kennisgraaf"
+          aria-label={t('zoomOut')}
           onClick={() => void renderer.current?.getCamera().animatedUnzoom({ duration: 250 })}
         >
           <ZoomOut className="size-4" />
@@ -172,7 +179,7 @@ function NetworkCanvas({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Kennisgraaf centreren"
+          aria-label={t('center')}
           onClick={() => void renderer.current?.getCamera().animatedReset({ duration: 250 })}
         >
           <Maximize className="size-4" />
@@ -189,6 +196,7 @@ export default function CollectionGraph({
   collection: Collection
   onBack: () => void
 }) {
+  const { t, i18n } = useTranslation('administration')
   const [data, setData] = useState<GraphData | null>(null),
     [focus, setFocus] = useState<string | null>(null)
   const [query, setQuery] = useState(''),
@@ -212,8 +220,7 @@ export default function CollectionGraph({
         }
       })
       .catch((e) => {
-        if (!controller.signal.aborted)
-          setError(e instanceof Error ? e.message : 'De graaf kon niet worden geladen.')
+        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'graphLoadFailed')
       })
       .finally(() => {
         if (!controller.signal.aborted) setBusy(false)
@@ -230,7 +237,7 @@ export default function CollectionGraph({
       )
       setMatches(result.nodes)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Zoeken is niet gelukt.')
+      setError(e instanceof Error ? e.message : 'searchFailed')
       setMatches(null)
       setData(null)
     } finally {
@@ -252,29 +259,25 @@ export default function CollectionGraph({
         className="text-muted-foreground hover:text-foreground mb-5 flex items-center gap-2 text-sm"
       >
         <ArrowLeft className="size-4" />
-        Terug naar collecties
+        {t('backCollections')}
       </button>
-      <p className="text-xs font-semibold tracking-wider text-sky-800 uppercase">Kennisgraaf</p>
+      <p className="text-xs font-semibold tracking-wider text-sky-800 uppercase">{t('graph')}</p>
       <h1 className="mt-2 text-2xl font-semibold">{collection.name}</h1>
-      <p className="text-muted-foreground mt-3 max-w-2xl text-sm leading-6">
-        Verken begrippen en hun onderlinge verbanden. Klik op een begrip of verbinding voor uitleg
-        en bronnen. De graaf is automatisch afgeleid; controleer belangrijke verbanden in de
-        oorspronkelijke tekst.
-      </p>
+      <p className="text-muted-foreground mt-3 max-w-2xl text-sm leading-6">{t('graphIntro')}</p>
       <form onSubmit={(e) => void search(e)} className="mt-6 flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Search className="text-muted-foreground absolute top-3 left-3 size-4" />
           <input
-            aria-label="Zoeken in kennisgraaf"
+            aria-label={t('searchGraph')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             maxLength={300}
-            placeholder="Zoek een begrip in de hele collectie"
+            placeholder={t('searchConcept')}
             className="bg-background w-full rounded-lg border py-2.5 pr-3 pl-10 text-sm"
           />
         </div>
         <Button type="submit" disabled={searching || !query.trim()}>
-          {searching ? <LoaderCircle className="size-4 animate-spin" /> : 'Zoeken'}
+          {searching ? <LoaderCircle className="size-4 animate-spin" /> : t('search')}
         </Button>
       </form>
       {matches && (
@@ -287,38 +290,39 @@ export default function CollectionGraph({
             >
               <span className="break-words">{match.label}</span>
               <span className="text-muted-foreground shrink-0 text-xs">
-                {match.degree} verbanden
+                {t('connectionsCount', { count: match.degree })}
               </span>
             </button>
           ))}
           {!matches.length && (
-            <p className="text-muted-foreground p-4 text-sm">
-              Geen begrippen gevonden. Probeer een andere term.
-            </p>
+            <p className="text-muted-foreground p-4 text-sm">{t('noConcepts')}</p>
           )}
         </div>
       )}
       {error && (
         <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">
-          {error}
+          {translateApiMessage(t(error, { defaultValue: error }))}
         </p>
       )}
       {busy ? (
         <p role="status" className="text-muted-foreground mt-10 flex items-center gap-2 text-sm">
           <LoaderCircle className="size-4 animate-spin" />
-          Kennisgraaf laden…
+          {t('loadingGraph')}
         </p>
       ) : data && data.nodes.length ? (
         <>
           <div className="mt-6 mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-muted-foreground text-xs">
-              {data.nodes.length} van {data.total_nodes.toLocaleString('nl-NL')} begrippen ·{' '}
-              {data.edges.length} getoonde verbanden
-              {data.limited && ' · overzicht beperkt voor leesbaarheid'}
+              {t('graphCounts', {
+                shown: data.nodes.length,
+                total: data.total_nodes.toLocaleString(i18n.language === 'en' ? 'en-GB' : 'nl-NL'),
+                edges: data.edges.length
+              })}
+              {data.limited && t('limited')}
             </p>
             {focus && (
               <Button variant="outline" size="sm" onClick={() => setFocus(null)}>
-                Hele collectie verkennen
+                {t('exploreAll')}
               </Button>
             )}
           </div>
@@ -328,22 +332,17 @@ export default function CollectionGraph({
               selectNode={(id) => setSelection({ node: id })}
               selectEdge={(index) => setSelection({ edge: index })}
             />
-            <aside
-              aria-label="Details van het geselecteerde begrip of verband"
-              className="rounded-xl border p-5"
-            >
+            <aside aria-label={t('selectionDetails')} className="rounded-xl border p-5">
               {node || edge ? (
                 <>
                   <p className="text-[11px] font-semibold tracking-wider text-sky-800 uppercase">
-                    {node ? node.type : 'Verband'}
+                    {node ? node.type : t('connection')}
                   </p>
                   <h2 className="mt-2 text-lg font-semibold break-words">
                     {node ? node.label : `${edge!.source} — ${edge!.target}`}
                   </h2>
                   <p className="text-muted-foreground mt-3 text-sm leading-6 whitespace-pre-line">
-                    {node?.description ||
-                      edge?.description ||
-                      'Er is geen verdere toelichting beschikbaar.'}
+                    {node?.description || edge?.description || t('noDescription')}
                   </p>
                   {node && (
                     <Button
@@ -353,15 +352,15 @@ export default function CollectionGraph({
                       onClick={() => explore(node.id)}
                     >
                       <Network className="mr-2 size-4" />
-                      Verken dit begrip
+                      {t('exploreConcept')}
                     </Button>
                   )}
-                  <h3 className="mt-6 mb-2 text-xs font-semibold">Bronnen</h3>
+                  <h3 className="mt-6 mb-2 text-xs font-semibold">{t('sources')}</h3>
                   <ul className="space-y-2">
                     {(node?.sources || edge?.sources || []).map((source) => (
                       <li key={source.document_id}>
                         <a
-                          href={source.url}
+                          href={sourceViewerLanguage(source.url, i18n.language)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-start gap-2 text-xs leading-5 text-sky-800 underline underline-offset-2"
@@ -373,19 +372,14 @@ export default function CollectionGraph({
                     ))}
                   </ul>
                   {!(node?.sources || edge?.sources || []).length && (
-                    <p className="text-muted-foreground text-xs">
-                      Geen afzonderlijke bronpassage beschikbaar.
-                    </p>
+                    <p className="text-muted-foreground text-xs">{t('noSource')}</p>
                   )}
                 </>
               ) : (
                 <>
                   <Network className="size-6 text-sky-800" />
-                  <h2 className="mt-4 font-semibold">Ontdek een verband</h2>
-                  <p className="text-muted-foreground mt-2 text-sm leading-6">
-                    Klik op een punt of lijn. Zoom in om meer labels te lezen, of zoek gericht op
-                    een begrip.
-                  </p>
+                  <h2 className="mt-4 font-semibold">{t('discoverConnection')}</h2>
+                  <p className="text-muted-foreground mt-2 text-sm leading-6">{t('exploreHelp')}</p>
                 </>
               )}
             </aside>
@@ -404,11 +398,9 @@ export default function CollectionGraph({
           <details className="mt-6 rounded-xl border p-4">
             <summary className="cursor-pointer text-sm font-medium">
               <List className="mr-2 inline size-4" />
-              Getoonde begrippen als lijst
+              {t('conceptList')}
             </summary>
-            <p className="text-muted-foreground mt-2 text-xs">
-              Dezelfde begrippen als in de tekening; ook te bedienen met het toetsenbord.
-            </p>
+            <p className="text-muted-foreground mt-2 text-xs">{t('conceptListHelp')}</p>
             <div className="mt-3 grid max-h-72 gap-1 overflow-auto sm:grid-cols-2">
               {data.nodes.map((n) => (
                 <button
@@ -426,8 +418,7 @@ export default function CollectionGraph({
       ) : (
         data && (
           <p className="text-muted-foreground mt-8 rounded-xl border border-dashed p-8 text-sm">
-            Deze collectie bevat nog geen kennisgraaf. Die verschijnt nadat documenten zijn
-            verwerkt.
+            {t('graphEmpty')}
           </p>
         )
       )}
