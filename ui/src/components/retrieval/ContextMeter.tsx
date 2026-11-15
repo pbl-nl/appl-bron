@@ -1,8 +1,8 @@
+import { useTranslation } from 'react-i18next'
 import type { ContextInfo, ContextUsage } from '@/api/lightrag'
 import { contextMeter } from './conversation'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover'
 
-const number = (value: number) => Math.round(value).toLocaleString('nl-NL')
 export default function ContextMeter({
   usage,
   info,
@@ -16,6 +16,8 @@ export default function ContextMeter({
   draft?: boolean
   unavailable?: boolean
 }) {
+  const { t, i18n } = useTranslation('retrieval')
+  const number = (value: number) => Math.round(value).toLocaleString(i18n.resolvedLanguage === 'en' ? 'en-GB' : 'nl-NL')
   const { tokens, limit, percent } = contextMeter(usage, info)
   return (
     <Popover>
@@ -23,13 +25,13 @@ export default function ContextMeter({
         <button
           type="button"
           className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex min-w-0 items-center gap-2 rounded text-[11px] focus-visible:outline-2"
-          aria-label="Contextgebruik: bekijk uitleg"
+          aria-label={t('context.explain')}
         >
           {percent !== null && (
             <span
               className="h-1 w-14 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
               role="progressbar"
-              aria-label="Gebruikt contextvenster"
+              aria-label={t('context.used')}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(percent * 10) / 10}
@@ -42,12 +44,12 @@ export default function ContextMeter({
           )}
           <span className="truncate">
             {unavailable
-              ? 'Contextmeting niet beschikbaar'
+              ? t('context.unavailable')
               : !usage
                 ? pending
-                  ? 'Context meten…'
-                  : 'Context nog niet gemeten'
-                : `${usage.estimated ? '≈ ' : ''}${number(tokens)}${limit ? ` / ${number(limit)}` : ''} tokens${limit ? '' : ' · limiet niet bekend'}${pending ? ' · bijwerken…' : ''}`}
+                  ? t('context.pending')
+                  : t('context.notMeasured')
+                : `${usage.estimated ? '≈ ' : ''}${number(tokens)}${limit ? ` / ${number(limit)}` : ''} tokens${limit ? '' : t('context.unknownLimit')}${pending ? t('context.updating') : ''}`}
           </span>
         </button>
       </PopoverTrigger>
@@ -58,27 +60,25 @@ export default function ContextMeter({
         className="w-80 rounded-xl text-xs leading-5"
       >
         <h3 className="mb-2 font-semibold">
-          {draft ? 'Context voor je volgende vraag' : 'Context van de antwoordgeneratie'}
+          {draft ? t('context.next') : t('context.generation')}
         </h3>
         <p className="text-muted-foreground">
-          De meter toont de context van de antwoordgeneratie: meegenomen gesprek, vraag,
-          instructies, bronnen en gegenereerd antwoord. Aanvullende broncontroles tellen hier niet
-          bij op.
+          {t('context.description')}
         </p>
         {usage?.source_context_pending && (
           <p className="mt-2 text-amber-800 dark:text-amber-300">
-            Bronnen worden pas na het zoeken toegevoegd. Deze schatting is daarom nog onvolledig.
+            {t('context.incomplete')}
           </p>
         )}
         {usage && (
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1">
             {(
               [
-                ['Gesprek', usage.history_tokens],
-                ['Vraag', usage.question_tokens],
-                ['Bronnen', usage.evidence_tokens],
-                ['Instructies', usage.instruction_tokens],
-                ['Gegenereerd antwoord', usage.output_tokens]
+                [t('context.history'), usage.history_tokens],
+                [t('context.question'), usage.question_tokens],
+                [t('context.evidence'), usage.evidence_tokens],
+                [t('context.instructions'), usage.instruction_tokens],
+                [t('context.answer'), usage.output_tokens]
               ] as [string, number | undefined][]
             )
               .filter(([, value]) => value !== undefined)
@@ -93,25 +93,22 @@ export default function ContextMeter({
         <p className="text-muted-foreground mt-3">
           {info?.model ? `Model: ${info.model}. ` : ''}
           {usage?.estimated
-            ? 'Tokenaantallen zijn geschat.'
+            ? t('context.estimated')
             : usage
-              ? 'Het totaal is gebaseerd op gebruiksgegevens van de antwoordgeneratie.'
+              ? t('context.measured')
               : ''}
           {usage?.output_reserve_tokens
-            ? ` Voor het antwoord is maximaal ${number(usage.output_reserve_tokens)} tokens gereserveerd.`
+            ? t('context.reserved', { amount: number(usage.output_reserve_tokens) })
             : ''}
         </p>
         {!!usage?.excluded_history_messages && (
           <p className="mt-2 text-amber-800 dark:text-amber-300">
-            {usage.excluded_history_messages} eerdere antwoorden zijn als bewijs uitgesloten omdat
-            ze buiten de huidige bronselectie vallen. Je vragen blijven beschikbaar voor
-            verwijzingen.
+            {t('context.excluded', { count: usage.excluded_history_messages })}
           </p>
         )}
         {usage?.history_truncated && (
           <p className="mt-2 text-amber-800 dark:text-amber-300">
-            De oudste {usage.dropped_history_messages || ''} gespreksberichten passen niet meer in
-            het venster en zijn weggelaten.
+            {t('context.dropped', { count: usage.dropped_history_messages || 0 })}
           </p>
         )}
       </PopoverContent>

@@ -1,3 +1,4 @@
+import { collectionText as tr } from '@/lib/interfaceLanguage'
 import type { Collection } from '@/api/collections'
 import type { IngestionCollection, IngestionStatus } from '@/api/ingestion'
 
@@ -48,7 +49,7 @@ export function ingestionTotals(collections: IngestionCollection[]) {
 }
 
 export function ingestionLabel(status: string) {
-  return status === 'processed' || status === 'complete' ? 'Beschikbaar'
-    : status === 'processing' ? 'Bezig'
-      : status === 'failed' ? 'Mislukt' : 'Wachtrij'
+  return status === 'processed' || status === 'complete' ? tr("Beschikbaar")
+    : status === 'processing' ? tr("Bezig")
+      : status === 'failed' ? tr("Mislukt") : tr("Wachtrij")
 }

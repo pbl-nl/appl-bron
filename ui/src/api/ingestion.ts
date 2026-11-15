@@ -1,7 +1,7 @@
 import type { Collection } from './collections'
 
-export type IngestionPhase = 'reading' | 'extracting' | 'entities' | 'relations' | 'saving' | 'complete' | 'failed'
-export type IngestionUnit = 'fragments' | 'entities' | 'relations'
+export type IngestionPhase = 'reading' | 'extracting' | 'entities' | 'relations' | 'embedding' | 'saving' | 'complete' | 'failed'
+export type IngestionUnit = 'fragments' | 'entities' | 'relations' | 'vectors'
 
 export type IngestionProgressEvent = {
   phase: IngestionPhase

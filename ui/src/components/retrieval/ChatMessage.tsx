@@ -1,19 +1,20 @@
-import { ReactNode, useEffect, useRef, memo, useState } from 'react'
+import { localizeRetrievalMessage } from '@/lib/retrievalMessages'
+import { useTranslation } from 'react-i18next'
+import { ReactNode, useEffect, useRef, memo, useState, lazy, Suspense } from 'react'
 import { Message, SourceReference, SourceCalculation } from '@/api/lightrag'
 import useTheme from '@/hooks/useTheme'
 import { cn } from '@/lib/utils'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
-import mermaid from 'mermaid'
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
-import { oneLight, oneDark } from 'react-syntax-highlighter/dist/cjs/styles/prism'
 import { BookOpen, ChevronDown, Copy, Check, GitBranch, Microscope, Search, Calculator } from 'lucide-react'
 import { answerText, sourcePanelUrl, splitAnswerSources } from './conversation'
 import Button from '@/components/ui/Button'
 import AnswerTable from './AnswerTable'
 import AnswerProgress from './AnswerProgress'
 import RequestUsageDetails from './RequestUsageDetails'
+
+const SyntaxBlock = lazy(() => import('./SyntaxBlock'))
 
 type KaTeXOptions = { throwOnError?: boolean; strict?: boolean; trust?: boolean }
 export type MessageWithError = Message & {
@@ -63,13 +64,14 @@ export function ChatMessage({
   onFollowup?: (question: string) => void
   busy?: boolean
 }) {
+  const { t } = useTranslation('retrieval')
   const [katexPlugin, setKatexPlugin] = useState<((options?: KaTeXOptions) => any) | null>(null)
   const [openSection, setOpenSection] = useState<'sources' | 'approach' | 'explore' | 'calculations' | null>(null)
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     import('rehype-katex').then((module) => setKatexPlugin(() => module.default)).catch(() => {})
   }, [])
-  const content = answerText(message)
+  const content = message.isError ? localizeRetrievalMessage(answerText(message)) : answerText(message)
   const { answer, sources } = splitAnswerSources(content)
   const isUser = message.role === 'user'
   const references = (message.references || []).filter((reference) => {
@@ -105,7 +107,7 @@ export function ChatMessage({
     const label =
       typeof children === 'string' || typeof children === 'number' ? String(children) : ''
     const compactCitation = !!internal && /^\[?\d+\]?$/.test(label.trim())
-    const citationTitle = `Bron ${label}: ${reference?.title || reference?.document_title || 'open de oorspronkelijke passage'}${reference?.pages?.length ? ` · PDF-pagina ${reference.pages.join(', ')}` : ''}`
+    const citationTitle = t('chat.citation', { label, title: reference?.title || reference?.document_title || t('chat.openOriginal') }) + (reference?.pages?.length ? t('chat.pages', { pages: reference.pages.join(', ') }) : '')
     return (
       <a
         href={href}
@@ -135,7 +137,7 @@ export function ChatMessage({
               href,
               reference?.title ||
                 reference?.document_title ||
-                (typeof children === 'string' && children.length > 4 ? children : 'Bronpassage'),
+                (typeof children === 'string' && children.length > 4 ? children : t('source.passage')),
               event.currentTarget
             )
           }
@@ -190,12 +192,12 @@ export function ChatMessage({
       </div>
     )
   return (
-    <article aria-label="Antwoord van de publicatieverkenner" className="w-full min-w-0">
+    <article aria-label={t('chat.answerLabel')} className="w-full min-w-0">
       <div className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide text-sky-900 dark:text-sky-300">
         <span className="flex size-6 items-center justify-center rounded-md bg-sky-900 text-[9px] tracking-normal text-white">
           SCP
         </span>{' '}
-        PUBLICATIEVERKENNER
+        {t('chat.brand')}
       </div>
       {message.isThinking && <AnswerProgress progress={message.progress} />}
       <div
@@ -209,9 +211,7 @@ export function ChatMessage({
       {!message.isThinking && <RequestUsageDetails usage={message.request_usage} audit={message.context_audit} />}
       {message.source_coverage?.missing?.length ? (
         <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-          Niet beschikbaar in deze zoekselectie:{' '}
-          {message.source_coverage.missing.map((item) => item.title).join('; ')}. Het antwoord kan
-          deze publicaties niet onderbouwen.
+          {t('chat.unavailableSources', { titles: message.source_coverage.missing.map((item) => item.title).join('; ') })}
         </p>
       ) : null}
       {!message.isThinking && content && !message.isError && (
@@ -225,7 +225,7 @@ export function ChatMessage({
               onClick={() => setOpenSection(openSection === 'sources' ? null : 'sources')}
             >
               <BookOpen className="size-3.5" />
-              Bronnen{references.length ? ` · ${references.length}` : ''}
+              {t('chat.sources')}{references.length ? ` · ${references.length}` : ''}
               <ChevronDown className={cn('size-3', openSection === 'sources' && 'rotate-180')} />
             </Button>
             {hasApproach && (
@@ -237,7 +237,7 @@ export function ChatMessage({
                 onClick={() => setOpenSection(openSection === 'approach' ? null : 'approach')}
               >
                 <Search className="size-3.5" />
-                Zoekaanpak
+                {t('chat.approach')}
                 <ChevronDown className={cn('size-3', openSection === 'approach' && 'rotate-180')} />
               </Button>
             )}
@@ -250,7 +250,7 @@ export function ChatMessage({
                 onClick={() => setOpenSection(openSection === 'explore' ? null : 'explore')}
               >
                 <GitBranch className="size-3.5" />
-                Verder verkennen
+                {t('chat.explore')}
                 <ChevronDown className={cn('size-3', openSection === 'explore' && 'rotate-180')} />
               </Button>
             )}
@@ -259,7 +259,7 @@ export function ChatMessage({
                 aria-expanded={openSection === 'calculations'}
                 onClick={() => setOpenSection(openSection === 'calculations' ? null : 'calculations')}>
                 <Calculator className="size-3.5" />
-                Berekening
+                {t('chat.calculation')}
                 <ChevronDown className={cn('size-3', openSection === 'calculations' && 'rotate-180')} />
               </Button>
             )}
@@ -274,11 +274,11 @@ export function ChatMessage({
                     'Hoe is dit onderzocht en wat zijn de beperkingen van de bevindingen in je vorige antwoord?'
                   )
                 }
-                title="Vul een vervolgvraag in over de methode en beperkingen"
-                aria-label="Vervolgvraag voorbereiden: methode en beperkingen"
+                title={t('chat.followupHint')}
+                aria-label={t('chat.followupLabel')}
               >
                 <Microscope className="size-3.5" />
-                Methode en beperkingen
+                {t('chat.methods')}
               </Button>
             )}
             <Button
@@ -286,7 +286,7 @@ export function ChatMessage({
               size="icon"
               className="text-muted-foreground ml-auto size-8"
               onClick={copy}
-              aria-label={copied ? 'Antwoord gekopieerd' : 'Antwoord kopiëren'}
+              aria-label={copied ? t('chat.copied') : t('chat.copy')}
             >
               {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
             </Button>
@@ -294,14 +294,13 @@ export function ChatMessage({
           {openSection === 'calculations' && (
             <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-900">
               <p className="mb-3 text-xs text-slate-600 dark:text-slate-400">
-                Berekend uit de onderstaande bronwaarden; het resultaat is geen gepubliceerd cijfer.
-                De rekencontrole controleert de invoer en bewerking. De broncontrole beoordeelt of de waarden inhoudelijk vergelijkbaar zijn.
+                {t('chat.calculationNote')}
               </p>
               {message.calculations?.map((calculation, index) => (
                 <div key={index}>
                   <p className="font-semibold">
-                    {{ sum: 'Som', difference: 'Verschil', mean: 'Rekenkundig gemiddelde' }[calculation.operation]}:
-                    {' '}{calculation.approximate ? 'ongeveer ' : ''}{calculationValue(calculation.result)} {calculation.unit}
+                    {t(`chat.operation.${calculation.operation}`)}:
+                    {' '}{calculation.approximate ? t('chat.approximate') : ''}{calculationValue(calculation.result)} {calculation.unit}
                   </p>
                   <ul className="mt-2 space-y-2">
                     {calculation.operands.map((operand, position) => {
@@ -320,15 +319,14 @@ export function ChatMessage({
           )}
           {openSection === 'explore' && (
             <section
-              aria-label="Verder verkennen bij dit antwoord"
+              aria-label={t('chat.exploreLabel')}
               className="mt-2 space-y-4 rounded-xl border bg-slate-50/70 p-4 text-sm dark:bg-slate-900/40"
             >
               {!!exploration?.related?.length && (
                 <div>
-                  <h3 className="mb-1 font-medium">Verwante begrippen in de opgehaalde bronnen</h3>
+                  <h3 className="mb-1 font-medium">{t('chat.related')}</h3>
                   <p className="text-muted-foreground mb-3 text-xs leading-5">
-                    Deze graafverbindingen zijn ingangen om verder te lezen. Ze bewijzen op zichzelf
-                    geen inhoudelijk of causaal verband.
+                    {t('chat.graphCaution')}
                   </p>
                   <ul className="space-y-2">
                     {exploration.related.map((item, index) => (
@@ -356,7 +354,7 @@ export function ChatMessage({
                               )
                             }
                           >
-                            Vervolgvraag voorbereiden
+                            {t('chat.followup')}
                           </Button>
                         )}
                       </li>
@@ -366,7 +364,7 @@ export function ChatMessage({
               )}
               {!!exploration?.omitted_tables?.length && (
                 <div>
-                  <h3 className="mb-2 font-medium">Geselecteerd, maar niet meegenomen</h3>
+                  <h3 className="mb-2 font-medium">{t('chat.omitted')}</h3>
                   <ul className="space-y-2 text-xs">
                     {exploration.omitted_tables.map((item) => (
                       <li key={item.evidence_id}>
@@ -375,8 +373,7 @@ export function ChatMessage({
                           children: `${item.labels.join(', ')} · ${item.title}`
                         })}
                         <p className="text-muted-foreground mt-1">
-                          De volledige tabel met toelichting paste niet in het bronbudget. Deze is
-                          niet als bewijs aan de beantwoorder meegegeven.
+                          {t('chat.tableBudget')}
                         </p>
                       </li>
                     ))}
@@ -385,10 +382,9 @@ export function ChatMessage({
               )}
               {!!exploration?.uncovered?.length && (
                 <div>
-                  <h3 className="mb-1 font-medium">Nog niet afgedekt in deze zoekronde</h3>
+                  <h3 className="mb-1 font-medium">{t('chat.uncovered')}</h3>
                   <p className="text-muted-foreground mb-2 text-xs">
-                    Dit zijn signalen van de bronselectie; ontbrekende informatie kan elders in de
-                    collectie staan.
+                    {t('chat.gaps')}
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-xs">
                     {exploration.uncovered.map((item, index) => (
@@ -401,17 +397,16 @@ export function ChatMessage({
           )}
           {openSection === 'sources' && (
             <section
-              aria-label="Bronnen bij dit antwoord"
+              aria-label={t('chat.sourcesLabel')}
               className="mt-2 rounded-xl border bg-slate-50/70 p-4 dark:bg-slate-900/40"
             >
               <p className="text-muted-foreground mb-3 text-xs leading-5">
                 {message.document_ids === undefined
-                  ? 'De bronselectie van dit eerdere antwoord is niet opgeslagen.'
+                  ? t('chat.scopeUnknown')
                   : message.document_ids === null
-                    ? 'Gezocht in alle publicaties uit de collectie op het moment van deze vraag.'
-                    : `Gezocht in ${count} geselecteerde ${count === 1 ? 'publicatie' : 'publicaties'}.`}{' '}
-                Klik een bronnummer voor de bijbehorende passage. Een markering toont de opgehaalde
-                tekst; controleer of die de uitspraak ondersteunt.
+                    ? t('chat.scopeAll')
+                    : t('chat.scopeSelected', { count })}{' '}
+                {t('chat.sourceHint')}
               </p>
               {sources ? (
                 <div className="prose prose-sm dark:prose-invert max-w-none">
@@ -423,32 +418,32 @@ export function ChatMessage({
                     <li key={reference.evidence_id || index}>
                       {link({
                         href: referenceUrl(reference),
-                        children: `${reference.reference_id ?? index + 1}. ${reference.title || reference.document_title || 'Bronpassage'}${reference.pages?.length ? ` · PDF-pagina ${reference.pages.join(', ')}` : ''}`
+                        children: `${reference.reference_id ?? index + 1}. ${reference.title || reference.document_title || t('source.passage')}${reference.pages?.length ? t('chat.pages', { pages: reference.pages.join(', ') }) : ''}`
                       })}
                     </li>
                   ))}
                 </ol>
               ) : (
                 <p className="text-muted-foreground text-sm">
-                  Er zijn bij dit antwoord geen klikbare bronpassages beschikbaar.
+                  {t('chat.noSources')}
                 </p>
               )}
             </section>
           )}
           {openSection === 'approach' && (
             <section
-              aria-label="Uitgevoerde zoekaanpak"
+              aria-label={t('chat.approachLabel')}
               className="mt-2 space-y-3 rounded-xl border bg-slate-50/70 p-4 text-sm dark:bg-slate-900/40"
             >
               {plan?.resolved_query && (
                 <div>
-                  <h3 className="mb-1 font-medium">Vraag met gesprekscontext</h3>
+                  <h3 className="mb-1 font-medium">{t('chat.questionContext')}</h3>
                   <p className="text-muted-foreground">{plan.resolved_query}</p>
                 </div>
               )}
               {queries.length > 0 && (
                 <div>
-                  <h3 className="mb-2 font-medium">Gebruikte zoekvragen</h3>
+                  <h3 className="mb-2 font-medium">{t('chat.queries')}</h3>
                   <ul className="text-muted-foreground list-disc space-y-1 pl-5">
                     {queries.map((query, index) => (
                       <li key={index}>{query}</li>
@@ -458,36 +453,33 @@ export function ChatMessage({
               )}
               {!!plan?.aspects?.length && (
                 <p>
-                  <span className="font-medium">Onderzochte aspecten: </span>
+                  <span className="font-medium">{t('chat.aspects')}</span>
                   {plan.aspects.join('; ')}
                 </p>
               )}
               {(tablesSearched || methodsSearched) && (
                 <p className="text-muted-foreground">
                   {tablesSearched
-                    ? 'Ook gezocht naar tabellen en hun oorspronkelijke context. '
+                    ? t('chat.tablesSearched')
                     : ''}
-                  {methodsSearched ? 'Ook gezocht naar onderzoeksmethoden en beperkingen.' : ''}
+                  {methodsSearched ? t('chat.methodsSearched') : ''}
                 </p>
               )}
               {!!message.media?.objects.length && (
                 <p className="text-muted-foreground">
-                  {message.media.objects.length} tabel(len) of figuur/figuren opgehaald. Waarden en
-                  voorwaarden horen bij de originele bron; er worden geen nieuwe berekeningen
-                  gemaakt.
+                  {t('chat.media', { count: message.media.objects.length })}
                 </p>
               )}
               {message.pathrag && (
                 <div>
                   <h3 className="mb-2 flex items-center gap-2 font-medium">
                     <GitBranch className="size-4" />
-                    Verbanden uit de kennisgraaf
+                    {t('chat.graph')}
                   </h3>
                   {message.pathrag.paths.length ? (
                     <>
                       <p className="text-muted-foreground mb-2 text-xs">
-                        Deze verbindingen helpen bronnen vinden. Een verbinding in de graaf is op
-                        zichzelf geen bewijs voor een causaal verband.
+                        {t('chat.graphEvidence')}
                       </p>
                       <ul className="text-muted-foreground space-y-2 text-xs">
                         {message.pathrag.paths.slice(0, 6).map((path, index) => (
@@ -501,13 +493,13 @@ export function ChatMessage({
                       </ul>
                       {message.pathrag.paths.length > 6 && (
                         <p className="text-muted-foreground mt-2 text-xs">
-                          {message.pathrag.paths.length - 6} andere verbindingen gevonden.
+                          {t('chat.moreConnections', { count: message.pathrag.paths.length - 6 })}
                         </p>
                       )}
                     </>
                   ) : (
                     <p className="text-muted-foreground text-xs">
-                      Geen aanvullende bruikbare verbindingen gevonden.
+                      {t('chat.noConnections')}
                     </p>
                   )}
                 </div>
@@ -517,7 +509,7 @@ export function ChatMessage({
                 !message.pathrag &&
                 !message.media?.objects.length && (
                   <p className="text-muted-foreground">
-                    De zoekaanpak is voor dit eerdere antwoord niet opgeslagen.
+                    {t('chat.noApproach')}
                   </p>
                 )}
             </section>
@@ -552,6 +544,7 @@ const CodeHighlight = memo(
     messageRole,
     ...props
   }: CodeHighlightProps) => {
+    const { t } = useTranslation('retrieval')
     const { theme } = useTheme()
     const [hasRendered, setHasRendered] = useState(false) // State to track successful render
     const match = className?.match(/language-(\w+)/)
@@ -565,6 +558,7 @@ const CodeHighlight = memo(
 
     // Handle Mermaid rendering with debounce
     useEffect(() => {
+      let cancelled = false
       // Effect should run when renderAsDiagram becomes true or hasRendered changes.
       // The actual rendering logic inside checks language and hasRendered state.
       if (renderAsDiagram && !hasRendered && language === 'mermaid' && mermaidRef.current) {
@@ -575,13 +569,15 @@ const CodeHighlight = memo(
           clearTimeout(debounceTimerRef.current)
         }
 
-        debounceTimerRef.current = setTimeout(() => {
+        debounceTimerRef.current = setTimeout(async () => {
           if (!container) return // Container might have unmounted
 
           // Double check hasRendered state inside timeout, in case it changed rapidly
           if (hasRendered) return
 
           try {
+            const { default: mermaid } = await import('mermaid')
+            if (cancelled || mermaidRef.current !== container) return
             // Initialize mermaid config
             mermaid.initialize({
               startOnLoad: false,
@@ -649,7 +645,7 @@ const CodeHighlight = memo(
                     } catch (bindError) {
                       console.error('Mermaid bindFunctions error:', bindError)
                       container.innerHTML +=
-                        '<p class="text-orange-500 text-xs">De interactie met het diagram kan beperkt zijn.</p>'
+                        '<p class="text-orange-500 text-xs">' + t('chat.diagramLimited') + '</p>'
                     }
                   }
                 } else if (mermaidRef.current !== container) {
@@ -663,7 +659,7 @@ const CodeHighlight = memo(
                   const errorMessage = error instanceof Error ? error.message : String(error)
                   const errorPre = document.createElement('pre')
                   errorPre.className = 'text-red-500 text-xs whitespace-pre-wrap break-words'
-                  errorPre.textContent = `Mermaid diagram error: ${errorMessage}\n\nContent:\n${processedContent}`
+                  errorPre.textContent = t('chat.diagramError', { error: errorMessage }) + '\n\n' + processedContent
                   container.innerHTML = ''
                   container.appendChild(errorPre)
                 }
@@ -675,7 +671,7 @@ const CodeHighlight = memo(
               const errorMessage = error instanceof Error ? error.message : String(error)
               const errorPre = document.createElement('pre')
               errorPre.className = 'text-red-500 text-xs whitespace-pre-wrap break-words'
-              errorPre.textContent = `Mermaid diagram setup error: ${errorMessage}`
+              errorPre.textContent = t('chat.diagramError', { error: errorMessage })
               container.innerHTML = ''
               container.appendChild(errorPre)
             }
@@ -685,6 +681,7 @@ const CodeHighlight = memo(
 
       // Cleanup function to clear the timer on unmount or before re-running effect
       return () => {
+        cancelled = true
         if (debounceTimerRef.current) {
           clearTimeout(debounceTimerRef.current)
         }
@@ -692,7 +689,7 @@ const CodeHighlight = memo(
       // Dependencies: renderAsDiagram ensures effect runs when diagram should be shown.
       // Dependencies include all values used inside the effect to satisfy exhaustive-deps.
       // The !hasRendered check prevents re-execution of render logic after success.
-    }, [renderAsDiagram, hasRendered, language, children, theme]) // Add children and theme back
+    }, [renderAsDiagram, hasRendered, language, children, theme, t]) // Add children and theme back
 
     // For large JSON, skip syntax highlighting completely and use a simple pre tag
     if (isLargeJsonBlock) {
@@ -707,14 +704,16 @@ const CodeHighlight = memo(
     // If it's a mermaid language block and rendering as diagram is not requested (e.g., incomplete stream), display as plain text
     if (language === 'mermaid' && !renderAsDiagram) {
       return (
-        <SyntaxHighlighter
-          style={theme === 'dark' ? oneDark : oneLight}
+        <Suspense fallback={<pre className="overflow-x-auto whitespace-pre-wrap">{contentStr}</pre>}>
+        <SyntaxBlock
+          theme={theme}
           PreTag="div"
           language="text" // Use text as language to avoid syntax highlighting errors
           {...props}
         >
           {contentStr}
-        </SyntaxHighlighter>
+        </SyntaxBlock>
+      </Suspense>
       )
     }
 
@@ -747,14 +746,16 @@ const CodeHighlight = memo(
 
     // Handle non-Mermaid code blocks
     return !isInline ? (
-      <SyntaxHighlighter
-        style={theme === 'dark' ? oneDark : oneLight}
+      <Suspense fallback={<pre className="overflow-x-auto whitespace-pre-wrap">{contentStr}</pre>}>
+        <SyntaxBlock
+        theme={theme}
         PreTag="div"
         language={language}
         {...props}
       >
         {contentStr}
-      </SyntaxHighlighter>
+      </SyntaxBlock>
+      </Suspense>
     ) : (
       // Handle inline code with context-aware styling
       <code

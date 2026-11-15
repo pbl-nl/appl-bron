@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import { collectionText as tr, translateApiMessage, interfaceLocale } from '@/lib/interfaceLanguage'
 import { useEffect, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, LoaderCircle } from 'lucide-react'
 import Button from '@/components/ui/Button'
@@ -12,6 +14,7 @@ function JobRow({ job, canWrite, retrying, onRetry, now }: {
   onRetry: (collection: string, job: string) => void
   now: number
 }) {
+  useTranslation('collections')
   const failed = job.status === 'failed'
   return (
     <li className="border-t px-5 py-3">
@@ -22,18 +25,17 @@ function JobRow({ job, canWrite, retrying, onRetry, now }: {
         <div className="min-w-0 flex-1 basis-[60%]">
           <p className="text-sm font-medium break-words">{job.title || job.filename}</p>
           <IngestionProgress job={job} title={job.title || job.filename} now={now} />
-          {failed && <p role="alert" className="mt-1 text-sm text-red-800">{job.error || 'Verwerking mislukt. Controleer het bestand en probeer opnieuw.'}</p>}
+          {failed && <p role="alert" className="mt-1 text-sm text-red-800">{(job.error && translateApiMessage(job.error)) || tr("Verwerking mislukt. Controleer het bestand en probeer opnieuw.")}</p>}
           <details className="text-muted-foreground mt-1 text-xs">
-            <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">Bestandsdetails</summary>
+            <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">{tr("Bestandsdetails")}</summary>
             <p className="mt-1 break-words">{job.folder ? job.folder + '/' : ''}{job.filename}</p>
-            {job.updated_at && <p className="mt-1">Bijgewerkt: {new Date(job.updated_at).toLocaleString('nl-NL')}</p>}
+            {job.updated_at && <p className="mt-1">{tr("Bijgewerkt:")}{" "}{new Date(job.updated_at).toLocaleString(interfaceLocale())}</p>}
           </details>
         </div>
         <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
           <span className={`rounded-full px-2.5 py-1 text-xs ${failed ? 'bg-red-50 text-red-800' : job.status === 'complete' ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800'}`}>{ingestionLabel(job.status)}</span>
           {failed && canWrite && <Button size="sm" variant="outline" disabled={!!retrying} onClick={() => onRetry(job.collection_id, job.id)}>
-            {retrying === job.id && <LoaderCircle aria-hidden="true" className="size-3 animate-spin" />}Opnieuw proberen
-          </Button>}
+            {retrying === job.id && <LoaderCircle aria-hidden="true" className="size-3 animate-spin" />}{tr("Opnieuw proberen")}{" "}</Button>}
         </div>
       </div>
     </li>
@@ -51,6 +53,7 @@ export default function IngestionOverview({ status, error, transferCount, blocke
   onCollection: (id: string) => void
   onQuery: (id: string) => void
 }) {
+  useTranslation('collections')
   const [filter, setFilter] = useState<'all' | 'active' | 'failed' | 'ready'>('all')
   const [now, setNow] = useState(Date.now)
   const totals = ingestionTotals(status?.collections || [])
@@ -67,23 +70,22 @@ export default function IngestionOverview({ status, error, transferCount, blocke
   const collections = status?.collections.filter(visible) || []
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-10">
-      <h1 className="text-3xl font-semibold tracking-tight">Verwerking</h1>
-      <p className="text-muted-foreground mt-3 text-sm">Je kunt ondertussen verder werken. Laat BRON draaien totdat de verwerking klaar is.</p>
-      {transferCount > 0 && <p role="status" className="mt-4 flex items-center gap-2 rounded-xl bg-sky-50 p-4 text-sm text-sky-900"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />{transferCount} bestand(en) worden overgedragen. Houd dit browservenster open.</p>}
-      {error && <div role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950"><p>{error}</p><button className="mt-2 underline" onClick={onRefresh}>Opnieuw laden</button></div>}
-      {!status ? <p role="status" className="mt-8 text-sm">Verwerking laden…</p> : <>
-        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Verwerkingsstatus">
-          {([['Wachtrij', totals.queued], ['Bezig', totals.running], ['Beschikbaar', totals.ready], ['Mislukt', totals.failed]] as const).map(([label, count]) => (
-            <div key={label} className={`rounded-xl border p-4 ${label === 'Mislukt' && count ? 'border-red-200 bg-red-50 text-red-900' : 'bg-background'}`}><dt className="text-xs">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{count}</dd></div>
+      <h1 className="text-3xl font-semibold tracking-tight">{tr("Verwerking")}</h1>
+      <p className="text-muted-foreground mt-3 text-sm">{tr("Je kunt ondertussen verder werken. Laat BRON draaien totdat de verwerking klaar is.")}</p>
+      {transferCount > 0 && <p role="status" className="mt-4 flex items-center gap-2 rounded-xl bg-sky-50 p-4 text-sm text-sky-900"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />{transferCount}{" "}{tr("bestand(en) worden overgedragen. Houd dit browservenster open.")}</p>}
+      {error && <div role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950"><p>{translateApiMessage(error)}</p><button className="mt-2 underline" onClick={onRefresh}>{tr("Opnieuw laden")}</button></div>}
+      {!status ? <p role="status" className="mt-8 text-sm">{tr("Verwerking laden…")}</p> : <>
+        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={tr("Verwerkingsstatus")}>
+          {([[tr("Wachtrij"), totals.queued], [tr("Bezig"), totals.running], [tr("Beschikbaar"), totals.ready], [tr("Mislukt"), totals.failed]] as const).map(([label, count]) => (
+            <div key={label} className={`rounded-xl border p-4 ${label === tr("Mislukt") && count ? 'border-red-200 bg-red-50 text-red-900' : 'bg-background'}`}><dt className="text-xs">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{count}</dd></div>
           ))}
         </dl>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm">Toon
-            <select aria-label="Filter verwerking" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} className="bg-background rounded-lg border px-3 py-2">
-              <option value="all">Alle collecties</option><option value="active">Wachtrij en bezig</option><option value="failed">Met fouten</option><option value="ready">Met beschikbare bestanden</option>
+          <label className="flex items-center gap-2 text-sm">{tr("Toon")}{" "}<select aria-label={tr("Filter verwerking")} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} className="bg-background rounded-lg border px-3 py-2">
+              <option value="all">{tr("Alle collecties")}</option><option value="active">{tr("Wachtrij en bezig")}</option><option value="failed">{tr("Met fouten")}</option><option value="ready">{tr("Met beschikbare bestanden")}</option>
             </select>
           </label>
-          <span className="text-muted-foreground text-xs">Status wordt automatisch bijgewerkt</span>
+          <span className="text-muted-foreground text-xs">{tr("Status wordt automatisch bijgewerkt")}</span>
         </div>
         <div className="mt-4 space-y-5">
           {collections.map((collection) => {
@@ -93,19 +95,19 @@ export default function IngestionOverview({ status, error, transferCount, blocke
             return <section key={collection.id} className="overflow-hidden rounded-xl border" aria-label={collection.name}>
               <div className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0"><h2 className="font-semibold break-words">{collection.name}</h2><p className="text-muted-foreground mt-1 text-xs">{collection.document_count} van {collection.total_count} beschikbaar{collection.failed_count > 0 ? ` · ${collection.failed_count} mislukt` : ''}</p></div>
-                  <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={blocked} onClick={() => onCollection(collection.id)}>Collectie bekijken</Button><Button size="sm" disabled={blocked || !collection.document_count} onClick={() => onQuery(collection.id)}>Stel een vraag<ArrowRight aria-hidden="true" className="size-3" /></Button></div>
+                  <div className="min-w-0"><h2 className="font-semibold break-words">{collection.name}</h2><p className="text-muted-foreground mt-1 text-xs">{collection.document_count}{" "}{tr("van")}{" "}{collection.total_count}{" "}{tr("beschikbaar")}{collection.failed_count > 0 ? ` · ${collection.failed_count} ${tr('mislukt')}` : ''}</p></div>
+                  <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={blocked} onClick={() => onCollection(collection.id)}>{tr("Collectie bekijken")}</Button><Button size="sm" disabled={blocked || !collection.document_count} onClick={() => onQuery(collection.id)}>{tr("Stel een vraag")}<ArrowRight aria-hidden="true" className="size-3" /></Button></div>
                 </div>
-                <progress aria-label={`${collection.name}: beschikbare bestanden`} value={collection.document_count} max={Math.max(1, collection.total_count)} className="mt-4 h-2 w-full accent-sky-700" />
-                {collection.pending_count > 0 && <p className="mt-2 text-xs text-sky-800">{collection.queued_count} in wachtrij · {collection.running_count} bezig</p>}
+                <progress aria-label={tr('{{name}}: beschikbare bestanden', { name: collection.name })} value={collection.document_count} max={Math.max(1, collection.total_count)} className="mt-4 h-2 w-full accent-sky-700" />
+                {collection.pending_count > 0 && <p className="mt-2 text-xs text-sky-800">{collection.queued_count}{" "}{tr("in wachtrij ·")}{" "}{collection.running_count}{" "}{tr("bezig")}</p>}
               </div>
               {current.length > 0 && <ul>{current.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} retrying={retrying} onRetry={onRetry} now={now} />)}</ul>}
-              {complete.length > 0 && <details className="border-t"><summary className="cursor-pointer px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-sky-700">Beschikbare bestanden ({complete.length})</summary><ul>{complete.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} retrying={retrying} onRetry={onRetry} now={now} />)}</ul></details>}
+              {complete.length > 0 && <details className="border-t"><summary className="cursor-pointer px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-sky-700">{tr("Beschikbare bestanden (")}{complete.length})</summary><ul>{complete.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} retrying={retrying} onRetry={onRetry} now={now} />)}</ul></details>}
             </section>
           })}
-          {!collections.length && <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">{totals.total ? 'Geen collecties met deze status.' : 'Nog geen bestanden toegevoegd. Voeg bestanden toe via Collecties.'}</p>}
+          {!collections.length && <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">{totals.total ? tr("Geen collecties met deze status.") : tr("Nog geen bestanden toegevoegd. Voeg bestanden toe via Collecties.")}</p>}
         </div>
-        {status.truncated && <p className="text-muted-foreground mt-4 text-xs">De aantallen omvatten alle bestanden. Hier staan de laatste 500 taken; open een collectie voor meer bestandsdetails.</p>}
+        {status.truncated && <p className="text-muted-foreground mt-4 text-xs">{tr("De aantallen omvatten alle bestanden. Hier staan de laatste 500 taken; open een collectie voor meer bestandsdetails.")}</p>}
       </>}
     </div>
   )

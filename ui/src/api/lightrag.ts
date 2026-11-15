@@ -1,91 +1,13 @@
 import axios, { AxiosError } from 'axios'
-import { backendBaseUrl, popularLabelsDefaultLimit, searchLabelsDefaultLimit } from '@/lib/constants'
+import i18next from 'i18next'
+import { backendBaseUrl } from '@/lib/constants'
 import { errorMessage } from '@/lib/utils'
 import { INPUT_SECURITY_MESSAGE, isInputSecurityResponse } from '@/lib/inputSecurity'
 import { useSettingsStore } from '@/stores/settings'
-import { navigationService } from '@/services/navigation'
 import { invalidateDemoSession, isDemoMode, isDemoSessionValid } from '@/lib/demoSession'
 
-// Types
-export type LightragNodeType = {
-  id: string
-  labels: string[]
-  properties: Record<string, any>
-}
-
-export type LightragEdgeType = {
-  id: string
-  source: string
-  target: string
-  type: string
-  properties: Record<string, any>
-}
-
-export type LightragGraphType = {
-  nodes: LightragNodeType[]
-  edges: LightragEdgeType[]
-}
-
-export type LightragStatus = {
-  status: 'healthy'
-  working_directory: string
-  input_directory: string
-  configuration: {
-    llm_binding: string
-    llm_binding_host: string
-    llm_model: string
-    embedding_binding: string
-    embedding_binding_host: string
-    embedding_model: string
-    kv_storage: string
-    doc_status_storage: string
-    graph_storage: string
-    vector_storage: string
-    workspace?: string
-    max_graph_nodes?: string
-    enable_rerank?: boolean
-    rerank_binding?: string | null
-    rerank_model?: string | null
-    rerank_binding_host?: string | null
-    summary_language: string
-    force_llm_summary_on_merge: boolean
-    max_parallel_insert: number
-    max_async: number
-    embedding_func_max_async: number
-    embedding_batch_num: number
-    cosine_threshold: number
-    min_rerank_score: number
-    related_chunk_number: number
-  }
-  update_status?: Record<string, any>
-  core_version?: string
-  api_version?: string
-  auth_mode?: 'enabled' | 'disabled'
-  pipeline_busy: boolean
-  keyed_locks?: {
-    process_id: number
-    cleanup_performed: {
-      mp_cleaned: number
-      async_cleaned: number
-    }
-    current_status: {
-      total_mp_locks: number
-      pending_mp_cleanup: number
-      total_async_locks: number
-      pending_async_cleanup: number
-    }
-  }
-  webui_title?: string
-  webui_description?: string
-}
-
-export type LightragDocumentsScanProgress = {
-  is_scanning: boolean
-  current_file: string
-  indexed_count: number
-  total_files: number
-  progress: number
-}
+const transportMessage = (key: string, fallback: string, values: Record<string, string | number> = {}) =>
+  i18next.t(`retrieval:transport.${key}`, { defaultValue: fallback, ...values }) || fallback
 
 /**
  * Specifies the retrieval mode:
@@ -254,125 +176,6 @@ export type QueryResponse = QueryMetadata & {
   source_coverage?: SourceCoverage
 }
 
-export type DocActionResponse = {
-  status: 'success' | 'partial_success' | 'failure' | 'duplicated'
-  message: string
-  track_id?: string
-}
-
-export type ScanResponse = {
-  status: 'scanning_started' | 'no_new_documents' | 'busy'
-  message: string
-  track_id: string | null
-  counts?: Record<'new' | 'existing' | 'queued' | 'failed' | 'changed' | 'errors', number>
-}
-
-export type ReprocessFailedResponse = {
-  status: 'reprocessing_started'
-  message: string
-  track_id: string
-}
-
-export type DeleteDocResponse = {
-  status: 'deletion_started' | 'busy' | 'not_allowed'
-  message: string
-  doc_id: string
-}
-
-export type DocStatus = 'pending' | 'processing' | 'multimodal_processed' | 'processed' | 'failed'
-
-export type DocStatusResponse = {
-  id: string
-  content_summary: string
-  content_length: number
-  status: DocStatus
-  created_at: string
-  updated_at: string
-  track_id?: string
-  chunks_count?: number
-  error_msg?: string
-  metadata?: Record<string, any>
-  file_path: string
-}
-
-export type DocsStatusesResponse = {
-  statuses: Record<DocStatus, DocStatusResponse[]>
-}
-
-export type TrackStatusResponse = {
-  track_id: string
-  documents: DocStatusResponse[]
-  total_count: number
-  status_summary: Record<string, number>
-}
-
-export type DocumentsRequest = {
-  status_filter?: DocStatus | null
-  page: number
-  page_size: number
-  sort_field: 'created_at' | 'updated_at' | 'id' | 'file_path'
-  sort_direction: 'asc' | 'desc'
-}
-
-export type PaginationInfo = {
-  page: number
-  page_size: number
-  total_count: number
-  total_pages: number
-  has_next: boolean
-  has_prev: boolean
-}
-
-export type PaginatedDocsResponse = {
-  documents: DocStatusResponse[]
-  pagination: PaginationInfo
-  status_counts: Record<string, number>
-}
-
-export type StatusCountsResponse = {
-  status_counts: Record<string, number>
-}
-
-export type AuthStatusResponse = {
-  auth_configured: boolean
-  access_token?: string
-  token_type?: string
-  auth_mode?: 'enabled' | 'disabled'
-  message?: string
-  core_version?: string
-  api_version?: string
-  webui_title?: string
-  webui_description?: string
-}
-
-export type PipelineStatusResponse = {
-  autoscanned: boolean
-  busy: boolean
-  job_name: string
-  job_start?: string
-  docs: number
-  batchs: number
-  cur_batch: number
-  request_pending: boolean
-  latest_message: string
-  history_messages?: string[]
-  update_status?: Record<string, any>
-}
-
-export type LoginResponse = {
-  access_token: string
-  token_type: string
-  auth_mode?: 'enabled' | 'disabled'  // Authentication mode identifier
-  message?: string                    // Optional message
-  core_version?: string
-  api_version?: string
-  webui_title?: string
-  webui_description?: string
-}
-
-export const InvalidApiKeyError = 'Invalid API Key'
-export const RequireApiKeError = 'API Key required'
-
 // Axios instance
 const axiosInstance = axios.create({
   baseURL: backendBaseUrl,
@@ -384,7 +187,7 @@ const axiosInstance = axios.create({
 // Interceptor: add api key and check authentication
 axiosInstance.interceptors.request.use((config) => {
   if (isDemoMode()) {
-    if (!isDemoSessionValid()) throw new Error('Je sessie is verlopen. Meld je opnieuw aan.')
+    if (!isDemoSessionValid()) throw new Error(transportMessage('sessionExpired', 'Je sessie is verlopen. Meld je opnieuw aan.'))
     return config
   }
   const apiKey = useSettingsStore.getState().apiKey
@@ -405,7 +208,7 @@ axiosInstance.interceptors.response.use(
   (response) => {
     if (isDemoMode() && typeof response.data === 'string' && response.headers['content-type']?.includes('text/html')) {
       invalidateDemoSession()
-      throw new Error('Je sessie is verlopen. Meld je opnieuw aan.')
+      throw new Error(transportMessage('sessionExpired', 'Je sessie is verlopen. Meld je opnieuw aan.'))
     }
     return response
   },
@@ -414,17 +217,9 @@ axiosInstance.interceptors.response.use(
       if (isInputSecurityResponse(error.response.data)) throw new Error(INPUT_SECURITY_MESSAGE)
       if (isDemoMode() && [401, 403].includes(error.response.status)) {
         invalidateDemoSession()
-        return Promise.reject(new Error('Je sessie is verlopen of je hebt geen toegang. Meld je opnieuw aan.'))
+        return Promise.reject(new Error(transportMessage('sessionDenied', 'Je sessie is verlopen of je hebt geen toegang. Meld je opnieuw aan.')))
       }
       if (error.response?.status === 401) {
-        // For login API, throw error directly
-        if (error.config?.url?.includes('/login')) {
-          throw error;
-        }
-        // For other APIs, navigate to login page
-        navigationService.navigateToLogin();
-
-        // return a reject Promise
         return Promise.reject(new Error('Authentication required'));
       }
       throw new Error(
@@ -437,65 +232,7 @@ axiosInstance.interceptors.response.use(
   }
 )
 
-// API methods
-export const queryGraphs = async (
-  label: string,
-  maxDepth: number,
-  maxNodes: number
-): Promise<LightragGraphType> => {
-  const response = await axiosInstance.get(`/graphs?label=${encodeURIComponent(label)}&max_depth=${maxDepth}&max_nodes=${maxNodes}`)
-  return response.data
-}
-
-export const getGraphLabels = async (): Promise<string[]> => {
-  const response = await axiosInstance.get('/graph/label/list')
-  return response.data
-}
-
-export const getPopularLabels = async (limit: number = popularLabelsDefaultLimit): Promise<string[]> => {
-  const response = await axiosInstance.get(`/graph/label/popular?limit=${limit}`)
-  return response.data
-}
-
-export const searchLabels = async (query: string, limit: number = searchLabelsDefaultLimit): Promise<string[]> => {
-  const response = await axiosInstance.get(`/graph/label/search?q=${encodeURIComponent(query)}&limit=${limit}`)
-  return response.data
-}
-
-export const checkHealth = async (): Promise<
-  LightragStatus | { status: 'error'; message: string }
-> => {
-  try {
-    const response = await axiosInstance.get('/health')
-    return response.data
-  } catch (error) {
-    return {
-      status: 'error',
-      message: errorMessage(error)
-    }
-  }
-}
-
-export const getDocuments = async (): Promise<DocsStatusesResponse> => {
-  const response = await axiosInstance.get('/documents')
-  return response.data
-}
-
-export const scanNewDocuments = async (): Promise<ScanResponse> => {
-  const response = await axiosInstance.post('/documents/scan')
-  return response.data
-}
-
-export const reprocessFailedDocuments = async (): Promise<ReprocessFailedResponse> => {
-  const response = await axiosInstance.post('/documents/reprocess_failed')
-  return response.data
-}
-
-export const getDocumentsScanProgress = async (): Promise<LightragDocumentsScanProgress> => {
-  const response = await axiosInstance.get('/documents/scan-progress')
-  return response.data
-}
-
+// Collection query API
 export const queryText = async (request: QueryRequest): Promise<QueryResponse> => {
   const response = await axiosInstance.post(collectionEndpoint(request.collection_id, '/pilot/query'), request)
   return response.data
@@ -506,7 +243,6 @@ export const getPublicationCatalogue = async (collectionId?: string): Promise<Pu
   const data = (await axiosInstance.get(collectionEndpoint(collectionId, '/bibliotheek'))).data
   return Array.isArray(data) ? { publications: data } : data
 }
-export const getPublications = async (): Promise<Publication[]> => (await getPublicationCatalogue()).publications
 export const getContextInfo = async (): Promise<ContextInfo> => (await axiosInstance.get('/pilot/context-info')).data
 export const estimateContext = async (request: QueryRequest, signal?: AbortSignal): Promise<ContextUsage> =>
   (await axiosInstance.post(collectionEndpoint(request.collection_id, '/pilot/context-estimate'), request, { signal })).data.context_usage
@@ -522,7 +258,7 @@ export const queryTextStream = async (
   onMetadata?: (info: QueryMetadata) => void,
   signal?: AbortSignal
 ) => {
-  if (isDemoMode() && !isDemoSessionValid()) throw new Error('Je sessie is verlopen. Meld je opnieuw aan.')
+  if (isDemoMode() && !isDemoSessionValid()) throw new Error(transportMessage('sessionExpired', 'Je sessie is verlopen. Meld je opnieuw aan.'))
   const apiKey = isDemoMode() ? null : useSettingsStore.getState().apiKey;
   const token = isDemoMode() ? null : localStorage.getItem('LIGHTRAG-API-TOKEN');
   const headers: HeadersInit = {
@@ -547,15 +283,12 @@ export const queryTextStream = async (
 
     if (isDemoMode() && ([401, 403].includes(response.status) || response.headers.get('content-type')?.includes('text/html'))) {
       invalidateDemoSession()
-      throw new Error('Je sessie is verlopen. Meld je opnieuw aan.')
+      throw new Error(transportMessage('sessionExpired', 'Je sessie is verlopen. Meld je opnieuw aan.'))
     }
 
     if (!response.ok) {
       // Handle 401 Unauthorized error specifically
       if (response.status === 401) {
-        // For consistency with axios interceptor, navigate to login page
-        navigationService.navigateToLogin();
-
         // Create a specific authentication error
         const authError = new Error('Authentication required');
         throw authError;
@@ -581,7 +314,7 @@ export const queryTextStream = async (
     }
 
     if (!response.body) {
-      throw new Error('Response body is null');
+      throw new Error(transportMessage('invalidResponse', 'Het antwoord van de server kon niet worden verwerkt'));
     }
 
     const reader = response.body.getReader();
@@ -620,7 +353,7 @@ export const queryTextStream = async (
             }
           } catch (error) {
             console.error('Error parsing stream chunk:', line, error);
-            if (onError) onError(`Het antwoord van de server kon niet worden verwerkt`);
+            if (onError) onError(transportMessage('invalidResponse', 'Het antwoord van de server kon niet worden verwerkt'));
           }
         }
       }
@@ -645,7 +378,7 @@ export const queryTextStream = async (
         }
       } catch (error) {
         console.error('Error parsing final chunk:', buffer, error);
-        if (onError) onError(`Het laatste deel van het antwoord kon niet worden verwerkt`);
+        if (onError) onError(transportMessage('invalidFinalResponse', 'Het laatste deel van het antwoord kon niet worden verwerkt'));
       }
     }
 
@@ -659,10 +392,9 @@ export const queryTextStream = async (
 
     // Check if this is an authentication error
     if (message === 'Authentication required') {
-      // Already navigated to login page in the response.status === 401 block
       console.error('Authentication required for stream request');
       if (onError) {
-        onError('Log in om een vraag te stellen');
+        onError(transportMessage('signIn', 'Log in om een vraag te stellen'));
       }
       return; // Exit early, no need for further error handling
     }
@@ -677,22 +409,22 @@ export const queryTextStream = async (
 
       switch (statusCode) {
       case 403:
-        userMessage = 'Je hebt geen toegang tot deze bron (403)';
+        userMessage = transportMessage('forbidden', 'Je hebt geen toegang tot deze bron (403)');
         console.error('Permission denied for stream request:', message);
         break;
       case 404:
-        userMessage = 'De gevraagde bron bestaat niet (404)';
+        userMessage = transportMessage('notFound', 'De gevraagde bron bestaat niet (404)');
         console.error('Resource not found for stream request:', message);
         break;
       case 429:
-        userMessage = 'Er zijn te veel verzoeken. Probeer het later opnieuw (429)';
+        userMessage = transportMessage('rateLimited', 'Er zijn te veel verzoeken. Probeer het later opnieuw (429)');
         console.error('Rate limited for stream request:', message);
         break;
       case 500:
       case 502:
       case 503:
       case 504:
-        userMessage = `De server geeft een fout. Probeer het later opnieuw (${statusCode})`;
+        userMessage = transportMessage('serverError', `De server geeft een fout. Probeer het later opnieuw (${statusCode})`, { status: statusCode });
         console.error('Server error for stream request:', message);
         break;
       default:
@@ -711,7 +443,7 @@ export const queryTextStream = async (
         message.includes('Network request failed')) {
       console.error('Network error for stream request:', message);
       if (onError) {
-        onError('Geen verbinding met de server. Controleer of de SCP publicatieverkenner actief is.');
+        onError(transportMessage('network', 'Geen verbinding met BRON. Controleer of de app actief is.'));
       }
       return;
     }
@@ -720,7 +452,7 @@ export const queryTextStream = async (
     if (message.includes('Error parsing') || message.includes('SyntaxError')) {
       console.error('JSON parsing error in stream:', message);
       if (onError) {
-        onError('Het antwoord van de server kon niet worden verwerkt');
+        onError(transportMessage('invalidResponse', 'Het antwoord van de server kon niet worden verwerkt'));
       }
       return;
     }
@@ -734,229 +466,3 @@ export const queryTextStream = async (
     }
   }
 };
-
-export const insertText = async (text: string): Promise<DocActionResponse> => {
-  const response = await axiosInstance.post('/documents/text', { text })
-  return response.data
-}
-
-export const insertTexts = async (texts: string[]): Promise<DocActionResponse> => {
-  const response = await axiosInstance.post('/documents/texts', { texts })
-  return response.data
-}
-
-export const uploadDocument = async (
-  file: File,
-  onUploadProgress?: (percentCompleted: number) => void
-): Promise<DocActionResponse> => {
-  const formData = new FormData()
-  formData.append('file', file)
-
-  const response = await axiosInstance.post('/documents/upload', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data'
-    },
-    // prettier-ignore
-    onUploadProgress:
-      onUploadProgress !== undefined
-        ? (progressEvent) => {
-          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total!)
-          onUploadProgress(percentCompleted)
-        }
-        : undefined
-  })
-  return response.data
-}
-
-export const batchUploadDocuments = async (
-  files: File[],
-  onUploadProgress?: (fileName: string, percentCompleted: number) => void
-): Promise<DocActionResponse[]> => {
-  return await Promise.all(
-    files.map(async (file) => {
-      return await uploadDocument(file, (percentCompleted) => {
-        onUploadProgress?.(file.name, percentCompleted)
-      })
-    })
-  )
-}
-
-export const clearDocuments = async (): Promise<DocActionResponse> => {
-  const response = await axiosInstance.delete('/documents')
-  return response.data
-}
-
-export const clearCache = async (): Promise<{
-  status: 'success' | 'fail'
-  message: string
-}> => {
-  const response = await axiosInstance.post('/documents/clear_cache', {})
-  return response.data
-}
-
-export const deleteDocuments = async (docIds: string[], deleteFile: boolean = false): Promise<DeleteDocResponse> => {
-  const response = await axiosInstance.delete('/documents/delete_document', {
-    data: { doc_ids: docIds, delete_file: deleteFile }
-  })
-  return response.data
-}
-
-export const getAuthStatus = async (): Promise<AuthStatusResponse> => {
-  try {
-    // Add a timeout to the request to prevent hanging
-    const response = await axiosInstance.get('/auth-status', {
-      timeout: 5000, // 5 second timeout
-      headers: {
-        'Accept': 'application/json' // Explicitly request JSON
-      }
-    });
-
-    // Check if response is HTML (which indicates a redirect or wrong endpoint)
-    const contentType = response.headers['content-type'] || '';
-    if (contentType.includes('text/html')) {
-      console.warn('Received HTML response instead of JSON for auth-status endpoint');
-      return {
-        auth_configured: true,
-        auth_mode: 'enabled'
-      };
-    }
-
-    // Strict validation of the response data
-    if (response.data &&
-        typeof response.data === 'object' &&
-        'auth_configured' in response.data &&
-        typeof response.data.auth_configured === 'boolean') {
-
-      // For unconfigured auth, ensure we have an access token
-      if (!response.data.auth_configured) {
-        if (response.data.access_token && typeof response.data.access_token === 'string') {
-          return response.data;
-        } else {
-          console.warn('Auth not configured but no valid access token provided');
-        }
-      } else {
-        // For configured auth, just return the data
-        return response.data;
-      }
-    }
-
-    // If response data is invalid but we got a response, log it
-    console.warn('Received invalid auth status response:', response.data);
-
-    // Default to auth configured if response is invalid
-    return {
-      auth_configured: true,
-      auth_mode: 'enabled'
-    };
-  } catch (error) {
-    // If the request fails, assume authentication is configured
-    console.error('Failed to get auth status:', errorMessage(error));
-    return {
-      auth_configured: true,
-      auth_mode: 'enabled'
-    };
-  }
-}
-
-export const getPipelineStatus = async (): Promise<PipelineStatusResponse> => {
-  const response = await axiosInstance.get('/documents/pipeline_status')
-  return response.data
-}
-
-export const loginToServer = async (username: string, password: string): Promise<LoginResponse> => {
-  const formData = new FormData();
-  formData.append('username', username);
-  formData.append('password', password);
-
-  const response = await axiosInstance.post('/login', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data'
-    }
-  });
-
-  return response.data;
-}
-
-/**
- * Updates an entity's properties in the knowledge graph
- * @param entityName The name of the entity to update
- * @param updatedData Dictionary containing updated attributes
- * @param allowRename Whether to allow renaming the entity (default: false)
- * @returns Promise with the updated entity information
- */
-export const updateEntity = async (
-  entityName: string,
-  updatedData: Record<string, any>,
-  allowRename: boolean = false
-): Promise<DocActionResponse> => {
-  const response = await axiosInstance.post('/graph/entity/edit', {
-    entity_name: entityName,
-    updated_data: updatedData,
-    allow_rename: allowRename
-  })
-  return response.data
-}
-
-/**
- * Updates a relation's properties in the knowledge graph
- * @param sourceEntity The source entity name
- * @param targetEntity The target entity name
- * @param updatedData Dictionary containing updated attributes
- * @returns Promise with the updated relation information
- */
-export const updateRelation = async (
-  sourceEntity: string,
-  targetEntity: string,
-  updatedData: Record<string, any>
-): Promise<DocActionResponse> => {
-  const response = await axiosInstance.post('/graph/relation/edit', {
-    source_id: sourceEntity,
-    target_id: targetEntity,
-    updated_data: updatedData
-  })
-  return response.data
-}
-
-/**
- * Checks if an entity name already exists in the knowledge graph
- * @param entityName The entity name to check
- * @returns Promise with boolean indicating if the entity exists
- */
-export const checkEntityNameExists = async (entityName: string): Promise<boolean> => {
-  try {
-    const response = await axiosInstance.get(`/graph/entity/exists?name=${encodeURIComponent(entityName)}`)
-    return response.data.exists
-  } catch (error) {
-    console.error('Error checking entity name:', error)
-    return false
-  }
-}
-
-/**
- * Get the processing status of documents by tracking ID
- * @param trackId The tracking ID returned from upload, text, or texts endpoints
- * @returns Promise with the track status response containing documents and summary
- */
-export const getTrackStatus = async (trackId: string): Promise<TrackStatusResponse> => {
-  const response = await axiosInstance.get(`/documents/track_status/${encodeURIComponent(trackId)}`)
-  return response.data
-}
-
-/**
- * Get documents with pagination support
- * @param request The pagination request parameters
- * @returns Promise with paginated documents response
- */
-export const getDocumentsPaginated = async (request: DocumentsRequest): Promise<PaginatedDocsResponse> => {
-  const response = await axiosInstance.post('/documents/paginated', request)
-  return response.data
-}
-
-/**
- * Get counts of documents by status
- * @returns Promise with status counts response
- */
-export const getDocumentStatusCounts = async (): Promise<StatusCountsResponse> => {
-  const response = await axiosInstance.get('/documents/status_counts')
-  return response.data
-}

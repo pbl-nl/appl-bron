@@ -2,6 +2,22 @@
 
 [Home](../README.md) · [Changelog](../CHANGELOG.md) · [Release process](../CONTRIBUTING.md)
 
+## BRON 4.2.0 - performance and interface language, 15 November 2026
+
+| Check | Result |
+| --- | --- |
+| Backend | 281 full-suite tests passed in 101.370 seconds; the final nine-test provider suite also passed after adding the oversized-input boundary (one additional case) |
+| Authentication and proxy | 9 signed-identity tests and 3 Worker tests passed |
+| Interface | 55 tests / 1011 assertions, TypeScript and production build passed; the language persistence tests also passed after the browser-title correction |
+| Ingestion correctness | 19 focused tests passed, including equivalent persisted graph/source/vector output, concurrent jobs, retry, cancellation, failed embedding, failed persistence and private namespace cleanup |
+| Offline performance | 192 embedding calls became 5 for the same 192 texts and 2 LLM calls; maximum concurrency remained 2. Warmed fixture duration was 4.892 s versus 0.504 s at simulated 20 ms API latency |
+| Startup assets | Main JavaScript entry fell from 2,336,721 to 833,786 bytes. Optional screens, Mermaid and code highlighting load on demand; this is a byte-size measurement, not a measured browser startup time |
+| Browser | English/Dutch switched immediately; English survived reload; selected retrieval help changed from focused selection to follow-up search in both languages. Administration loaded on demand. The final tab title followed the selected language |
+| Content boundary | A real question through the local test provider returned the unchanged Dutch answer in an English interface. Opening its citation showed English viewer controls around the original Dutch passage |
+| Independent review | No blocking findings in provider isolation, vector persistence/cancellation, removed legacy modules, source-viewer safety or translation namespace coverage |
+
+[Selected-option help](release-v4.2.0/english-settings-help.png) and [English interface with original source](release-v4.2.0/english-original-source.png). The browser run used a disposable database, synthetic reports and a deterministic local HTTP provider. Both readable test reports completed; a deliberately blank PDF remained failed. The test server and database were removed afterwards. User documents were not reprocessed. These checks establish functional behaviour and reduced request overhead, not live-provider throughput or answer quality. See [performance details and reproduction commands](PERFORMANCE.md).
+
 ## BRON 4.1.1 - ingestion correction and progress, 15 November 2026
 
 The v4.1.0 failure was reproduced without a database or external provider: two independent documents entering real LightRAG concurrently returned before one index existed, and retrying a job reused stale namespace state after the temporary files were removed. The regression command is `python -B -m unittest checks.test_ingestion_concurrency`; both original cases failed before the fix.

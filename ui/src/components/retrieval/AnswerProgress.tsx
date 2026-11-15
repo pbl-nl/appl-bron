@@ -1,16 +1,18 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { Check, LoaderCircle } from 'lucide-react'
 import type { QueryProgress } from '@/api/lightrag'
 
 function phase(stage: string) {
-  if (stage === 'calculating') return 'Berekening'
-  if (stage === 'checking') return 'Broncontrole'
-  if (stage === 'answering') return 'Antwoord'
-  if (['searching', 'methods', 'tables', 'selecting'].includes(stage)) return 'Bronnen'
-  return 'Vraag'
+  if (stage === 'calculating') return 'calculation'
+  if (stage === 'checking') return 'review'
+  if (stage === 'answering') return 'answer'
+  if (['searching', 'methods', 'tables', 'selecting'].includes(stage)) return 'sources'
+  return 'question'
 }
 
 export default function AnswerProgress({ progress }: { progress?: QueryProgress }) {
+  const { t } = useTranslation('retrieval')
   const current = phase(progress?.stage || 'prepare')
   const [started] = useState(() => Date.now())
   const [seconds, setSeconds] = useState(0)
@@ -33,7 +35,7 @@ export default function AnswerProgress({ progress }: { progress?: QueryProgress 
           aria-hidden="true"
         />
         <span role="status" aria-live="polite">
-          {progress?.label || 'Vraag voorbereiden…'}
+          {t(`progress.stage.${progress?.stage || 'prepare'}`, { defaultValue: t('progress.stage.prepare') })}
         </span>
         <span className="ml-auto shrink-0 text-xs tabular-nums" aria-hidden="true">
           {seconds} s
@@ -41,7 +43,7 @@ export default function AnswerProgress({ progress }: { progress?: QueryProgress 
       </div>
       <ol
         className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400"
-        aria-label="Uitgevoerde stappen"
+        aria-label={t('progress.completed')}
       >
         {seen.map((item) => (
           <li
@@ -50,7 +52,7 @@ export default function AnswerProgress({ progress }: { progress?: QueryProgress 
             aria-current={item === current ? 'step' : undefined}
           >
             {item !== current && <Check className="size-3" aria-hidden="true" />}
-            {item}
+            {t(`progress.phase.${item}`)}
           </li>
         ))}
       </ol>

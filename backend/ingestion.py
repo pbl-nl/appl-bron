@@ -19,6 +19,7 @@ from lightrag import LightRAG
 from lightrag.utils import EmbeddingFunc
 from .provider import Provider
 from .ingestion_progress import IngestionProgress,note_activity
+from .ingestion_vectors import DeferredGraphVectors
 from .store import uid,serial
 
 SUPPORTED={'.pdf','.txt','.md','.docx','.csv','.tsv'}
@@ -201,7 +202,7 @@ class Ingestion:
             await self._process(job)
 
     async def _process(self,job):
-        provider=None;rag=None
+        provider=None;rag=None;graph_vectors=None
         progress=IngestionProgress(self.store,job);progress_entered=False
         async def heartbeat():
             while True:
@@ -239,17 +240,20 @@ class Ingestion:
                     rag=LightRAG(working_dir=directory,workspace=f"{job['id']}-{uuid4().hex}",llm_model_name=provider.llm_model_name,
                       llm_model_func=llm,embedding_func=EmbeddingFunc(embedding_dim=1536,max_token_size=8192,func=embed),
                       chunk_token_size=1200,chunk_overlap_token_size=150,enable_llm_cache=False,enable_llm_cache_for_entity_extract=False,
-                      llm_model_max_async=2,embedding_func_max_async=2,addon_params={'language':'Dutch'})
+                      llm_model_max_async=2,embedding_func_max_async=2,embedding_batch_num=64,addon_params={'language':'Dutch'})
                     await rag.initialize_storages()
+                    graph_vectors=DeferredGraphVectors(rag.entities_vdb,rag.relationships_vdb)
                     progress.set_phase('extracting')
                     await rag.ainsert(text,file_paths=f"document:{doc['id']}")
-                    progress.set_phase('saving')
-                    await rag.finalize_storages()
                     locations=list(Path(directory).rglob('kv_store_doc_status.json'))
                     if not locations: raise ValueError('Er is geen verwerkingsresultaat ontvangen.')
                     index=locations[0].parent
                     statuses=json.loads(locations[0].read_text(encoding='utf-8'))
                     if not statuses or any(v.get('status')!='processed' for v in statuses.values()): raise ValueError('De indexering is niet afgerond. Controleer je API-sleutel en probeer opnieuw.')
+                    await graph_vectors.flush(lambda current,total: progress.set_phase('embedding',current,total))
+                    progress.set_phase('saving')
+                    await graph_vectors.persist()
+                    await rag.finalize_storages()
                     chunks=json.loads((index/'kv_store_text_chunks.json').read_text(encoding='utf-8'))
                     graph=await asyncio.to_thread(nx.read_graphml,index/'graph_chunk_entity_relation.graphml')
                     vectors={name:read_vectors(index/f'vdb_{name}.json') for name in ('chunks','entities','relationships')}
@@ -265,6 +269,8 @@ class Ingestion:
                             logging.getLogger(__name__).warning('Ingestion cleanup failed: %s',type(exc).__name__)
                         finally:
                             rag=None
+                    if graph_vectors:
+                        graph_vectors.close();graph_vectors=None
         except asyncio.CancelledError:
             progress.pause()
             await self.store.pool.execute("UPDATE jobs SET lease_until=now(),stage='Wacht op hervatten' WHERE id=$1 AND worker_id=$2 AND status='processing'",job['id'],job['worker_id'])

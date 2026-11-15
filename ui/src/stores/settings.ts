@@ -5,9 +5,10 @@ import { defaultQueryLabel } from '@/lib/constants'
 import { Message, QueryRequest } from '@/api/lightrag'
 import { pilotDefaults } from '@/pilotDefaults'
 import { normalizeExperimentalSettings } from '@/lib/experimentalSettings'
+import { normalizeLanguage, SETTINGS_STORAGE_KEY, type InterfaceLanguage } from '@/lib/interfaceLanguage'
 
 type Theme = 'dark' | 'light' | 'system'
-type Language = 'nl' | 'en' | 'zh' | 'fr' | 'ar' | 'zh_TW'
+type Language = InterfaceLanguage
 type Tab = 'documents' | 'knowledge-graph' | 'retrieval' | 'api'
 
 interface SettingsState {
@@ -140,13 +141,7 @@ const useSettingsStoreBase = create<SettingsState>()(
       setTheme: (theme: Theme) => set({ theme }),
 
       setLanguage: (language: Language) => {
-        set({ language })
-        // Update i18n after state is updated
-        import('i18next').then(({ default: i18n }) => {
-          if (i18n.language !== language) {
-            i18n.changeLanguage(language)
-          }
-        })
+        set({ language: normalizeLanguage(language) })
       },
 
       setGraphLayoutMaxIterations: (iterations: number) =>
@@ -236,9 +231,10 @@ const useSettingsStoreBase = create<SettingsState>()(
       setUserPromptHistory: (history: string[]) => set({ userPromptHistory: history })
     }),
     {
-      name: 'bron-collections-v3-settings-storage',
+      name: SETTINGS_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
-      version: 23,
+      version: 24,
+      merge: (persisted, current) => ({ ...current, ...(persisted as Partial<SettingsState>), language: normalizeLanguage((persisted as Partial<SettingsState>)?.language) }),
       migrate: (state: any, version: number) => {
         if (version < 2) {
           state.showEdgeLabel = false
@@ -352,6 +348,7 @@ const useSettingsStoreBase = create<SettingsState>()(
         if (version < 23 && state.querySettings) {
           state.querySettings = normalizeExperimentalSettings(state.querySettings)
         }
+        state.language = normalizeLanguage(state.language)
         return state
       }
     }

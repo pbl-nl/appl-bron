@@ -3,6 +3,8 @@ import { CheckCircle2, LoaderCircle } from 'lucide-react'
 import Modal from '@/components/collection/Modal'
 import Button from '@/components/ui/Button'
 import { api } from '@/api/collections'
+import { useTranslation } from 'react-i18next'
+import { translateApiMessage } from '@/lib/interfaceLanguage'
 
 export type ProviderStatus = {
   provider: 'openai' | 'openai-compatible'
@@ -35,7 +37,7 @@ type Usage = {
 const inputClass =
   'mt-1 w-full rounded-lg border border-slate-300 bg-background px-3 py-2.5 text-sm outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100 disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700'
 const message = (error: unknown) =>
-  error instanceof Error ? error.message : 'De instellingen konden niet worden opgeslagen.'
+  error instanceof Error ? error.message : 'provider.saveError'
 const openaiBase = 'https://api.openai.com/v1'
 
 export default function ProviderSettings({
@@ -45,6 +47,8 @@ export default function ProviderSettings({
   onClose: () => void
   firstRun?: boolean
 }) {
+  const { t, i18n } = useTranslation('settingsHelp')
+  const locale = i18n.resolvedLanguage === 'en' ? 'en-GB' : 'nl-NL'
   const [settings, setSettings] = useState<ProviderStatus | null>(null)
   const [usage, setUsage] = useState<Usage | null>(null)
   const [tab, setTab] = useState<'provider' | 'usage'>('provider')
@@ -129,8 +133,8 @@ export default function ProviderSettings({
       setEmbeddingKey('')
       setNotice(
         local
-          ? 'Beide modellen werken. Je instellingen zijn opgeslagen; BRON is klaar voor je documenten.'
-          : 'Je persoonlijke API-sleutel is versleuteld opgeslagen.'
+          ? 'provider.savedModels'
+          : 'provider.savedPersonal'
       )
     } catch (e) {
       setError(message(e))
@@ -149,7 +153,7 @@ export default function ProviderSettings({
           body: JSON.stringify({ api_key: null })
         })
       )
-      setNotice('Je persoonlijke API-sleutels zijn verwijderd.')
+      setNotice('provider.removed')
     } catch (e) {
       setError(message(e))
     } finally {
@@ -158,16 +162,16 @@ export default function ProviderSettings({
   }
   return (
     <Modal
-      title={firstRun ? 'Welkom bij BRON · eerste installatie' : 'Modellen, API en verbruik'}
+      title={t(firstRun ? 'provider.welcome' : 'provider.title')}
       onClose={() => {
         if (!busy) onClose()
       }}
     >
-      <div className="mb-5 flex gap-5 border-b" role="tablist" aria-label="Instellingen">
+      <div className="mb-5 flex gap-5 border-b" role="tablist" aria-label={t('provider.settings')}>
         {(
           [
-            ['provider', 'Modellen en API'],
-            ['usage', 'Tokenverbruik']
+            ['provider', t('provider.models')],
+            ['usage', t('provider.usage')]
           ] as const
         ).map(([id, label]) => (
           <button
@@ -184,36 +188,34 @@ export default function ProviderSettings({
       </div>
       {error && (
         <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {error}
+          {error === 'provider.saveError' ? t(error) : translateApiMessage(error)}
         </p>
       )}
       {notice && (
         <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
-          {notice}
+          {t(notice)}
         </p>
       )}
       {!settings && !error && (
         <p role="status" className="flex items-center gap-2 text-sm">
           <LoaderCircle className="size-4 animate-spin" />
-          Instellingen laden…
+          {t('provider.loading')}
         </p>
       )}
       {settings && tab === 'provider' && (
         <>
           {firstRun && (
             <p className="text-muted-foreground mb-4 text-sm leading-6">
-              Kies de AI-provider die je wilt gebruiken. BRON gebruikt een taalmodel voor antwoorden
-              en een embeddingmodel om passages te zoeken.
+              {t('provider.intro')}
             </p>
           )}
           <div className="mb-5 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
             <CheckCircle2 className="size-4 shrink-0" />
-            PostgreSQL is verbonden{local ? ' · alleen op deze computer' : ''}
+            {t('provider.database')}{local ? t('provider.localOnly') : ''}
           </div>
           {!local && (
             <p className="text-muted-foreground mb-4 text-sm">
-              Je beheerder kiest de provider en modellen. Je kunt hieronder je eigen API-sleutel
-              voor deze provider opslaan.
+              {t('provider.managed')}
             </p>
           )}
           <form
@@ -225,12 +227,13 @@ export default function ProviderSettings({
           >
             <fieldset disabled={busy} className="space-y-4">
               <legend className="mb-3 text-sm font-semibold text-sky-900">
-                1. Taalmodel voor antwoorden
+                {t('provider.chatSection')}
               </legend>
               <label className="block text-sm font-medium" htmlFor="model-provider">
-                Provider
+                {t('provider.provider')}
                 <select
                   id="model-provider"
+                  aria-describedby="model-provider-help"
                   value={provider}
                   disabled={!local}
                   className={inputClass}
@@ -250,11 +253,12 @@ export default function ProviderSettings({
                   }}
                 >
                   <option value="openai">OpenAI</option>
-                  <option value="openai-compatible">Andere OpenAI-compatibele API</option>
+                  <option value="openai-compatible">{t('provider.compatible')}</option>
                 </select>
               </label>
+              <p id="model-provider-help" aria-live="polite" className="text-muted-foreground text-xs leading-5">{t(`provider.help.${provider}`)}</p>
               <label className="block text-sm font-medium" htmlFor="model-api-base">
-                API-basis-URL
+                {t('provider.base')}
                 <input
                   id="model-api-base"
                   value={base}
@@ -269,7 +273,7 @@ export default function ProviderSettings({
                 />
               </label>
               <label className="block text-sm font-medium" htmlFor="chat-model">
-                Modelnaam
+                {t('provider.model')}
                 <input
                   id="chat-model"
                   value={model}
@@ -282,7 +286,7 @@ export default function ProviderSettings({
                 />
               </label>
               <label className="block text-sm font-medium" htmlFor="personal-key">
-                API-sleutel voor het taalmodel
+                {t('provider.chatKey')}
                 <input
                   id="personal-key"
                   type="password"
@@ -292,37 +296,30 @@ export default function ProviderSettings({
                   spellCheck={false}
                   placeholder={
                     settings.personal_key
-                      ? `Opgeslagen · eindigt op ${settings.suffix}`
+                      ? t('provider.savedKey', { suffix: settings.suffix })
                       : settings.shared_key_available
-                        ? 'Organisatiesleutel beschikbaar'
-                        : 'Plak je API-sleutel'
+                        ? t('provider.sharedKey')
+                        : t('provider.pasteKey')
                   }
                   className={inputClass}
                 />
               </label>
-              {provider === 'openai-compatible' && (
-                <p className="text-muted-foreground text-xs leading-5">
-                  De provider moet de OpenAI Chat Completions-API ondersteunen. Vul de exacte
-                  modelnaam in. Voor een lokale API zonder sleutel kun je een tijdelijke waarde
-                  zoals “local” invullen.
-                </p>
-              )}
             </fieldset>
             <fieldset
               disabled={busy}
               className="space-y-4 rounded-xl border bg-slate-50/60 p-4 dark:bg-slate-900"
             >
               <legend className="px-1 text-sm font-semibold text-sky-900">
-                2. Embeddingmodel voor zoeken
+                {t('provider.embeddingSection')}
               </legend>
               <p className="text-muted-foreground text-xs leading-5">
-                BRON gebruikt 1536 dimensies.{' '}
+                {t('provider.dimensions')}{' '}
                 {settings.embedding_locked
-                  ? 'Dit model en deze API staan vast zolang deze installatie documenten bevat.'
-                  : 'Na de eerste documentimport staan dit model en deze API vast om je zoekindex consistent te houden.'}
+                  ? t('provider.locked')
+                  : t('provider.locksAfterImport')}
               </p>
               <label className="block text-sm font-medium" htmlFor="embedding-api-base">
-                Embedding-API-basis-URL
+                {t('provider.embeddingBase')}
                 <input
                   id="embedding-api-base"
                   value={embeddingBase}
@@ -336,7 +333,7 @@ export default function ProviderSettings({
                 />
               </label>
               <label className="block text-sm font-medium" htmlFor="embedding-model">
-                Embeddingmodel
+                {t('provider.embeddingModel')}
                 <input
                   id="embedding-model"
                   value={embeddingModel}
@@ -357,11 +354,11 @@ export default function ProviderSettings({
                       disabled={!sameEndpoint}
                       onChange={(e) => setUseChatKey(e.target.checked)}
                     />
-                    Dezelfde API-sleutel gebruiken
+                    {t('provider.sameKey')}
                   </label>
                   {(!useChatKey || !sameEndpoint) && (
                     <label className="block text-sm font-medium" htmlFor="embedding-key">
-                      API-sleutel voor embeddings
+                      {t('provider.embeddingKey')}
                       <input
                         id="embedding-key"
                         type="password"
@@ -371,8 +368,8 @@ export default function ProviderSettings({
                         spellCheck={false}
                         placeholder={
                           settings.embedding_key
-                            ? `Opgeslagen · eindigt op ${settings.embedding_suffix}`
-                            : 'Plak de sleutel voor deze API'
+                            ? t('provider.savedKey', { suffix: settings.embedding_suffix })
+                            : t('provider.pasteEmbeddingKey')
                         }
                         className={inputClass}
                       />
@@ -382,28 +379,28 @@ export default function ProviderSettings({
               )}
             </fieldset>
             <p className="text-muted-foreground text-xs leading-5">
-              Sleutels worden versleuteld opgeslagen en nooit opnieuw getoond.{' '}
+              {t('provider.keySafety')}{' '}
               {local &&
-                'Testen verstuurt één kort testbericht en één korte embeddingaanvraag naar je providers; hiervoor kunnen kleine API-kosten gelden.'}
+                t('provider.testCost')}
             </p>
             {busy && (
               <p role="status" className="text-sm text-sky-900">
-                Beide verbindingen testen… Dit duurt maximaal 45 seconden.
+                {t('provider.testing')}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={busy || (!local && !key.trim())}>
                 {busy && <LoaderCircle className="mr-2 size-4 animate-spin" />}
-                {local ? 'Testen en opslaan' : 'Sleutel opslaan'}
+                {t(local ? 'provider.testSave' : 'provider.saveKey')}
               </Button>
               {notice && !settings.setup_required && (
                 <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-                  Verder naar BRON
+                  {t('provider.continue')}
                 </Button>
               )}
               {settings.personal_key && (
                 <Button type="button" variant="ghost" onClick={() => void remove()} disabled={busy}>
-                  Eigen sleutels verwijderen
+                  {t('provider.removeKeys')}
                 </Button>
               )}
             </div>
@@ -415,7 +412,7 @@ export default function ProviderSettings({
               disabled={busy}
               onClick={onClose}
             >
-              Later instellen · vragen en documentverwerking zijn dan nog niet beschikbaar
+              {t('provider.later')}
             </button>
           )}
         </>
@@ -423,17 +420,16 @@ export default function ProviderSettings({
       {tab === 'usage' && (
         <>
           <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-            Deze maand · Amsterdam
+            {t('provider.month')}
           </p>
           <p className="my-3 text-3xl font-semibold">
             {(
               usage?.rows.reduce((sum, row) => sum + row.input_tokens + row.output_tokens, 0) || 0
-            ).toLocaleString('nl-NL')}{' '}
-            <span className="text-muted-foreground text-sm font-normal">tokens</span>
+            ).toLocaleString(locale)}{' '}
+            <span className="text-muted-foreground text-sm font-normal">{t('provider.tokens')}</span>
           </p>
           <p className="text-muted-foreground mb-4 text-xs leading-5">
-            Gebruik voor vragen en documentverwerking, volgens je provider. Dit is geen
-            factuurbedrag. Verbindingstests staan in het gebruiksoverzicht van je provider.
+            {t('provider.usageHelp')}
           </p>
           <div className="space-y-3">
             {usage?.rows.map((row, index) => (
@@ -441,18 +437,17 @@ export default function ProviderSettings({
                 <p className="font-medium">
                   {row.model} ·{' '}
                   {row.stage.startsWith('ingestion')
-                    ? 'Documentverwerking'
+                    ? t('provider.ingestion')
                     : row.stage === 'embedding'
-                      ? 'Zoekvectoren'
-                      : 'Vragen'}
+                      ? t('provider.embeddings')
+                      : t('provider.questions')}
                 </p>
                 <p className="text-muted-foreground mt-1 text-xs">
-                  {row.input_tokens.toLocaleString('nl-NL')} invoer ·{' '}
-                  {row.output_tokens.toLocaleString('nl-NL')} uitvoer · {row.calls} aanroepen
+                  {t('provider.rowUsage', { input: row.input_tokens.toLocaleString(locale), output: row.output_tokens.toLocaleString(locale), count: row.calls })}
                 </p>
                 {row.unknown_calls > 0 && (
                   <p className="mt-1 text-xs text-amber-800">
-                    Verbruik onbekend voor {row.unknown_calls} onderbroken aanroep(en).
+                    {t('provider.unknownUsage', { count: row.unknown_calls })}
                   </p>
                 )}
               </div>
@@ -460,7 +455,7 @@ export default function ProviderSettings({
           </div>
           {usage && !usage.rows.length && (
             <p className="text-muted-foreground mt-4 text-sm">
-              Deze maand is nog geen verbruik geregistreerd.
+              {t('provider.emptyUsage')}
             </p>
           )}
         </>
