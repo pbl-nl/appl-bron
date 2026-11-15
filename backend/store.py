@@ -26,11 +26,19 @@ class Store:
         from .access import AccessControl
         self.access = AccessControl(self)
 
-    async def open(self, pool_size=25):
+    async def open(self, pool_size=25, *, migrate=True):
         async def codec(c):
             for name in ('json','jsonb'):
                 await c.set_type_codec(name, encoder=json.dumps, decoder=json.loads, schema='pg_catalog')
         self.pool = await asyncpg.create_pool(self.settings.database_url, min_size=min(2,pool_size), max_size=pool_size, init=codec, command_timeout=120)
+        from .provider_settings import load
+        if not migrate:
+            # The parent initializes schema before starting any worker. Replaying
+            # DDL in a child can deadlock with another worker's job transaction.
+            self.vector_extension = await self.pool.fetchval(
+                "SELECT EXISTS(SELECT 1 FROM pg_extension WHERE extname='vector')")
+            await load(self)
+            return self
         async with self.pool.acquire() as c, c.transaction():
             await c.execute("SELECT pg_advisory_xact_lock(71280330)")
             await c.execute(Path(__file__).with_name('schema.sql').read_text(encoding='utf-8'))
@@ -50,7 +58,6 @@ class Store:
             await c.execute(Path(__file__).with_name('access_schema.sql').read_text(encoding='utf-8'))
             for email in self.settings.admin_emails:
                 await c.execute("INSERT INTO organisation_accounts(organisation_id,email,role) VALUES($1,$2,'admin') ON CONFLICT DO NOTHING",DEFAULT_ORG,email)
-        from .provider_settings import load
         await load(self)
         return self
 

@@ -128,7 +128,7 @@ async def serve(settings, control):
     store = Store(settings)
     ingestion = Ingestion(store)
     try:
-        await store.open(pool_size=4)
+        await store.open(pool_size=4, migrate=False)
         initialize_share_data()
         await initialize_pipeline_status()
         if not stop.is_set():
