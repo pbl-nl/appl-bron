@@ -20,10 +20,12 @@ describe('experimental preference compatibility', () => {
     const legacy = normalizeExperimentalSettings({ ...enabled, retrieval_strategy: 'legacy' as const })
     expect(legacy).toMatchObject(experimentalSettingsOff)
     expect(legacy.document_ids).toEqual([2])
-    const fused = normalizeExperimentalSettings({ ...enabled, retrieval_strategy: 'fused' as const })
+    const input = { ...enabled, retrieval_strategy: 'fused' as const }
+    const before = structuredClone(input)
+    const fused = normalizeExperimentalSettings(input)
     expect(fused.intent_policy).toBe('current')
     expect(fused.table_passage_policy).toBe('compact')
-    expect(enabled.intent_policy).toBe('clarify')
+    expect(input).toEqual(before)
   })
   test('context off clears date filtering; resetting experiments keeps unrelated preferences', () => {
     const noContext = normalizeExperimentalSettings({ ...enabled, context_strategy: 'none' as const })

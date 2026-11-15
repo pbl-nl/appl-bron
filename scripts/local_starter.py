@@ -389,7 +389,9 @@ class Starter:
             except (BrokenPipeError, OSError):
                 pass
             try:
-                self.process.wait(timeout=15)
+                # Let owned ingestion children cancel and save their checkpoints
+                # before falling back to terminating the complete Windows tree.
+                self.process.wait(timeout=30)
                 return
             except subprocess.TimeoutExpired:
                 pass

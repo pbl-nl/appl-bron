@@ -2,6 +2,16 @@
 
 [Home](README.md) · [Release process](CONTRIBUTING.md)
 
+## 4.3.0 - resumable ingestion and optional Batch processing, 15 November 2026
+
+- Add Quick / Can wait upload modes for files and folders, with Dutch/English explanations, accessible controls and honest waiting states. Preserve the selected mode on retry.
+- Coordinate regular API requests across processes in PostgreSQL, with shared limits/cooldowns, bounded retries, chat preference and aging for waiting reports. Keep Batch queue capacity separate.
+- Save extracted text, verified model/vector responses and completed extraction stages. Resume verified work after interruption; record known usage once. Ambiguous provider outcomes and changed credentials require an explicit retry.
+- Submit and recover OpenAI Batch frontiers without occupying an ingestion worker. Match exact request IDs, retain successful partial results and preserve remote cleanup work after document deletion.
+- Run isolated ingestion worker processes with bounded concurrency, restart backoff, clean shutdown and publication fencing. Existing documents require no rebuilding.
+
+The database migration is additive. See [ingestion operations](docs/INGESTION.md), [performance evidence](docs/PERFORMANCE.md) and [release checks](docs/RELEASE_CHECKS.md). Batch support is limited to verified direct OpenAI model combinations; API permissions are checked when a batch is submitted.
+
 ## 4.2.0 - faster ingestion and bilingual interface, 15 November 2026
 
 - Batch final graph-vector writes within each private ingestion attempt, with at most two embedding requests in flight. Keep the process-wide LightRAG guard and require successful vector persistence before publishing an index. Show measured search-vector progress before saving.

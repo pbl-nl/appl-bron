@@ -21,6 +21,7 @@ from backend.config import ROOT, Settings
 from backend import provider_settings
 from backend.store import Store
 from backend.provider import Provider
+from checks.provider_fixture import immediate_gateway
 
 load_dotenv(ROOT / '.env.local')
 DSN = os.environ['BRON_DATABASE_URL']
@@ -193,7 +194,7 @@ class ProviderSetupTest(unittest.IsolatedAsyncioTestCase):
             if body.get('api_key') == '':
                 stale_started.set()
             return original_configuration(body)
-        async def probe(config, key, embedding_key):
+        async def probe(config, key, embedding_key, **kwargs):
             calls.append((config['api_base'], key))
             if config['api_base'] == 'https://new.example/v1':
                 probing.set()
@@ -259,7 +260,8 @@ class CompatibleProviderTest(unittest.IsolatedAsyncioTestCase):
                 'usage': {'prompt_tokens': 3, 'completion_tokens': 1, 'total_tokens': 4}})
         settings = SimpleNamespace(api_base='http://localhost:11434/v1', model='custom-model',
             embedding_api_base=provider_settings.OPENAI_BASE, embedding_model='text-embedding-3-small')
-        provider = Provider(SimpleNamespace(settings=settings, record_usage=AsyncMock()), 'test-user', uuid4(), 'local', 'personal')
+        store=SimpleNamespace(settings=settings,record_usage=AsyncMock())
+        provider = Provider(store, 'test-user', uuid4(), 'local', 'personal',gateway=immediate_gateway(store))
         await provider.client.close()
         provider.client = AsyncOpenAI(api_key='local', base_url=settings.api_base,
             http_client=httpx.AsyncClient(transport=httpx.MockTransport(response)))

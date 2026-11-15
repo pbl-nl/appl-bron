@@ -1,5 +1,13 @@
 import { collectionText as tr } from '@/lib/interfaceLanguage'
 import type { UploadResult } from '@/api/collections'
+import type { IngestionMode } from '@/api/ingestion'
+
+export function uploadForm(files: File[], mode: IngestionMode) {
+  const form = new FormData()
+  form.append('mode', mode)
+  for (const file of files) form.append('files', file, file.webkitRelativePath || file.name)
+  return form
+}
 
 const extensions = new Set(['pdf', 'docx', 'txt', 'md', 'csv', 'tsv'])
 export function prepareUpload(selection: ArrayLike<File>): { files: File[]; skipped: UploadResult[] } {

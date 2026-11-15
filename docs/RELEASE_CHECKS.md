@@ -2,6 +2,28 @@
 
 [Home](../README.md) · [Changelog](../CHANGELOG.md) · [Release process](../CONTRIBUTING.md)
 
+## BRON 4.3.0 - resumable ingestion and Batch processing, 15 November 2026
+
+| Check | Result |
+| --- | --- |
+| Backend | 330 tests passed in 238.292 seconds; 28 affected Batch/concurrency/progress tests also passed together after fixing test logger isolation |
+| Authentication and proxy | 9 signed-identity tests and 3 Worker tests passed; Worker tests ran under Bun because Node cannot traverse the workstation home directory in this environment |
+| Interface | 62 tests / 1053 assertions, TypeScript and production build passed |
+| Durable recovery | Real PostgreSQL verifies additive migration, saved responses, atomic usage, changed inputs/credentials, uncertain outcomes, deletion and late-publication fencing |
+| Batch workflow | Actual SDK HTTP transport and LightRAG, with a deterministic provider: upload through ASGI, worker recreation between rounds, out-of-order/partial/expired results, exact resubmission of missing requests, canonical indexes and cleanup. No regular-route fallback |
+| Batch lifecycle | Eight database/SDK cases cover permission failure and explicit retry, cancelled submission ownership, transient result download, orphan reconciliation and retryable remote cleanup |
+| Worker processes | Two actual child workers overlap and publish separate complete indexes. Shutdown during real SDK HTTP requests leaves no live lease/partial index; restart holds uncertain requests without repeating them |
+| Offline performance | Warmed two-report fixture: serial 3.089 s, two isolated processes 1.667 s at 200 ms simulated provider latency; canonical outputs match. This is not a live speed claim |
+| Browser | Dutch/English selector and waiting/recovery messages, keyboard operation, preserved source titles and progress, desktop and 390 px mobile layout checked; no horizontal overflow |
+| Live provider | Saved chat (`gpt-6-luna`) and embedding (`text-embedding-3-small`) connection tests passed. A normal Windows restart loaded 4.3.0 and applied the migration successfully; the tool process itself cannot open external sockets (Windows 10013) |
+| Live ingestion and answer | Two tiny synthetic Quick reports submitted together both completed (17.4/17.6 s). Ten ingestion requests recorded 14,846 input and 1,543 output tokens. A question returned the correct weekday in 6.05 s, citing only the selected report; its source page returned HTTP 200. These small examples are functional checks, not representative performance benchmarks |
+| Live Batch | OpenAI completed the first embedding and chat-extraction batches; BRON retrieved their results and submitted the dependent follow-up extraction. Waiting releases the worker and lease. The complete report remains pending; the synthetic validation collection is retained for observation without blocking delivery |
+| Release archive | 411 files; required modules and compiled UI included, all manifest hashes verified, private paths excluded. Repository scan: 291 staged files, zero findings. Compose and all four Windows launch/demo scripts parse; versions agree at 4.3.0 |
+
+Visual checks used a disposable database with synthetic reports; its server and database were removed. The later live run used a separate, clearly named personal collection in the restarted local app and synthetic text only. A database/configuration/original-file backup preceded that restart; existing reports were not reprocessed. Quick ingestion and a sourced answer passed against OpenAI. Full Batch-report completion and representative throughput/cost remain unverified. No hosted deployment or published release is claimed. See [operation and recovery](INGESTION.md) and [performance evidence](PERFORMANCE.md).
+
+**Launcher cleanup:** the original workstation now uses root `Start-BRON.vbs` / `Start-BRON.cmd` and `Stop-BRON.cmd`, all pointing to the same local installation. Seven old pilot launchers were archived with corrected relative paths. The stale `Start-Collections.ps1` startup was replaced with a compatibility redirect. Four CMD/PowerShell dispatch checks passed from a different working directory with spaces in the path and nonzero exit propagation; all eight affected PowerShell entry points parse. The 25 existing startup/package tests pass. The existing VBS shortcut was unchanged; direct Windows Script Host execution is denied in the tool environment. The running 4.3.0 app stayed healthy and was not restarted for this cleanup.
+
 ## BRON 4.2.0 - performance and interface language, 15 November 2026
 
 | Check | Result |

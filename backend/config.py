@@ -34,6 +34,13 @@ class Settings:
     max_batch_files: int = 500
     max_batch_bytes: int = 500*1024*1024
     ingestion_workers: int = field(default_factory=lambda: int(os.getenv('BRON_INGESTION_WORKERS','2')))
+    batch_enabled: bool = field(default_factory=lambda: os.getenv('BRON_BATCH_ENABLED','1') == '1')
+    batch_queue_tokens: int = field(default_factory=lambda: int(os.getenv('BRON_BATCH_QUEUE_TOKENS','100000')))
+    provider_quota_rules: list = field(default_factory=list)
+    provider_default_rpm: int = field(default_factory=lambda: int(os.getenv('BRON_PROVIDER_RPM','120')))
+    provider_default_tpm: int = field(default_factory=lambda: int(os.getenv('BRON_PROVIDER_TPM','300000')))
+    provider_headroom: float = field(default_factory=lambda: float(os.getenv('BRON_PROVIDER_HEADROOM','0.9')))
+    provider_fair_wait: float = field(default_factory=lambda: float(os.getenv('BRON_PROVIDER_FAIR_WAIT','5')))
 
     def __post_init__(self):
         import json
@@ -43,6 +50,20 @@ class Settings:
         Fernet(self.encryption_key.encode())
         if not 1<=self.max_concurrent<=100 or not 1<=self.per_user_concurrent<=self.max_concurrent or not 1<=self.ingestion_workers<=8:
             raise ValueError('Invalid concurrency limits.')
+        if not self.provider_quota_rules:
+            self.provider_quota_rules = json.loads(os.getenv('BRON_PROVIDER_QUOTA_RULES','[]'))
+        if (self.batch_queue_tokens < 1 or not isinstance(self.provider_quota_rules, list) or self.provider_default_rpm < 1
+                or self.provider_default_tpm < 1 or not 0 < self.provider_headroom <= 1
+                or not 0 < self.provider_fair_wait <= 60):
+            raise ValueError('Invalid provider capacity settings.')
+        for rule in self.provider_quota_rules:
+            if (not isinstance(rule, dict) or not isinstance(rule.get('group'), str)
+                    or not rule['group'].strip() or len(rule['group']) > 160
+                    or type(rule.get('rpm')) is not int or rule['rpm'] < 1
+                    or type(rule.get('tpm')) is not int or rule['tpm'] < 1
+                    or not isinstance(rule.get('model', '*'), str)
+                    or not isinstance(rule.get('endpoint', ''), str)):
+                raise ValueError('Each provider quota rule needs a group and positive rpm/tpm limits.')
         if not self.import_roots:
             self.import_roots = json.loads(os.getenv('BRON_IMPORT_ROOTS','{}'))
         self.data_dir.mkdir(parents=True, exist_ok=True)

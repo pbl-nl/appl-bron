@@ -20,6 +20,7 @@ from lightrag.utils import EmbeddingFunc
 from .provider import Provider
 from .ingestion_progress import IngestionProgress,note_activity
 from .ingestion_vectors import DeferredGraphVectors
+from .ingestion_checkpoint import IngestionCheckpoint,RecoveryRequired
 from .store import uid,serial
 
 SUPPORTED={'.pdf','.txt','.md','.docx','.csv','.tsv'}
@@ -133,8 +134,9 @@ def read_vectors(path):
     matrix=np.frombuffer(base64.b64decode(raw['matrix']),dtype=np.float32).reshape(-1,raw['embedding_dim'])
     return [(row,vector.tolist()) for row,vector in zip(raw['data'],matrix)]
 
-async def enqueue(store,user,collection,files):
+async def enqueue(store,user,collection,files,mode='quick'):
     """files are already validated (relative name, temporary path, digest)."""
+    if mode not in {'quick','batch'}: raise HTTPException(422,'Kies een geldige verwerkingswijze.')
     await store.collection(user,collection,write=True)
     root=store.settings.data_dir/'collections'/str(uid(collection))
     (root/'files').mkdir(parents=True,exist_ok=True)
@@ -157,14 +159,18 @@ async def enqueue(store,user,collection,files):
               'coverage_note':'Tekstextractie; visuele tabellen en grafieken zijn niet afzonderlijk geïndexeerd.','media_extraction_status':'not_processed'}
             await c.execute("INSERT INTO documents(collection_id,id,title,filename,folder,sha256,storage_path,status,uploaded_by,metadata) VALUES($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9)",uid(collection),number,title,rel.name,folder,digest,storage,user,metadata)
             job=uuid4()
-            await c.execute("INSERT INTO jobs(id,collection_id,document_id,user_id,status) VALUES($1,$2,$3,$4,'pending')",job,uid(collection),number,user)
+            await c.execute("INSERT INTO jobs(id,collection_id,document_id,user_id,status,mode) VALUES($1,$2,$3,$4,'pending',$5)",job,uid(collection),number,user,mode)
             results.append({'filename':name,'status':'pending','document_id':number,'job_id':str(job)})
         await c.execute('UPDATE collections SET revision=revision+1 WHERE id=$1',uid(collection))
     return results
 
 class Ingestion:
-    def __init__(self,store): self.store=store;self.tasks=[];self.stop=asyncio.Event()
-    def start(self): self.tasks=[asyncio.create_task(self.loop()) for _ in range(self.store.settings.ingestion_workers)]
+    def __init__(self,store,*,checkpoint_factory=IngestionCheckpoint):
+        self.store=store;self.tasks=[];self.stop=asyncio.Event();self.checkpoint_factory=checkpoint_factory
+        self.cleanup_at=None
+    def start(self,*,workers=None):
+        count=self.store.settings.ingestion_workers if workers is None else workers
+        self.tasks=[asyncio.create_task(self.loop()) for _ in range(count)]
     async def close(self):
         self.stop.set()
         for task in self.tasks: task.cancel()
@@ -174,19 +180,25 @@ class Ingestion:
             await c.execute('SELECT pg_advisory_xact_lock(71280332)')
             active=await c.fetchval("SELECT count(*) FROM jobs WHERE status='processing' AND lease_until>now()")
             if active>=self.store.settings.ingestion_workers: return None
-            row=await c.fetchrow("SELECT * FROM jobs WHERE status='pending' OR (status='processing' AND lease_until<now()) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1")
+            row=await c.fetchrow("SELECT * FROM jobs WHERE (status='pending' AND (next_run_at IS NULL OR next_run_at<=now())) OR (status='processing' AND lease_until<now()) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1")
             if not row: return None
             if row['attempt']>=3:
                 await c.execute("UPDATE jobs SET status='failed',error='Verwerking onderbroken. Probeer opnieuw.',stage='Mislukt' WHERE id=$1",row['id'])
                 await c.execute("UPDATE documents SET status='failed' WHERE collection_id=$1 AND id=$2",row['collection_id'],row['document_id'])
                 return None
             worker=uuid4()
-            claimed=await c.fetchrow("UPDATE jobs SET status='processing',stage='Tekst lezen',attempt=attempt+1,lease_until=now()+interval '120 seconds',worker_id=$2,updated_at=now() WHERE id=$1 RETURNING *",row['id'],worker)
+            claimed=await c.fetchrow("UPDATE jobs SET status='processing',stage='Tekst lezen',attempt=attempt+1,lease_until=now()+interval '120 seconds',worker_id=$2,wait_reason=NULL,next_run_at=NULL,updated_at=now() WHERE id=$1 RETURNING *",row['id'],worker)
             await c.execute("UPDATE documents SET status='processing' WHERE collection_id=$1 AND id=$2",row['collection_id'],row['document_id'])
             return claimed
     async def loop(self):
         while not self.stop.is_set():
             try:
+                now=asyncio.get_running_loop().time()
+                if self.cleanup_at is None: self.cleanup_at=now+60
+                if now>=self.cleanup_at:
+                    self.cleanup_at=now+60
+                    from .ingestion_batch import cleanup_deleted_batches
+                    await cleanup_deleted_batches(self.store)
                 async with pipeline_slot():
                     if self.stop.is_set(): return
                     job=await self.claim()
@@ -202,7 +214,7 @@ class Ingestion:
             await self._process(job)
 
     async def _process(self,job):
-        provider=None;rag=None;graph_vectors=None
+        provider=None;rag=None;graph_vectors=None;batch=None;interrupted=[]
         progress=IngestionProgress(self.store,job);progress_entered=False
         async def heartbeat():
             while True:
@@ -213,24 +225,41 @@ class Ingestion:
             await progress.__aenter__();progress_entered=True
             await self.store.collection(job['user_id'],job['collection_id'],write=True)
             connection=await self.store.provider_credentials(job['user_id'])
-            key,source=connection['key'],connection['source']
-            provider=Provider(self.store,job['user_id'],job['collection_id'],key,source,job['id'],purpose='ingestion',connection=connection)
             doc=await self.store.pool.fetchrow('SELECT * FROM documents WHERE collection_id=$1 AND id=$2',job['collection_id'],job['document_id'])
+            if doc is None or doc.get('status')=='deleted': raise RecoveryRequired('ownership')
             root=self.store.settings.data_dir/'collections'/str(job['collection_id'])
             path=(root/doc['storage_path']).resolve()
             if not path.is_relative_to(root.resolve()) or await asyncio.to_thread(hash_file,path)!=doc['sha256']: raise ValueError('Het bestand is gewijzigd of niet beschikbaar.')
-            text,pages=await asyncio.to_thread(extract,path,doc['title'])
+            checkpoint=self.checkpoint_factory(self.store,job)
+            await checkpoint.prepare(connection,doc)
+            key,source=connection['key'],connection['source']
+            provider=Provider(self.store,job['user_id'],job['collection_id'],key,source,job['id'],purpose='ingestion',connection=connection)
+            provider.request_adapter=checkpoint.request
+            text,pages=await checkpoint.extraction(path,doc['title'],extract)
+            note_activity()
+            if job.get('mode','quick')=='batch':
+                from .ingestion_batch import BatchExecution
+                batch=BatchExecution(self.store,job,provider,checkpoint)
+                await batch.prepare()
+                provider.request_adapter=batch.request
             await self.store.pool.execute("UPDATE jobs SET stage='Zoekindex en kennisnetwerk opbouwen',updated_at=now() WHERE id=$1",job['id'])
             scratch=self.store.settings.data_dir/'scratch';scratch.mkdir(exist_ok=True)
             # LightRAG calls dataclasses.asdict(), which deep-copies bound
             # methods and their owner. Plain closures keep the live per-job
             # provider and database pool out of that copy operation.
             async def llm(*args,**kwargs):
-                response=await provider.llm_model_func(*args,**kwargs)
+                kwargs.setdefault('request_stage',progress.data.get('phase','extracting'))
+                try: response=await provider.llm_model_func(*args,**kwargs)
+                except Exception as exc:
+                    if not interrupted: interrupted.append(exc)
+                    raise
                 note_activity()
                 return response
             async def embed(texts):
-                response=await provider.embedding_func(texts)
+                try: response=await provider.embedding_func(texts)
+                except Exception as exc:
+                    if not interrupted: interrupted.append(exc)
+                    raise
                 note_activity()
                 return response
             with tempfile.TemporaryDirectory(dir=scratch,prefix='ingest-') as directory:
@@ -242,15 +271,24 @@ class Ingestion:
                       chunk_token_size=1200,chunk_overlap_token_size=150,enable_llm_cache=False,enable_llm_cache_for_entity_extract=False,
                       llm_model_max_async=2,embedding_func_max_async=2,embedding_batch_num=64,addon_params={'language':'Dutch'})
                     await rag.initialize_storages()
+                    from .ingestion_stages import install_stage_checkpoint
+                    await install_stage_checkpoint(rag,checkpoint)
+                    if batch: await batch.configure_discovery(rag,llm,embed)
                     graph_vectors=DeferredGraphVectors(rag.entities_vdb,rag.relationships_vdb)
                     progress.set_phase('extracting')
                     await rag.ainsert(text,file_paths=f"document:{doc['id']}")
+                    if batch: await batch.finish_discovery()
+                    if interrupted: raise interrupted[0]
                     locations=list(Path(directory).rglob('kv_store_doc_status.json'))
                     if not locations: raise ValueError('Er is geen verwerkingsresultaat ontvangen.')
                     index=locations[0].parent
                     statuses=json.loads(locations[0].read_text(encoding='utf-8'))
                     if not statuses or any(v.get('status')!='processed' for v in statuses.values()): raise ValueError('De indexering is niet afgerond. Controleer je API-sleutel en probeer opnieuw.')
-                    await graph_vectors.flush(lambda current,total: progress.set_phase('embedding',current,total))
+                    try:
+                        await graph_vectors.flush(lambda current,total: progress.set_phase('embedding',current,total),collect_all=batch is not None)
+                    finally:
+                        if batch: await batch.finish_discovery()
+                    if interrupted: raise interrupted[0]
                     progress.set_phase('saving')
                     await graph_vectors.persist()
                     await rag.finalize_storages()
@@ -273,14 +311,30 @@ class Ingestion:
                         graph_vectors.close();graph_vectors=None
         except asyncio.CancelledError:
             progress.pause()
-            await self.store.pool.execute("UPDATE jobs SET lease_until=now(),stage='Wacht op hervatten' WHERE id=$1 AND worker_id=$2 AND status='processing'",job['id'],job['worker_id'])
+            await self.store.pool.execute("UPDATE jobs SET lease_until=now(),stage='Wacht op hervatten',attempt=GREATEST(attempt-1,0) WHERE id=$1 AND worker_id=$2 AND status='processing'",job['id'],job['worker_id'])
             raise
         except Exception as exc:
+            from .provider_gateway import ProviderDeferred,failure_kind
+            # Upstream wraps/swallows callback errors; retain their typed cause
+            # so a capacity wait can never be misreported as a failed document.
+            if interrupted and batch is None: exc=interrupted[0]
+            if isinstance(exc,ProviderDeferred):
+                progress.pause()
+                await progress.flush()
+                async with self.store.pool.acquire() as c,c.transaction():
+                    changed=await c.fetchval("UPDATE jobs SET status='pending',stage='Wacht op hervatten',wait_reason=$3,next_run_at=$4,attempt=GREATEST(attempt-1,0),lease_until=NULL,worker_id=NULL,updated_at=now() WHERE id=$1 AND worker_id=$2 AND status='processing' RETURNING id",job['id'],job['worker_id'],exc.reason,exc.next_run_at)
+                    if changed:
+                        await c.execute("UPDATE documents SET status='pending' WHERE collection_id=$1 AND id=$2 AND status<>'deleted'",job['collection_id'],job['document_id'])
+                return
             progress.finish('failed')
             logging.getLogger(__name__).error('Ingestion failed for job %s: %s',job['id'],type(exc).__name__)
+            kind=failure_kind(exc)
+            if kind=='uncertain': exc=RecoveryRequired('uncertain')
             message=str(exc) if isinstance(exc,ValueError) else 'Verwerking mislukt. Controleer het bestand en je API-instellingen en probeer opnieuw.'
+            from .ingestion_batch import BatchRecoveryRequired
+            reason=exc.reason if isinstance(exc,(RecoveryRequired,BatchRecoveryRequired)) else kind
             async with self.store.pool.acquire() as c,c.transaction():
-                changed=await c.fetchval("UPDATE jobs SET status='failed',stage='Mislukt',error=$3,updated_at=now() WHERE id=$1 AND worker_id=$2 RETURNING id",job['id'],job['worker_id'],message[:500])
+                changed=await c.fetchval("UPDATE jobs SET status='failed',stage='Mislukt',error=$3,wait_reason=$4,lease_until=NULL,updated_at=now() WHERE id=$1 AND worker_id=$2 RETURNING id",job['id'],job['worker_id'],message[:500],reason)
                 if changed:
                     await c.execute("UPDATE documents SET status='failed' WHERE collection_id=$1 AND id=$2",job['collection_id'],job['document_id'])
                     await c.execute('UPDATE collections SET revision=revision+1 WHERE id=$1',job['collection_id'])
@@ -311,7 +365,7 @@ class Ingestion:
                 if 'source_id' in record: record['source_id']=scoped_source(record['source_id'])
         async with self.store.pool.acquire() as c,c.transaction():
             await self.store.collection(job['user_id'],cid,write=True,connection=c)
-            valid=await c.fetchval("SELECT id FROM jobs WHERE id=$1 AND worker_id=$2 AND status='processing' FOR UPDATE",job['id'],job['worker_id'])
+            valid=await c.fetchval("SELECT j.id FROM jobs j JOIN documents d ON d.collection_id=j.collection_id AND d.id=j.document_id WHERE j.id=$1 AND j.worker_id=$2 AND j.status='processing' AND j.lease_until>now() AND d.status<>'deleted' FOR UPDATE OF j,d",job['id'],job['worker_id'])
             if not valid: raise ValueError('Deze verwerking is overgenomen door een andere worker.')
             await c.execute('DELETE FROM chunks WHERE collection_id=$1 AND document_id=$2',cid,number)
             await c.executemany('INSERT INTO chunks VALUES($1,$2,$3,$4) ON CONFLICT(collection_id,id) DO UPDATE SET document_id=excluded.document_id,payload=excluded.payload',[(cid,k,number,v) for k,v in chunks.items()])
@@ -324,4 +378,4 @@ class Ingestion:
               [(cid,number,'edge',json.dumps([a,b]),{**v,'_source':a,'_target':b}) for a,b,v in graph.edges(data=True)])
             await c.execute("UPDATE documents SET status='processed',metadata=metadata || $3::jsonb WHERE collection_id=$1 AND id=$2",cid,number,{'pages':pages})
             await c.execute('UPDATE collections SET revision=revision+1 WHERE id=$1',cid)
-            await c.execute("UPDATE jobs SET status='complete',stage='Beschikbaar voor vragen',error=NULL,updated_at=now(),lease_until=NULL WHERE id=$1",job['id'])
+            await c.execute("UPDATE jobs SET status='complete',phase='complete',stage='Beschikbaar voor vragen',error=NULL,wait_reason=NULL,next_run_at=NULL,updated_at=now(),lease_until=NULL WHERE id=$1",job['id'])

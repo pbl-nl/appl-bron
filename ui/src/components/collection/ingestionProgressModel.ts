@@ -20,6 +20,13 @@ export function phaseLabel(phase?: string) {
   return phase && Object.prototype.hasOwnProperty.call(ingestionPhases, phase) ? tr(ingestionPhases[phase as IngestionPhase]) : null
 }
 
+export function waitLabel(reason?: string | null) {
+  return tr(reason === 'batch' ? 'Wachten op een verwerkingsronde'
+    : reason === 'capacity' ? 'Wachten op API-capaciteit'
+      : reason === 'retry' ? 'Tijdelijk onderbroken; wordt automatisch hervat'
+        : 'Wachten op hervatten')
+}
+
 export function progressCounts(progress?: Partial<IngestionProgress> | null) {
   if (!progress?.unit || !Object.prototype.hasOwnProperty.call(units, progress.unit)) return null
   const total = progress.total

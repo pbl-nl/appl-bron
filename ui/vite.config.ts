@@ -37,8 +37,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: Object.fromEntries(
-      ['/health', '/auth-status', '/login', '/query', '/pilot', '/documents', '/graphs',
-        '/graph', '/bibliotheek', '/publicaties', '/api', '/docs', '/openapi.json']
+      ['/health', '/api', '/pilot']
         .map(endpoint => [endpoint, { target: 'http://127.0.0.1:9635', changeOrigin: true }])
     )
   }

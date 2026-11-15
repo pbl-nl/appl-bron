@@ -50,7 +50,7 @@ Alternatively, from this checkout in PowerShell 7:
 ./scripts/Start-Demo.ps1
 ```
 
-The launcher starts the existing local database when configured, starts the app with the explicit deployment file, checks `4.2.0`, checks that anonymous `/api/me` requests return 401, and creates or reuses a verified tunnel. It changes only the Worker's `BRON_ORIGIN` binding and reads the value back. Unexpected binding types stop the update. Public login must redirect to Cloudflare Access.
+The launcher starts the existing local database when configured, starts the app with the explicit deployment file, checks the expected release version, checks that anonymous `/api/me` requests return 401, and creates or reuses a verified tunnel. It changes only the Worker's `BRON_ORIGIN` binding and reads the value back. Unexpected binding types stop the update. Public login must redirect to Cloudflare Access.
 
 A newly created tunnel can temporarily fail through the host's DNS resolver. The health probe can use Cloudflare's HTTPS DNS answer while retaining the original hostname and normal HTTPS certificate verification. It does not change system DNS or disable TLS checks.
 

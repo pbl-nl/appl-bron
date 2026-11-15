@@ -117,9 +117,22 @@ def _probe_error(error, stage):
     return f'{prefix}: {detail}'
 
 
-async def probe(config, key, embedding_key):
+async def probe(config, key, embedding_key, *, gateway=None, record=None):
     """Two small, explicitly requested billable calls, bounded by a total deadline."""
     stage = 'chat'
+    async def request(client,base,model,body,embedding=False):
+        async def send():
+            method=client.embeddings if embedding else client.chat.completions
+            raw=await method.with_raw_response.create(model=model,**body)
+            return raw.parse().model_dump(mode='json'),raw.headers
+        try:
+            result=(await send())[0] if gateway is None else await gateway.call(base,model,300,send,purpose='connection',stage='probe_'+stage)
+        except BaseException as error:
+            from .provider_gateway import failure_kind
+            if record is not None and failure_kind(error)=='uncertain': await record(stage,model,None)
+            raise
+        if record is not None: await record(stage,model,result.get('usage'))
+        return result
     async def run():
         nonlocal stage
         options = {'max_completion_tokens': 256}
@@ -129,17 +142,20 @@ async def probe(config, key, embedding_key):
         if config['api_base'].rstrip('/') == OPENAI_BASE and config['model'] == 'gpt-6-luna':
             options['reasoning_effort'] = 'none'
         async with AsyncOpenAI(api_key=key, base_url=config['api_base'], timeout=20, max_retries=0) as client:
-            result = await client.chat.completions.create(
-                model=config['model'], messages=[{'role': 'user', 'content': 'Reply with OK.'}],
-                **generation_options(config, options))
-            if not result.choices or not isinstance(result.choices[0].message.content, str) or not result.choices[0].message.content.strip():
-                exhausted = bool(result.choices and result.choices[0].finish_reason == 'length')
+            result = await request(client,config['api_base'],config['model'],dict(
+                messages=[{'role': 'user', 'content': 'Reply with OK.'}],**generation_options(config, options)))
+            choices=result.get('choices') or []
+            content=choices[0]['message'].get('content') if choices else None
+            if not isinstance(content,str) or not content.strip():
+                exhausted = bool(choices and choices[0].get('finish_reason') == 'length')
                 raise _ProbeFailure('output_limit' if exhausted else 'empty_output')
         stage = 'embedding'
         async with AsyncOpenAI(api_key=embedding_key, base_url=config['embedding_api_base'], timeout=20, max_retries=0) as client:
-            result = await client.embeddings.create(model=config['embedding_model'], input=['BRON verbindingstest'], dimensions=EMBEDDING_DIMENSIONS)
-            vector = result.data[0].embedding if result.data else []
-            if (not result.data or len(result.data) != 1 or result.data[0].index != 0
+            result = await request(client,config['embedding_api_base'],config['embedding_model'],
+                dict(input=['BRON verbindingstest'],dimensions=EMBEDDING_DIMENSIONS),True)
+            data=result.get('data') or []
+            vector=data[0]['embedding'] if data else []
+            if (len(data) != 1 or data[0]['index'] != 0
                     or not isinstance(vector, list) or len(vector) != EMBEDDING_DIMENSIONS
                     or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in vector)):
                 raise _ProbeFailure('embedding_dimensions')
@@ -204,6 +220,14 @@ async def save(store, user, body):
     if not store.settings.dev_user:
         raise HTTPException(403, 'De beheerder stelt de provider en modellen van deze gedeelde omgeving in.')
     config = configuration(body)
+    # Local forms queue without holding a database connection during provider
+    # tests. The final snapshot comparison also protects other server processes.
+    if not hasattr(store,'_provider_save_lock'): store._provider_save_lock=asyncio.Lock()
+    async with store._provider_save_lock:
+        return await _save(store,user,body,config)
+
+
+async def _save(store,user,body,config):
     async with store.pool.acquire() as db, db.transaction():
         await db.execute('SELECT pg_advisory_xact_lock(71280334)')
         previous = await snapshot(store, db, user)
@@ -233,7 +257,18 @@ async def save(store, user, body):
             embedding_key = previous['embedding_key']
             if not embedding_key:
                 raise HTTPException(422, 'Vul de API-sleutel voor het embeddingmodel in.')
-        await probe(config, key, embedding_key)
+    from .provider_gateway import ProviderGateway
+    from uuid import uuid4
+    operation=uuid4()
+    async def record(stage,model,usage):
+        if usage is not None:
+            usage={**usage,'cached_tokens':(usage.get('prompt_tokens_details') or {}).get('cached_tokens',0)}
+        await store.record_usage(user,None,operation,'connection_'+stage,model,'personal',usage)
+    await probe(config,key,embedding_key,gateway=ProviderGateway(store),record=record)
+    async with store.pool.acquire() as db, db.transaction():
+        await db.execute('SELECT pg_advisory_xact_lock(71280334)')
+        if await snapshot(store,db,user)!=previous:
+            raise HTTPException(409,'De providerinstellingen zijn ondertussen gewijzigd. Vernieuw de instellingen en probeer opnieuw.')
         if any(config[k] != existing[k] for k in ('embedding_api_base', 'embedding_model')):
             # A first import could have started while the connection test ran.
             # Serialize its insert with the final compatibility check.

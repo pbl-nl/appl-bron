@@ -12,6 +12,8 @@ BRON runs in your browser. The app, PostgreSQL database and original documents s
 
 Later, double-click the same icon. Settings and data are reused; if BRON is already running the browser opens that instance. The main icon runs without a console window. Use **Stop-Local.cmd** after active processing finishes to stop the local app. Closing the browser alone does not stop it.
 
+In the original workstation's outer **BRON** folder, **Start-BRON.vbs**, **Start-BRON.cmd** and **Stop-BRON.cmd** are shortcuts to this same installation. Use those directly. The nested `versions/collections-v3.5` name is historical and does not indicate the running version; it remains the active Git checkout. Older pilot launchers are kept separately in `legacy-launchers`.
+
 ## Choose your interface language
 
 Use the **Nederlands / English** selector in the app header. The choice applies immediately and is remembered in this browser. It translates the interface, including setting explanations and processing status; it does not translate documents, source titles, quotations or generated answers. When you change a settings dropdown, the explanation underneath describes the selected option.
@@ -29,8 +31,8 @@ Reopen **Instellingen en verbruik** to change settings. Once documents are index
 ## Add documents and ask a question
 
 1. Open **Collecties**, choose **Nieuwe collectie** and give your personal collection a recognizable name.
-2. Open the collection and add a small text PDF or text document from your PC. You can select files or a folder. Cancelling the chooser leaves the collection unchanged.
-3. Wait until the document is available. Uploading and indexing use the configured APIs. The interface shows progress and any failure; correct the issue and retry when needed.
+2. Open the collection and choose **Snel / Quick** (regular API) or **Kan wachten / Can wait** (supported OpenAI Batch models, lower API rate). A Batch report can need several 24-hour processing rounds. Select a small text PDF, text document or folder; upload begins immediately in either mode. Cancelling the chooser leaves the collection unchanged.
+3. Follow **Verwerking / Processing** until the document is available. Capacity and Batch waits retain real progress. Restarting BRON resumes verified work; an uncertain provider request shows an explicit retry warning because repeating it may cost extra. Retry preserves your selected mode. See [recovery details](INGESTION.md).
 4. Open the question area, select the collection/documents and ask: **Wat zijn de belangrijkste bevindingen van dit document? Verwijs naar de bronnen.**
 5. Open a cited source and compare the claim with the original passage. Try **Welke beperkingen noemt het onderzoek?** as a follow-up.
 

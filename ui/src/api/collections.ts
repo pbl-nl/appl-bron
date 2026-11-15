@@ -1,5 +1,5 @@
 import type { MessageWithError } from '@/components/retrieval/ChatMessage'
-import type { IngestionProgress } from './ingestion'
+import type { IngestionProgress, IngestionSchedule } from './ingestion'
 export type Collection = {
   id: string
   name: string
@@ -35,7 +35,7 @@ export type DocumentRow = {
   folder: string
   status: string
 }
-export type Job = {
+export type Job = IngestionSchedule & {
   id: string
   document_id: number
   status: string

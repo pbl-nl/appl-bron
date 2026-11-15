@@ -26,11 +26,11 @@ class Store:
         from .access import AccessControl
         self.access = AccessControl(self)
 
-    async def open(self):
+    async def open(self, pool_size=25):
         async def codec(c):
             for name in ('json','jsonb'):
                 await c.set_type_codec(name, encoder=json.dumps, decoder=json.loads, schema='pg_catalog')
-        self.pool = await asyncpg.create_pool(self.settings.database_url, min_size=2, max_size=25, init=codec, command_timeout=120)
+        self.pool = await asyncpg.create_pool(self.settings.database_url, min_size=min(2,pool_size), max_size=pool_size, init=codec, command_timeout=120)
         async with self.pool.acquire() as c, c.transaction():
             await c.execute("SELECT pg_advisory_xact_lock(71280330)")
             await c.execute(Path(__file__).with_name('schema.sql').read_text(encoding='utf-8'))
@@ -80,7 +80,12 @@ class Store:
                 counts AS (
                   SELECT d.collection_id,count(*) AS total_count,
                     count(*) FILTER(WHERE d.status='processed') AS document_count,
-                    count(*) FILTER(WHERE d.status='pending') AS queued_count,
+                    count(*) FILTER(WHERE d.status='pending' AND NOT EXISTS(
+                      SELECT 1 FROM jobs j WHERE j.collection_id=d.collection_id AND j.document_id=d.id
+                        AND j.status='pending' AND j.wait_reason IS NOT NULL)) AS queued_count,
+                    count(*) FILTER(WHERE d.status='pending' AND EXISTS(
+                      SELECT 1 FROM jobs j WHERE j.collection_id=d.collection_id AND j.document_id=d.id
+                        AND j.status='pending' AND j.wait_reason IS NOT NULL)) AS waiting_count,
                     count(*) FILTER(WHERE d.status='processing') AS running_count,
                     count(*) FILTER(WHERE d.status='failed') AS failed_count
                   FROM documents d JOIN permitted p ON p.id=d.collection_id AND p.can_read
@@ -89,9 +94,10 @@ class Store:
                 SELECT p.*,COALESCE(c.total_count,0) AS total_count,
                   COALESCE(c.document_count,0) AS document_count,
                   COALESCE(c.queued_count,0) AS queued_count,
+                  COALESCE(c.waiting_count,0) AS waiting_count,
                   COALESCE(c.running_count,0) AS running_count,
                   COALESCE(c.failed_count,0) AS failed_count,
-                  COALESCE(c.queued_count+c.running_count,0) AS pending_count
+                  COALESCE(c.queued_count+c.running_count+c.waiting_count,0) AS pending_count
                 FROM permitted p LEFT JOIN counts c ON c.collection_id=p.id
                 WHERE p.can_read ORDER BY p.kind,p.name,p.id
             """, user, DEFAULT_ORG)
@@ -99,6 +105,7 @@ class Store:
                 latest AS (
                   SELECT DISTINCT ON (j.collection_id,j.document_id)
                     j.id,j.collection_id,j.document_id,j.status,j.stage,j.error,j.updated_at,j.progress,
+                    j.mode,j.phase,j.wait_reason,j.next_run_at,
                     d.title,d.filename,d.folder,(j.user_id=$1) AS mine
                   FROM jobs j JOIN permitted p ON p.id=j.collection_id AND p.can_read
                     JOIN documents d ON d.collection_id=j.collection_id AND d.id=j.document_id
@@ -171,15 +178,15 @@ class Store:
         return connection
 
     async def usage(self,user):
-        rows=await self.pool.fetch("""SELECT stage,model,credential_source,count(*) AS calls,
+        rows=await self.pool.fetch("""SELECT stage,model,credential_source,execution_mode,count(*) AS calls,
           coalesce(sum(input_tokens),0)::bigint AS input_tokens,coalesce(sum(output_tokens),0)::bigint AS output_tokens,
           coalesce(sum(cached_tokens),0)::bigint AS cached_tokens,count(*) FILTER(WHERE status='unknown') AS unknown_calls
           FROM usage_events WHERE user_id=$1 AND created_at>=date_trunc('month',now() AT TIME ZONE 'Europe/Amsterdam') AT TIME ZONE 'Europe/Amsterdam'
-          GROUP BY stage,model,credential_source ORDER BY stage,model""",user)
+          GROUP BY stage,model,credential_source,execution_mode ORDER BY stage,model,execution_mode""",user)
         return {'period':'Deze maand','timezone':'Europe/Amsterdam','rows':[serial(r) for r in rows]}
 
-    async def record_usage(self,user,collection,operation,stage,model,source,usage):
-        await self.pool.execute('INSERT INTO usage_events(id,user_id,collection_id,operation_id,stage,model,credential_source,input_tokens,output_tokens,cached_tokens,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',uuid4(),user,uid(collection),uid(operation),stage,model,source,int((usage or {}).get('prompt_tokens',0)),int((usage or {}).get('completion_tokens',0)),int((usage or {}).get('cached_tokens',0)),'recorded' if usage is not None else 'unknown')
+    async def record_usage(self,user,collection,operation,stage,model,source,usage,*,connection=None,event_id=None,execution_mode='quick'):
+        await (connection or self.pool).execute('INSERT INTO usage_events(id,user_id,collection_id,operation_id,stage,model,credential_source,input_tokens,output_tokens,cached_tokens,status,execution_mode) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(id) DO NOTHING',event_id or uuid4(),user,uid(collection) if collection else None,uid(operation),stage,model,source,int((usage or {}).get('prompt_tokens',0)),int((usage or {}).get('completion_tokens',0)),int((usage or {}).get('cached_tokens',0)),'recorded' if usage is not None else 'unknown',execution_mode)
 
     async def document_rows(self,user,collection):
         await self.collection(user,collection)

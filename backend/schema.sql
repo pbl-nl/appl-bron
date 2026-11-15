@@ -50,3 +50,50 @@ CREATE TABLE IF NOT EXISTS provider_configuration(id integer PRIMARY KEY CHECK(i
 INSERT INTO schema_migrations(version) VALUES(3) ON CONFLICT DO NOTHING;
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS progress jsonb NOT NULL DEFAULT '{}';
 INSERT INTO schema_migrations(version) VALUES(4) ON CONFLICT DO NOTHING;
+
+-- Execution state survives a worker lease and never changes a job's chosen route.
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'quick' CHECK(mode IN ('quick','batch'));
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS phase text NOT NULL DEFAULT 'queued';
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS wait_reason text;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS next_run_at timestamptz;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS input_fingerprint text;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS credential_fingerprint text;
+CREATE INDEX IF NOT EXISTS jobs_ready ON jobs(next_run_at,created_at) WHERE status='pending';
+CREATE TABLE IF NOT EXISTS ingestion_checkpoints(
+ job_id uuid REFERENCES jobs ON DELETE CASCADE, key text, kind text NOT NULL,
+ payload jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(job_id,key));
+CREATE TABLE IF NOT EXISTS ingestion_requests(
+ job_id uuid REFERENCES jobs ON DELETE CASCADE, request_key text, endpoint text NOT NULL,
+ body jsonb NOT NULL, status text NOT NULL CHECK(status IN ('pending','sending','complete','uncertain')),
+ response jsonb, worker_id uuid, provider_request_id text,
+ created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(job_id,request_key));
+
+-- Quota identity is explicitly configured; neither keys nor request content live here.
+CREATE TABLE IF NOT EXISTS provider_capacity(
+ bucket text PRIMARY KEY, next_request_at timestamptz NOT NULL DEFAULT now(),
+ next_token_at timestamptz NOT NULL DEFAULT now(), cooldown_until timestamptz NOT NULL DEFAULT now(),
+ observed_rpm integer, observed_tpm bigint);
+CREATE TABLE IF NOT EXISTS provider_waiters(
+ id uuid PRIMARY KEY, buckets text[] NOT NULL, purpose text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL);
+CREATE INDEX IF NOT EXISTS provider_waiters_expiry ON provider_waiters(expires_at);
+CREATE TABLE IF NOT EXISTS provider_attempts(
+ id uuid PRIMARY KEY, operation_id uuid, endpoint text NOT NULL, model text NOT NULL,
+ purpose text NOT NULL, stage text NOT NULL, outcome text NOT NULL, request_id text,
+ queue_ms integer NOT NULL DEFAULT 0, provider_ms integer NOT NULL DEFAULT 0,
+ estimated_tokens bigint NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS provider_attempts_operation ON provider_attempts(operation_id,created_at);
+INSERT INTO schema_migrations(version) VALUES(5) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_batches(
+ id uuid PRIMARY KEY, job_id uuid REFERENCES jobs(id) ON DELETE SET NULL, user_id text NOT NULL,
+ credential_group text NOT NULL, credential_ciphertext text NOT NULL,
+ endpoint text NOT NULL, model text NOT NULL, state text NOT NULL DEFAULT 'prepared',
+ request_ids text[] NOT NULL, input_tokens bigint NOT NULL,
+ input_file_id text, provider_batch_id text, output_file_id text, error_file_id text,
+ next_poll_at timestamptz NOT NULL DEFAULT now(), poll_count integer NOT NULL DEFAULT 0,
+ error_code text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS ingestion_batches_job ON ingestion_batches(job_id,state);
+CREATE INDEX IF NOT EXISTS ingestion_batches_capacity ON ingestion_batches(credential_group,model,state);
+ALTER TABLE ingestion_requests ADD COLUMN IF NOT EXISTS retry_count integer NOT NULL DEFAULT 0;
+ALTER TABLE usage_events ADD COLUMN IF NOT EXISTS execution_mode text NOT NULL DEFAULT 'quick' CHECK(execution_mode IN ('quick','batch'));

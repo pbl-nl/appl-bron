@@ -1,15 +1,17 @@
 """A fresh provider client per user operation; never mutate global credentials."""
 import asyncio
 from collections import OrderedDict
-import math
-from uuid import uuid4
+import hashlib
+import json
+from uuid import uuid4, uuid5, NAMESPACE_URL
 import numpy as np
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, APIResponseValidationError
 from lightrag.utils import TiktokenTokenizer
 from .provider_settings import current,generation_options,EMBEDDING_DIMENSIONS
+from .provider_gateway import ProviderGateway, failure_kind, validate_response
 
 class Provider:
-    def __init__(self,store,user,collection,key,source,operation=None,purpose='query',connection=None):
+    def __init__(self,store,user,collection,key,source,operation=None,purpose='query',connection=None,*,gateway=None):
         self.store,self.user,self.collection,self.source=store,user,collection,source
         self.operation=operation or uuid4()
         self.purpose=purpose
@@ -27,22 +29,90 @@ class Provider:
         self._query_embeddings=OrderedDict()
         self._embedding_lock=asyncio.Lock()
         self.totals={'input_tokens':0,'output_tokens':0,'cached_tokens':0,'unknown_calls':0}
+        self.gateway=gateway if gateway is not None else ProviderGateway(store)
+        self.request_adapter=None
+        self.embedding_dispatch=None
 
     async def close(self):
         self._query_embeddings.clear()
         await self.client.close()
         if self.embedding_client: await self.embedding_client.close()
 
-    async def record(self,stage,model,usage):
+    async def record(self,stage,model,usage,*,connection=None,request_id=None,execution_mode='quick'):
         if self.purpose=='ingestion': stage='ingestion_'+stage
         values=None
         if usage is not None:
-            details=getattr(usage,'prompt_tokens_details',None)
-            values={'prompt_tokens':usage.prompt_tokens,'completion_tokens':getattr(usage,'completion_tokens',0),'cached_tokens':getattr(details,'cached_tokens',0) or 0}
+            if not isinstance(usage,dict): usage=usage.model_dump()
+            details=usage.get('prompt_tokens_details') or {}
+            values={'prompt_tokens':usage.get('prompt_tokens',0),'completion_tokens':usage.get('completion_tokens',0),'cached_tokens':details.get('cached_tokens',0) or 0}
             for src,dst in [('prompt_tokens','input_tokens'),('completion_tokens','output_tokens'),('cached_tokens','cached_tokens')]: self.totals[dst]+=values[src]
         else: self.totals['unknown_calls']+=1
-        await asyncio.shield(self.store.record_usage(self.user,self.collection,self.operation,stage,model,self.source,values))
+        extra={}
+        if connection is not None: extra['connection']=connection
+        if request_id is not None: extra['event_id']=uuid5(NAMESPACE_URL,f'{self.operation}:{request_id}')
+        if execution_mode!='quick': extra['execution_mode']=execution_mode
+        write=self.store.record_usage(self.user,self.collection,self.operation,stage,model,self.source,values,**extra)
+        # A journal owns its transaction and cancellation. Shielding its single
+        # statement could continue on a connection already returned to the pool.
+        if connection is not None: await write
+        else: await asyncio.shield(write)
         return values
+
+    async def record_response(self,endpoint,body,response,*,connection=None,request_id=None,stage=None):
+        return await self.record(stage or ('embedding' if endpoint=='/embeddings' else 'llm'),body['model'],
+            response.get('usage') if response is not None else None,connection=connection,request_id=request_id,
+            execution_mode=(response or {}).get('_bron',{}).get('execution_mode','quick'))
+
+    async def request(self,endpoint,body,stage,client=None):
+        """One exact-request seam for regular, durable and Batch execution."""
+        client=client or self.client
+        embedding=endpoint=='/embeddings'
+        base=self.config['embedding_api_base' if embedding else 'api_base']
+        if embedding:
+            tokens=sum(len(self.embedding_tokenizer.encode(text,disallowed_special=())) for text in body['input'])
+        else:
+            # Include the configured output reservation. Actual billed usage is
+            # kept separately and never used to refund provider quota optimistically.
+            tokens=len(self.embedding_tokenizer.encode(json.dumps(body['messages'],ensure_ascii=False),disallowed_special=()))
+            tokens+=body.get('max_completion_tokens',body.get('max_tokens',0))
+        identifier=uuid5(NAMESPACE_URL,str(self.operation)+endpoint+hashlib.sha256(json.dumps(body,sort_keys=True,ensure_ascii=False).encode()).hexdigest())
+        cancel_requested=False
+
+        async def send():
+            nonlocal cancel_requested
+            async def transport():
+                method=client.embeddings if embedding else client.chat.completions
+                raw=await method.with_raw_response.create(**body)
+                try: result=raw.parse().model_dump(mode='json')
+                except (ValueError,APIResponseValidationError):
+                    # Some SDK embedding validators reject malformed HTTP200
+                    # before exposing its paid usage. Preserve that JSON for the
+                    # shared validator/journal; valid base64 vectors still use SDK.
+                    result=raw.http_response.json()
+                return result,raw.headers
+            response=await self.gateway.call(base,body['model'],max(1,tokens),transport,operation=self.operation,
+                purpose=self.purpose,stage=stage,request_id=identifier,defer=self.purpose=='ingestion' and self.request_adapter is not None)
+            cancel_requested=response.get('_bron',{}).pop('cancel_requested',False)
+            return response
+
+        async def record(response,*,connection=None,request_id=None):
+            return await self.record_response(endpoint,body,response,stage=stage,connection=connection,request_id=request_id)
+
+        if self.request_adapter is not None:
+            response=await self.request_adapter(endpoint,body,send,record)
+            if cancel_requested: raise asyncio.CancelledError()
+            validate_response(endpoint,body,response)
+            return response
+        try:
+            response=await send()
+        except BaseException as error:
+            uncertain=failure_kind(error)=='uncertain' or isinstance(error,asyncio.CancelledError)
+            if uncertain and getattr(error,'provider_dispatched',None) is not False: await record(None)
+            raise
+        await record(response)
+        if cancel_requested: raise asyncio.CancelledError()
+        validate_response(endpoint,body,response)
+        return response
 
     async def embedding_func(self,texts):
         if not texts: return np.empty((0,EMBEDDING_DIMENSIONS),dtype=np.float32)
@@ -77,7 +147,6 @@ class Provider:
         return batches
 
     async def _embed(self,texts):
-        arrays=[]
         # Endpoint and both keys belong to this operation's immutable snapshot.
         # Never resolve a saved credential again while an operation is running.
         key=self.embedding_key
@@ -90,16 +159,13 @@ class Provider:
             client=self.embedding_client
         # Bound both input count and aggregate tokens; preserve every input intact.
         batches=await asyncio.to_thread(self._embedding_batches,texts)
-        for batch in batches:
-            response=None
-            try:
-                response=await client.embeddings.create(model=self.config['embedding_model'],dimensions=EMBEDDING_DIMENSIONS,input=batch)
-                rows=sorted(response.data,key=lambda row:row.index)
-                if len(rows)!=len(batch) or [row.index for row in rows]!=list(range(len(batch))) or any(len(row.embedding)!=EMBEDDING_DIMENSIONS or not all(math.isfinite(v) for v in row.embedding) for row in rows):
-                    raise ValueError('Embedding API returned incompatible vectors; BRON requires 1536 finite dimensions per input.')
-                arrays.extend(row.embedding for row in rows)
-            finally: await self.record('embedding',self.config['embedding_model'],response.usage if response else None)
-        return np.asarray(arrays,dtype=np.float32)
+        async def one(batch):
+            response=await self.request('/embeddings',dict(model=self.config['embedding_model'],dimensions=EMBEDDING_DIMENSIONS,input=batch),'embedding',client)
+            rows=sorted(response['data'],key=lambda row:row['index'])
+            return [row['embedding'] for row in rows]
+        results=(await self.embedding_dispatch([lambda batch=batch:one(batch) for batch in batches])
+            if self.embedding_dispatch is not None else [await one(batch) for batch in batches])
+        return np.asarray([row for rows in results for row in rows],dtype=np.float32)
 
     async def llm_model_func(self,prompt,system_prompt=None,history_messages=None,**kwargs):
         options=dict(kwargs.pop('scp_request_options',{}) or {})
@@ -115,13 +181,9 @@ class Provider:
         # BRON displays an answer only after source review. Buffering generation
         # preserves that contract and provides reliable usage on every call.
         options.pop('stream',None);options.pop('stream_options',None)
-        response=None
-        try:
-            response=await self.client.chat.completions.create(model=self.llm_model_name,messages=messages,stream=False,**options)
-            answer=response.choices[0].message.content
-            if not isinstance(answer,str): raise ValueError('Provider returned no answer.')
-            return answer
-        finally:
-            values=await self.record(stage,self.llm_model_name,response.usage if response else None)
-            if tracker is not None and values is not None:
-                tracker.add_usage({**values,'total_tokens':values['prompt_tokens']+values['completion_tokens']})
+        response=await self.request('/chat/completions',dict(model=self.llm_model_name,messages=messages,stream=False,**options),stage)
+        answer=response['choices'][0]['message'].get('content')
+        usage=response.get('usage')
+        if tracker is not None and usage is not None:
+            tracker.add_usage({**usage,'total_tokens':usage['prompt_tokens']+usage['completion_tokens']})
+        return answer

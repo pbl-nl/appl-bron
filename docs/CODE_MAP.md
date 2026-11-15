@@ -23,7 +23,7 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | --- | --- |
 | `run.py` | Configuratie laden en Uvicorn starten; lokale poort 9635. |
 | `Start-BRON.vbs`, `Start-Local.cmd`, `Stop-Local.cmd`, `scripts/local_starter.py` | Lokale start, browserinrichting, PostgreSQL en stoppen; eigen configuratie op poort 9636. |
-| `Start-Collections.ps1` | Bestaande lokale PostgreSQL en app starten, versie controleren, logs bewaren. |
+| `Start-Collections.ps1` | Compatibiliteitsalias voor dezelfde lokale starter; geen afzonderlijke app of configuratie. |
 | `Start-Demo.cmd`, `scripts/Start-Demo.ps1` | Voorbereide demo-host starten vanuit Windows, met versie- en toegangscontrole voordat de tunnel wordt gepubliceerd. |
 | `backend/app.py` | FastAPI-lifecycle, geautoriseerde collectie-/document-/chat-/query-/bronroutes en streaming. |
 | `backend/config.py` | Instellingen, vaste organisatie-/collectie-ID's en configuratievalidatie. |
@@ -38,6 +38,10 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `backend/email_domains.py` | Exacte domeincontrole voor aanmelding en accountbeheer; standaard SCP, PBL en UU. |
 | `backend/identity.py` | Het kleine gedeelde `Principal`-waardetype; geen opslagafhankelijkheid. |
 | `backend/provider.py` | Providerclient per gebruiker/verzoek, chat/embeddingbinding, begrensde embeddingbatches en tokenregistratie; hergebruik van identieke query-embeddings blijft binnen dat ene verzoek. |
+| `backend/provider_gateway.py` | Gedeelde PostgreSQL-capaciteit, providerheaders, wachttijden, retries en inhoudsvrije metingen. |
+| `backend/ingestion_checkpoint.py`, `backend/ingestion_stages.py` | Duurzame extractie en exacte API-resultaten; herhaalbare LightRAG-opbouw met stabiele bronverwijzingen. |
+| `backend/ingestion_batch.py`, `backend/ingestion_contract.py` | Uploadmodus en beschikbaarheid, Batch-indiening, polling, gedeeltelijke resultaten en herstel. |
+| `backend/ingestion_worker.py` | Geïsoleerde workerprocessen, herstart, ouderprocesbewaking en afsluiten. |
 | `backend/runtime.py` | Collectie-snapshotcache per revisie, `DatabaseCatalog`, `DatabaseVectors` en request-local `DatabaseQueries`. |
 | `backend/metadata_router.py`, `backend/verified_bibliography.json` | Optionele bibliografische zoekroute met gecontroleerde PDF-hashes, toegestane bronscope en oorspronkelijke citeerbare passages; standaard uit. |
 | `backend/ingestion.py` | Upload/mapimport, veilige paden, hash-deduplicatie, jobleases en indexpublicatie. LightRAG-bestandsopslag is hier tijdelijk scratch en blijft nodig. |
@@ -59,7 +63,6 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `conversation_context.py` | Geschiedenis binnen budget en huidige bronscope brengen. |
 | `query_planning.py` | Plannerprompt en geldige, begrensde zoekplannen. |
 | `evidence_retrieval.py` | Scoping vóór ranking; fusie van lexicale/vector/media/graafresultaten; selectie en bewijscontext. Catalogus en vectoradapter worden expliciet aangeleverd. |
-| `evidence_candidates.py` | Gedeelde kandidaatopbouw en selectorcontract. |
 | `candidate_previews.py` | Brongebonden kandidaatpreviews, waaronder de behouden optionele previewvariant. |
 | `selection_context.py` | Begrensde, oorspronkelijke tekstvensters voor selectie. |
 | `text_matching.py` | Gedeelde Nederlandse stopwoorden en lexicalisatie. |
@@ -99,7 +102,7 @@ outline-, layout- en proportionprototypes staan alleen in de historische back-up
 | `ui/src/main.tsx` | Start alleen de collections-app. |
 | `ui/src/features/CollectionsApp.tsx` | Applicatieshell, collectie-/documentbeheer, sleutelinstelling en gespreksnavigatie. |
 | `ui/src/features/IngestionOverview.tsx`, `ui/src/hooks/useIngestionMonitor.ts` | Verwerkingsstatus over toegankelijke collecties volgen tijdens navigatie, met veilige foutmeldingen en opnieuw proberen. |
-| `ui/src/features/RetrievalTesting.tsx` | Vraag-/antwoordflow, streaming, geschiedenis en requestinstellingen. |
+| `ui/src/features/QueryChat.tsx` | Vraag-/antwoordflow, streaming, geschiedenis en requestinstellingen. |
 | `ui/src/features/CollectionGraph.tsx` | Huidige collectie-kennisgraaf. |
 | `ui/src/features/Administration.tsx` | Beheer van accounts, groepen en collectierechten. |
 | `ui/src/api/collections.ts` | Geautoriseerde collectie-API. |

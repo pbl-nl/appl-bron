@@ -208,7 +208,7 @@ class CollectionsTest(unittest.IsolatedAsyncioTestCase):
         collection=await self.create()
         r=await self.client.post('/api/collections/'+collection+'/pilot/query',json={'query':'test','retrieval_strategy':'invalid'})
         self.assertEqual(r.status_code,422,r.text)
-    async def test_actual_ingestion_and_overlapping_documents_commit_atomically(self):
+    async def test_actual_ingestion_keeps_identical_passages_in_separate_documents(self):
         import numpy as np
         class OfflineProvider:
             llm_model_name='offline-test'

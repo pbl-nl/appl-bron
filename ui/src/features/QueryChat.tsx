@@ -57,7 +57,7 @@ const demoQuerySettings: Omit<QueryRequest, 'query'> = {
   only_need_context: false, only_need_prompt: false, include_references: true
 }
 
-export default function RetrievalTesting({ session }: { session?: PersonalChatSession }) {
+export default function QueryChat({ session }: { session?: PersonalChatSession }) {
   const { t } = useTranslation('retrieval')
   const localQuerySettings = useSettingsStore.use.querySettings()
   const localCurrentTab = useSettingsStore.use.currentTab()

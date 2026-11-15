@@ -15,7 +15,7 @@ services:
       timeout: 5s
       retries: 10
   app:
-    image: bron-collections:4.2.0
+    image: bron-collections:4.3.0
     build: .
     restart: unless-stopped
     init: true
@@ -40,6 +40,13 @@ services:
       BRON_MAX_CONCURRENT: ${BRON_MAX_CONCURRENT:-20}
       BRON_PER_USER_CONCURRENT: ${BRON_PER_USER_CONCURRENT:-2}
       BRON_INGESTION_WORKERS: ${BRON_INGESTION_WORKERS:-2}
+      BRON_PROVIDER_RPM: ${BRON_PROVIDER_RPM:-120}
+      BRON_PROVIDER_TPM: ${BRON_PROVIDER_TPM:-300000}
+      BRON_PROVIDER_HEADROOM: ${BRON_PROVIDER_HEADROOM:-0.9}
+      BRON_PROVIDER_FAIR_WAIT: ${BRON_PROVIDER_FAIR_WAIT:-5}
+      BRON_PROVIDER_QUOTA_RULES: ${BRON_PROVIDER_QUOTA_RULES:-[]}
+      BRON_BATCH_ENABLED: ${BRON_BATCH_ENABLED:-1}
+      BRON_BATCH_QUEUE_TOKENS: ${BRON_BATCH_QUEUE_TOKENS:-100000}
     volumes:
       - application-data:/app/var
       - ./secrets/access.json:/run/secrets/access.json:ro
