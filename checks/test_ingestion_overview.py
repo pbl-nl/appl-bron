@@ -15,6 +15,7 @@ from backend.app import create_app
 from backend.config import ROOT, Settings, DEFAULT_COLLECTION
 from backend.identity import Principal
 from backend.store import uid
+from backend.ingestion_progress import IngestionProgress
 
 load_dotenv(ROOT / '.env.local')
 DSN = os.environ['BRON_DATABASE_URL']
@@ -103,6 +104,44 @@ class IngestionOverviewTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(shared['jobs']), 1)
         self.assertFalse(shared['jobs'][0]['mine'])
         self.assertFalse(next(c for c in shared['collections'] if c['id'] == str(DEFAULT_COLLECTION))['can_write'])
+
+    async def test_progress_is_authorized_persists_terminal_state_and_checks_worker(self):
+        jobid = await self.document(1, 'processing')
+        worker = uuid4()
+        await self.store.pool.execute('UPDATE jobs SET worker_id=$2 WHERE id=$1', jobid, worker)
+        job = {'id': jobid, 'worker_id': worker}
+        async with IngestionProgress(self.store, job) as progress:
+            progress.set_phase('extracting', current=3, total=28)
+            await progress.flush()
+            state = (await self.overview())['jobs'][0]
+            self.assertEqual((state['progress']['current'], state['progress']['total']), (3, 28))
+            self.assertFalse((await self.overview('bob'))['jobs'])
+            detail = await self.client.get(f'/api/collections/{self.collection}/documents')
+            self.assertEqual(detail.json()['jobs'][0]['progress'], state['progress'])
+            await self.store.pool.execute("UPDATE jobs SET status='complete' WHERE id=$1", jobid)
+            await self.store.pool.execute("UPDATE documents SET status='processed' WHERE collection_id=$1 AND id=1", uid(self.collection))
+            progress.finish('complete')
+        final = (await self.overview())['jobs'][0]['progress']
+        self.assertEqual(final['phase'], 'complete')
+        self.assertIsNotNone(final['finished_at'])
+        # A superseded worker cannot replace a new attempt's progress, including
+        # its final cleanup flush after cancellation or delayed API completion.
+        await self.store.pool.execute('UPDATE jobs SET worker_id=$2,progress=$3::jsonb WHERE id=$1',
+                                      jobid, uuid4(), {})
+        progress.revision += 1
+        await progress.flush()
+        self.assertEqual((await self.overview())['jobs'][0]['progress'], {})
+
+    async def test_nested_progress_source_details_are_not_public(self):
+        jobid = await self.document(1, 'processing')
+        at = '2026-11-15T12:00:00+00:00'
+        await self.store.pool.execute('UPDATE jobs SET progress=$2::jsonb WHERE id=$1', jobid,
+            {'version': 1, 'phase': 'extracting', 'current': 1, 'total': 2,
+             'started_at': at, 'last_activity_at': at, 'message': 'SECRET-UPSTREAM-TEXT',
+             'events': [{'phase': 'extracting', 'at': at, 'raw': 'SECRET-UPSTREAM-TEXT'}]})
+        state = await self.overview()
+        self.assertNotIn('SECRET-UPSTREAM', str(state))
+        self.assertEqual(state['jobs'][0]['progress']['current'], 1)
 
     async def test_truncation_keeps_exact_summary_and_prioritizes_active_jobs(self):
         for number in range(1, 503):

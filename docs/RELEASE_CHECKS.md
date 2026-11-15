@@ -2,7 +2,24 @@
 
 [Home](../README.md) · [Changelog](../CHANGELOG.md) · [Release process](../CONTRIBUTING.md)
 
-## BRON 4.1.0 - validation in progress, 15 November 2026
+## BRON 4.1.1 - ingestion correction and progress, 15 November 2026
+
+The v4.1.0 failure was reproduced without a database or external provider: two independent documents entering real LightRAG concurrently returned before one index existed, and retrying a job reused stale namespace state after the temporary files were removed. The regression command is `python -B -m unittest checks.test_ingestion_concurrency`; both original cases failed before the fix.
+
+| Check | Result |
+| --- | --- |
+| Full backend regression suite | 267 passed in 128.362 seconds against isolated PostgreSQL databases and deterministic providers |
+| Authentication and proxy | 9 signed-identity tests and 3 Worker tests passed |
+| Interface | 38 tests / 494 assertions, TypeScript and production build passed |
+| Original failure regressions | Six real-LightRAG tests passed: concurrent jobs, retries, waiting/running cancellation, private namespace cleanup and real progress events |
+| Progress safety | Seven helper tests and five overview integration tests cover job context, nested sanitization, access scope, terminal flush and stale-worker writes |
+| Independent review | No blocking findings; reviewer reran 13 focused backend and five interface cases |
+| Visual / actual ingestion | Two pairs of synthetic documents were submitted together through the real ingestion pipeline. They completed sequentially with separate indexes. Browser showed queued/active counts, `2 van 5 tekstfragmenten` and a measured bar, then automatic availability. Expanded completion history showed extraction, entity/relation merge, saving and completion; duration stopped at completion |
+| Failure visibility | A deliberately blank PDF remained failed with its safe explanation and authorized retry control |
+
+[Observed processing screen](release-v4.1.1/ingestion-progress.png). The visual run used a deterministic local HTTP provider and a disposable database; it does not establish live-provider answer quality or a processing-speed improvement. Existing user documents were not used as test fixtures or reprocessed. The local user app requires a normal Windows restart to load the new backend; no live demo deployment is claimed here. Clean-run CI and publication are required by the release workflow.
+
+## BRON 4.1.0 - 15 November 2026
 
 The following local checks cover the combined source with the permission-scoped processing overview, exact SCP/PBL/UU domain policy, collection-copy tool, optional bibliography routing, stale-response fix, query-settings changes and Pillow dependency.
 
@@ -16,7 +33,7 @@ The following local checks cover the combined source with the permission-scoped 
 | Repository privacy scan | 249 current source files checked, including all metadata experiment files; 0 findings. Staged-source scan repeated before branch publication |
 | Release metadata and script syntax | Backend/interface/container versions agree at 4.1.0; Compose YAML and all four existing PowerShell startup/demo scripts parse |
 | Demo start icon | `Start-Demo.cmd` passed static review; no live demo process was started from the restricted automation shell |
-| Release archive | 364 files; required new modules/experiment artifacts/start icon and compiled bibliography option present; private-path exclusions and every manifest hash verified. Rebuilt from the staged source list before branch publication; clean CI validation remains pending |
+| Release archive | 364 files; required new modules/experiment artifacts/start icon and compiled bibliography option present; private-path exclusions and every manifest hash verified. Rebuilt from the staged source list before branch publication; clean CI validation subsequently passed |
 | Existing collection transfer | Actual ten-report collection restored and checked: 650 PDF pages, all ten PDF hashes match, source-page rendering works, target configuration unchanged; no provider calls |
 | Bibliography runtime proof | 16 cases passed against the actual read-only ten-report catalogue; all ten reviewed PDF hashes matched, with zero model calls |
 | Visual processing flow | Regular member selected and uploaded a PDF through the actual Edge file chooser, saw the queue count and processing view, then switched to New conversation; completion automatically displayed the ready banner, selected one available document and enabled Start conversation |
@@ -27,7 +44,7 @@ The following local checks cover the combined source with the permission-scoped 
 
 The [bibliography component trial](experiments/metadata-layer-2026-11-15.md) used 31 targeted questions, of which 29 have positive evidence anchors. Complete nominated evidence improved from 25/29 to 28/29 at a 2000-token cap and from 27/29 to 28/29 at 4000. Flat and typed representations returned identical evidence; diagnostic routing roughly halved serialized context length. This offline trial made no model or embedding calls and does not measure full-pipeline answer quality or actual API cost savings.
 
-**Remaining validation:** complete clean GitHub Actions validation/publication, then start the live demo from the user's normal Windows session and verify authenticated partner login/question/source flows. Browser checks used a deterministic loopback provider and do not establish live-provider answer quality. A saved Access policy does not prove a successful partner login. No hosted deployment success is inferred from local tests. Earlier evidence below applies only to its named release.
+**Release outcome:** [merged-commit validation](https://github.com/KevinWittenberg/BRON/actions/runs/43711077552) passed and v4.1.0 was published. **Remaining deployment validation:** start the live demo from the user's normal Windows session and verify authenticated partner login/question/source flows. Browser checks used a deterministic loopback provider and do not establish live-provider answer quality. A saved Access policy does not prove a successful partner login. No hosted deployment success is inferred from local tests. Earlier evidence below applies only to its named release.
 
 ## BRON 4.0.1 - provider setup patch, 13 November 2026
 

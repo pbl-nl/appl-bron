@@ -98,7 +98,7 @@ class Store:
             jobs = await db.fetch(self.access.permitted_sql + """,
                 latest AS (
                   SELECT DISTINCT ON (j.collection_id,j.document_id)
-                    j.id,j.collection_id,j.document_id,j.status,j.stage,j.error,j.updated_at,
+                    j.id,j.collection_id,j.document_id,j.status,j.stage,j.error,j.updated_at,j.progress,
                     d.title,d.filename,d.folder,(j.user_id=$1) AS mine
                   FROM jobs j JOIN permitted p ON p.id=j.collection_id AND p.can_read
                     JOIN documents d ON d.collection_id=j.collection_id AND d.id=j.document_id

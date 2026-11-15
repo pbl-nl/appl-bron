@@ -1,5 +1,28 @@
 import type { Collection } from './collections'
 
+export type IngestionPhase = 'reading' | 'extracting' | 'entities' | 'relations' | 'saving' | 'complete' | 'failed'
+export type IngestionUnit = 'fragments' | 'entities' | 'relations'
+
+export type IngestionProgressEvent = {
+  phase: IngestionPhase
+  at: string
+  current: number | null
+  total: number | null
+  unit: IngestionUnit | null
+}
+
+export type IngestionProgress = {
+  version: 1
+  phase: IngestionPhase
+  current: number | null
+  total: number | null
+  unit: IngestionUnit | null
+  started_at: string
+  last_activity_at: string | null
+  finished_at: string | null
+  events: IngestionProgressEvent[]
+}
+
 export type IngestionCollection = Collection & {
   queued_count: number
   running_count: number
@@ -19,6 +42,7 @@ export type IngestionJob = {
   error: string | null
   updated_at: string
   mine: boolean
+  progress?: Partial<IngestionProgress> | null
 }
 
 export type IngestionStatus = {

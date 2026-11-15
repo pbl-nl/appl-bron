@@ -48,3 +48,5 @@ ALTER TABLE credentials ADD COLUMN IF NOT EXISTS embedding_suffix text;
 ALTER TABLE credentials ADD COLUMN IF NOT EXISTS embedding_use_chat_key boolean NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS provider_configuration(id integer PRIMARY KEY CHECK(id=1), configuration jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
 INSERT INTO schema_migrations(version) VALUES(3) ON CONFLICT DO NOTHING;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS progress jsonb NOT NULL DEFAULT '{}';
+INSERT INTO schema_migrations(version) VALUES(4) ON CONFLICT DO NOTHING;

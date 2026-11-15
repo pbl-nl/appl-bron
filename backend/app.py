@@ -206,7 +206,7 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         from .ingestion_status import public_job
         p=await principal(request);rows=await store.document_rows(p.user_id,collection)
         return {'documents':[{k:v for k,v in r.items() if k not in {'storage_path','uploaded_by','metadata'}} for r in rows],
-          'jobs':[public_job(r) for r in await store.pool.fetch('SELECT id,document_id,status,stage,error,attempt,updated_at FROM jobs WHERE collection_id=$1 ORDER BY created_at DESC LIMIT 500',uid(collection))]}
+          'jobs':[public_job(r) for r in await store.pool.fetch('SELECT id,document_id,status,stage,error,attempt,updated_at,progress FROM jobs WHERE collection_id=$1 ORDER BY created_at DESC LIMIT 500',uid(collection))]}
 
     @app.post('/api/collections/{collection}/uploads',status_code=202)
     async def uploads(collection:str,request:Request):
