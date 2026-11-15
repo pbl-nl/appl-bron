@@ -23,7 +23,7 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | --- | --- |
 | `run.py` | Configuratie laden en Uvicorn starten; lokale poort 9635. |
 | `Start-BRON.vbs`, `Start-Local.cmd`, `Stop-Local.cmd`, `scripts/local_starter.py` | Lokale start, browserinrichting, PostgreSQL en stoppen; eigen configuratie op poort 9636. |
-| `Start-Collections.ps1` | Bestaande lokale PostgreSQL en app starten, versie controleren, logs bewaren. |
+| `Start-Collections.ps1` | Compatibiliteitsalias voor dezelfde lokale starter; geen afzonderlijke app of configuratie. |
 | `Start-Demo.cmd`, `scripts/Start-Demo.ps1` | Voorbereide demo-host starten vanuit Windows, met versie- en toegangscontrole voordat de tunnel wordt gepubliceerd. |
 | `backend/app.py` | FastAPI-lifecycle, geautoriseerde collectie-/document-/chat-/query-/bronroutes en streaming. |
 | `backend/config.py` | Instellingen, vaste organisatie-/collectie-ID's en configuratievalidatie. |

@@ -22,6 +22,8 @@
 
 Visual checks used a disposable database with synthetic reports; its server and database were removed. The later live run used a separate, clearly named personal collection in the restarted local app and synthetic text only. A database/configuration/original-file backup preceded that restart; existing reports were not reprocessed. Quick ingestion and a sourced answer passed against OpenAI. Full Batch-report completion and representative throughput/cost remain unverified. No hosted deployment or published release is claimed. See [operation and recovery](INGESTION.md) and [performance evidence](PERFORMANCE.md).
 
+**Launcher cleanup:** the original workstation now uses root `Start-BRON.vbs` / `Start-BRON.cmd` and `Stop-BRON.cmd`, all pointing to the same local installation. Seven old pilot launchers were archived with corrected relative paths. The stale `Start-Collections.ps1` startup was replaced with a compatibility redirect. Four CMD/PowerShell dispatch checks passed from a different working directory with spaces in the path and nonzero exit propagation; all eight affected PowerShell entry points parse. The 25 existing startup/package tests pass. The existing VBS shortcut was unchanged; direct Windows Script Host execution is denied in the tool environment. The running 4.3.0 app stayed healthy and was not restarted for this cleanup.
+
 ## BRON 4.2.0 - performance and interface language, 15 November 2026
 
 | Check | Result |

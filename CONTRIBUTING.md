@@ -27,7 +27,7 @@ cd ..
 node --test scripts/worker.test.mjs
 ```
 
-Activate the virtual environment before the Python commands, or use its Python executable explicitly. `Start-Collections.ps1` is a convenience launcher for the original workstation; standalone installations provide their own PostgreSQL service. `python -B run.py` is the portable entry point.
+Activate the virtual environment before the Python commands, or use its Python executable explicitly. `Start-Collections.ps1` is a compatibility alias for the same local launcher as `Start-BRON.vbs`; it no longer starts a separate development instance. PostgreSQL must already be running. `python -B run.py` remains the manual development entry point.
 
 `BRON_ENV_FILE=/absolute/path/to/deployment.env` selects one explicit configuration file without loading `.env.local`. The demo launcher uses this to avoid carrying a development identity into the public app. An already-set process environment still takes precedence; do not launch production from a development-configured shell.
 
