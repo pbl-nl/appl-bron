@@ -1,0 +1,60 @@
+import type { IngestionProgress as Progress, IngestionProgressEvent } from '@/api/ingestion'
+import { duration, elapsedTime, phaseLabel, progressCounts, timestamp } from './ingestionProgressModel'
+
+type ProgressJob = {
+  status: string
+  stage: string
+  updated_at?: string
+  progress?: Partial<Progress> | null
+}
+
+function eventText(event: IngestionProgressEvent) {
+  const label = phaseLabel(event.phase)
+  const counts = progressCounts(event)
+  return label ? `${label}${counts ? ` · ${counts.text}` : ''}` : null
+}
+
+export default function IngestionProgress({ job, title, now = Date.now(), details = true }: {
+  job: ProgressJob
+  title: string
+  now?: number
+  details?: boolean
+}) {
+  const active = job.status === 'processing'
+  const queued = job.status === 'pending'
+  const progress = !queued && job.progress?.version === 1 ? job.progress : null
+  const label = progress ? phaseLabel(progress.phase) : null
+  const counts = active && progress ? progressCounts(progress) : null
+  const elapsed = progress ? elapsedTime(job.status, progress, job.updated_at, now) : null
+  const activity = progress ? timestamp(progress.last_activity_at) : null
+  const events = progress?.events?.slice(-12).filter((event) => eventText(event) && timestamp(event.at) !== null) || []
+  return <div className="mt-1 min-w-0 text-xs">
+    {(active || queued) && <p className={active ? 'text-sky-800 dark:text-sky-300' : 'text-muted-foreground'}>{label || job.stage || 'In wachtrij'}</p>}
+    {counts && <div className="mt-2 max-w-lg">
+      <p className="text-muted-foreground tabular-nums">{counts.text}</p>
+      {counts.current !== null && <progress
+        aria-label={`${title}: ${progress?.unit === 'fragments' ? 'tekstfragmenten geanalyseerd' : 'voortgang van deze fase'}`}
+        aria-valuetext={counts.text}
+        value={counts.current} max={counts.total}
+        className="mt-1 h-1.5 w-full overflow-hidden rounded-full accent-sky-700"
+      />}
+    </div>}
+    {(elapsed || (active && activity !== null)) && <p className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
+      {elapsed && <span>{job.status === 'complete' ? 'Verwerkt in' : active ? 'Verstreken' : 'Verwerkingsduur'} {elapsed}</span>}
+      {active && activity !== null && <span title={new Date(activity).toLocaleString('nl-NL')}>Laatste activiteit {now - activity < 5000 ? 'zojuist' : `${duration(now - activity)} geleden`}</span>}
+    </p>}
+    {details && progress && <details className="text-muted-foreground mt-2">
+      <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">Verwerkingsdetails</summary>
+      <div className="mt-2 border-l-2 border-sky-100 pl-3 dark:border-sky-900">
+        {timestamp(progress.started_at) !== null && <p>Gestart: {new Date(progress.started_at!).toLocaleString('nl-NL')}</p>}
+        {events.length > 0 && <ol aria-label={`Verwerkingsstappen van ${title}`} className="mt-2 space-y-1.5">
+          {events.map((event, index) => <li key={`${event.at}-${index}`} className="flex flex-wrap gap-x-2">
+            <time dateTime={event.at} className="tabular-nums">{new Date(event.at).toLocaleTimeString('nl-NL')}</time>
+            <span>{eventText(event)}</span>
+          </li>)}
+        </ol>}
+        {active && <p className="mt-2 leading-relaxed">De teller geldt voor de huidige fase. Het samenvoegen van het kennisnetwerk kan langer duren.</p>}
+      </div>
+    </details>}
+  </div>
+}

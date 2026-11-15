@@ -1,4 +1,5 @@
 import type { MessageWithError } from '@/components/retrieval/ChatMessage'
+import type { IngestionProgress } from './ingestion'
 export type Collection = {
   id: string
   name: string
@@ -40,6 +41,8 @@ export type Job = {
   status: string
   stage: string
   error: string | null
+  updated_at?: string
+  progress?: Partial<IngestionProgress> | null
 }
 export type UploadResult = { filename: string; status: string; reason?: string }
 export class ApiError extends Error {

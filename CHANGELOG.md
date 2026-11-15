@@ -2,6 +2,15 @@
 
 [Home](README.md) · [Release process](CONTRIBUTING.md)
 
+## 4.1.1 - reliable ingestion and per-report progress, 15 November 2026
+
+- Prevent simultaneous imports from entering LightRAG's process-wide pipeline together. Waiting reports remain queued while one report builds its index; query handling stays available.
+- Give every processing attempt a fresh temporary storage namespace so retries cannot reuse stale in-memory state from a removed index.
+- Restore detailed per-report processing information: current phase, observed fragment count, elapsed time, recent activity and expandable stage history. Show a progress bar only for a measured count; graph merging and saving remain explicit phases without a guessed completion percentage.
+- Persist bounded structured progress with each job and expose it through the existing collection-authorized endpoints. Do not publish LightRAG's global raw log stream.
+
+Existing indexed reports require no re-ingestion. Restart BRON after installing the update, then use **Opnieuw proberen** for a previously failed report. The additive database migration runs at startup. Functional and visual validation is recorded in [release checks](docs/RELEASE_CHECKS.md).
+
 ## 4.1.0 - processing, partner access and optional bibliography, 15 November 2026
 
 - Add a persistent processing overview for regular users with queued, running, available and failed documents across permitted collections. Keep processing visible while users navigate, ask questions or switch collections; show safe error messages and retry controls for users with write access. Discard stale collection/document responses after navigation.

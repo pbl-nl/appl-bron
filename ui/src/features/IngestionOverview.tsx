@@ -1,25 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, LoaderCircle } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import type { IngestionCollection, IngestionJob, IngestionStatus } from '@/api/ingestion'
 import { ingestionLabel, ingestionTotals } from '@/components/collection/ingestion'
+import IngestionProgress from '@/components/collection/IngestionProgress'
 
-function JobRow({ job, canWrite, retrying, onRetry }: {
+function JobRow({ job, canWrite, retrying, onRetry, now }: {
   job: IngestionJob
   canWrite: boolean
   retrying: string
   onRetry: (collection: string, job: string) => void
+  now: number
 }) {
   const failed = job.status === 'failed'
   return (
     <li className="border-t px-5 py-3">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
         {job.status === 'processing' ? <LoaderCircle aria-hidden="true" className="mt-1 size-4 shrink-0 animate-spin text-sky-700" />
           : failed ? <AlertCircle aria-hidden="true" className="mt-1 size-4 shrink-0 text-red-700" />
             : job.status === 'complete' ? <Check aria-hidden="true" className="mt-1 size-4 shrink-0 text-emerald-700" /> : null}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[60%]">
           <p className="text-sm font-medium break-words">{job.title || job.filename}</p>
-          {job.status === 'processing' && <p className="mt-1 text-xs text-sky-800">{job.stage === 'Zoekindex en kennisnetwerk opbouwen' ? 'Zoekindex opbouwen' : job.stage}</p>}
+          <IngestionProgress job={job} title={job.title || job.filename} now={now} />
           {failed && <p role="alert" className="mt-1 text-sm text-red-800">{job.error || 'Verwerking mislukt. Controleer het bestand en probeer opnieuw.'}</p>}
           <details className="text-muted-foreground mt-1 text-xs">
             <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">Bestandsdetails</summary>
@@ -27,7 +29,7 @@ function JobRow({ job, canWrite, retrying, onRetry }: {
             {job.updated_at && <p className="mt-1">Bijgewerkt: {new Date(job.updated_at).toLocaleString('nl-NL')}</p>}
           </details>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
+        <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
           <span className={`rounded-full px-2.5 py-1 text-xs ${failed ? 'bg-red-50 text-red-800' : job.status === 'complete' ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800'}`}>{ingestionLabel(job.status)}</span>
           {failed && canWrite && <Button size="sm" variant="outline" disabled={!!retrying} onClick={() => onRetry(job.collection_id, job.id)}>
             {retrying === job.id && <LoaderCircle aria-hidden="true" className="size-3 animate-spin" />}Opnieuw proberen
@@ -50,7 +52,14 @@ export default function IngestionOverview({ status, error, transferCount, blocke
   onQuery: (id: string) => void
 }) {
   const [filter, setFilter] = useState<'all' | 'active' | 'failed' | 'ready'>('all')
+  const [now, setNow] = useState(Date.now)
   const totals = ingestionTotals(status?.collections || [])
+  useEffect(() => {
+    if (!totals.running) return
+    setNow(Date.now())
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [totals.running])
   const visible = (collection: IngestionCollection) => collection.total_count > 0 && (
     filter === 'all' || (filter === 'active' && collection.pending_count > 0)
     || (filter === 'failed' && collection.failed_count > 0) || (filter === 'ready' && collection.document_count > 0)
@@ -90,8 +99,8 @@ export default function IngestionOverview({ status, error, transferCount, blocke
                 <progress aria-label={`${collection.name}: beschikbare bestanden`} value={collection.document_count} max={Math.max(1, collection.total_count)} className="mt-4 h-2 w-full accent-sky-700" />
                 {collection.pending_count > 0 && <p className="mt-2 text-xs text-sky-800">{collection.queued_count} in wachtrij · {collection.running_count} bezig</p>}
               </div>
-              {current.length > 0 && <ul>{current.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} retrying={retrying} onRetry={onRetry} />)}</ul>}
-              {complete.length > 0 && <details className="border-t"><summary className="cursor-pointer px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-sky-700">Beschikbare bestanden ({complete.length})</summary><ul>{complete.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} retrying={retrying} onRetry={onRetry} />)}</ul></details>}
+              {current.length > 0 && <ul>{current.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} retrying={retrying} onRetry={onRetry} now={now} />)}</ul>}
+              {complete.length > 0 && <details className="border-t"><summary className="cursor-pointer px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-sky-700">Beschikbare bestanden ({complete.length})</summary><ul>{complete.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} retrying={retrying} onRetry={onRetry} now={now} />)}</ul></details>}
             </section>
           })}
           {!collections.length && <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">{totals.total ? 'Geen collecties met deze status.' : 'Nog geen bestanden toegevoegd. Voeg bestanden toe via Collecties.'}</p>}

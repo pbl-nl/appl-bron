@@ -19,6 +19,7 @@ ERRORS = frozenset({
 
 def public_job(row):
     from .store import serial
+    from .ingestion_progress import public_progress
     result = serial(row)
     fallback = {'pending': 'In wachtrij', 'processing': 'Bezig met verwerken',
                 'complete': 'Beschikbaar voor vragen', 'failed': 'Mislukt'}
@@ -26,4 +27,5 @@ def public_job(row):
         result['stage'] = fallback.get(result['status'], 'Verwerking')
     if result.get('error') and result['error'] not in ERRORS:
         result['error'] = 'Verwerking mislukt. Controleer het bestand en je API-instellingen en probeer opnieuw.'
+    result['progress'] = public_progress(result.get('progress')) if result['status'] != 'pending' else {}
     return result

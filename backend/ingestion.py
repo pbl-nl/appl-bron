@@ -1,5 +1,6 @@
 """Durable document ingestion with isolated temporary LightRAG workspaces."""
 import asyncio
+from contextlib import asynccontextmanager
 import hashlib
 import json
 import logging
@@ -7,6 +8,7 @@ import os
 from pathlib import Path, PurePosixPath
 import shutil
 import tempfile
+import threading
 from uuid import uuid4
 import zipfile
 import xml.etree.ElementTree as ET
@@ -16,9 +18,51 @@ from fastapi import HTTPException
 from lightrag import LightRAG
 from lightrag.utils import EmbeddingFunc
 from .provider import Provider
+from .ingestion_progress import IngestionProgress,note_activity
 from .store import uid,serial
 
 SUPPORTED={'.pdf','.txt','.md','.docx','.csv','.tsv'}
+
+# LightRAG 1.4.9.3 has a process-global pipeline_status, even when its storage
+# workspaces differ. Its busy path returns before another workspace is indexed.
+# Own the complete lifecycle and acquire this slot before claiming a DB job.
+_PIPELINE_SLOT = threading.Lock()
+
+
+@asynccontextmanager
+async def pipeline_slot():
+    # Nonblocking acquisition makes cancellation safe: unlike to_thread(acquire),
+    # a cancelled waiter cannot acquire the lock later and strand the pipeline.
+    while not _PIPELINE_SLOT.acquire(blocking=False):
+        await asyncio.sleep(.05)
+    try:
+        yield
+    finally:
+        _PIPELINE_SLOT.release()
+
+
+async def release_ingestion_rag(rag):
+    """Stop this attempt's workers and release only its private memory stores."""
+    from lightrag.kg import shared_storage
+    for function in (rag.llm_model_func, rag.embedding_func):
+        shutdown = getattr(function, 'shutdown', None)
+        if shutdown:
+            await shutdown()
+    await rag.finalize_storages()
+    # Upstream finalize_storages leaves shared data/flags alive. There is no
+    # per-namespace disposal API in the pinned version; remove only namespaces
+    # owned by this fresh temporary workspace, never pipeline/query caches.
+    stores = ('full_docs','text_chunks','full_entities','full_relations',
+              'entities_vdb','relationships_vdb','chunks_vdb',
+              'chunk_entity_relation_graph','llm_response_cache','doc_status')
+    namespaces = {getattr(getattr(rag, name, None), 'final_namespace', '') for name in stores}
+    namespaces = {name for name in namespaces if name.startswith(rag.workspace + '_')}
+    async with shared_storage.get_internal_lock():
+        for attribute in ('_shared_dicts','_init_flags','_update_flags'):
+            registry = getattr(shared_storage, attribute, None)
+            if registry is not None:
+                for name in namespaces:
+                    registry.pop(name, None)
 
 def hash_file(path):
     digest=hashlib.sha256()
@@ -142,21 +186,30 @@ class Ingestion:
     async def loop(self):
         while not self.stop.is_set():
             try:
-                job=await self.claim()
-                if job: await self.process(job)
-                else: await asyncio.sleep(2)
+                async with pipeline_slot():
+                    if self.stop.is_set(): return
+                    job=await self.claim()
+                    if job: await self._process(job)
+                if not job: await asyncio.sleep(2)
             except asyncio.CancelledError: raise
             except Exception as exc:
                 logging.getLogger(__name__).error('Ingestion worker interrupted: %s; retrying',type(exc).__name__)
                 await asyncio.sleep(5)
     async def process(self,job):
+        # Also protect direct callers (maintenance and isolated regression tests).
+        async with pipeline_slot():
+            await self._process(job)
+
+    async def _process(self,job):
         provider=None;rag=None
+        progress=IngestionProgress(self.store,job);progress_entered=False
         async def heartbeat():
             while True:
                 await asyncio.sleep(20)
                 await self.store.pool.execute("UPDATE jobs SET lease_until=now()+interval '120 seconds' WHERE id=$1 AND worker_id=$2",job['id'],job['worker_id'])
         beat=asyncio.create_task(heartbeat())
         try:
+            await progress.__aenter__();progress_entered=True
             await self.store.collection(job['user_id'],job['collection_id'],write=True)
             connection=await self.store.provider_credentials(job['user_id'])
             key,source=connection['key'],connection['source']
@@ -171,29 +224,53 @@ class Ingestion:
             # LightRAG calls dataclasses.asdict(), which deep-copies bound
             # methods and their owner. Plain closures keep the live per-job
             # provider and database pool out of that copy operation.
-            async def llm(*args,**kwargs): return await provider.llm_model_func(*args,**kwargs)
-            async def embed(texts): return await provider.embedding_func(texts)
+            async def llm(*args,**kwargs):
+                response=await provider.llm_model_func(*args,**kwargs)
+                note_activity()
+                return response
+            async def embed(texts):
+                response=await provider.embedding_func(texts)
+                note_activity()
+                return response
             with tempfile.TemporaryDirectory(dir=scratch,prefix='ingest-') as directory:
-                rag=LightRAG(working_dir=directory,workspace=str(job['id']),llm_model_name=provider.llm_model_name,
-                  llm_model_func=llm,embedding_func=EmbeddingFunc(embedding_dim=1536,max_token_size=8192,func=embed),
-                  chunk_token_size=1200,chunk_overlap_token_size=150,enable_llm_cache=False,enable_llm_cache_for_entity_extract=False,
-                  llm_model_max_async=2,embedding_func_max_async=2,addon_params={'language':'Dutch'})
-                await rag.initialize_storages()
-                await rag.ainsert(text,file_paths=f"document:{doc['id']}")
-                await rag.finalize_storages();rag=None
-                locations=list(Path(directory).rglob('kv_store_doc_status.json'))
-                if not locations: raise ValueError('Er is geen verwerkingsresultaat ontvangen.')
-                index=locations[0].parent
-                statuses=json.loads(locations[0].read_text(encoding='utf-8'))
-                if not statuses or any(v.get('status')!='processed' for v in statuses.values()): raise ValueError('De indexering is niet afgerond. Controleer je API-sleutel en probeer opnieuw.')
-                chunks=json.loads((index/'kv_store_text_chunks.json').read_text(encoding='utf-8'))
-                graph=await asyncio.to_thread(nx.read_graphml,index/'graph_chunk_entity_relation.graphml')
-                vectors={name:read_vectors(index/f'vdb_{name}.json') for name in ('chunks','entities','relationships')}
-                await self.commit(job,chunks,graph,vectors,pages)
+                try:
+                    # Each claim/retry owns a new namespace; deleted temporary
+                    # files must never be mistaken for an earlier in-memory index.
+                    rag=LightRAG(working_dir=directory,workspace=f"{job['id']}-{uuid4().hex}",llm_model_name=provider.llm_model_name,
+                      llm_model_func=llm,embedding_func=EmbeddingFunc(embedding_dim=1536,max_token_size=8192,func=embed),
+                      chunk_token_size=1200,chunk_overlap_token_size=150,enable_llm_cache=False,enable_llm_cache_for_entity_extract=False,
+                      llm_model_max_async=2,embedding_func_max_async=2,addon_params={'language':'Dutch'})
+                    await rag.initialize_storages()
+                    progress.set_phase('extracting')
+                    await rag.ainsert(text,file_paths=f"document:{doc['id']}")
+                    progress.set_phase('saving')
+                    await rag.finalize_storages()
+                    locations=list(Path(directory).rglob('kv_store_doc_status.json'))
+                    if not locations: raise ValueError('Er is geen verwerkingsresultaat ontvangen.')
+                    index=locations[0].parent
+                    statuses=json.loads(locations[0].read_text(encoding='utf-8'))
+                    if not statuses or any(v.get('status')!='processed' for v in statuses.values()): raise ValueError('De indexering is niet afgerond. Controleer je API-sleutel en probeer opnieuw.')
+                    chunks=json.loads((index/'kv_store_text_chunks.json').read_text(encoding='utf-8'))
+                    graph=await asyncio.to_thread(nx.read_graphml,index/'graph_chunk_entity_relation.graphml')
+                    vectors={name:read_vectors(index/f'vdb_{name}.json') for name in ('chunks','entities','relationships')}
+                    await self.commit(job,chunks,graph,vectors,pages)
+                    progress.finish('complete')
+                finally:
+                    if rag:
+                        try:
+                            await release_ingestion_rag(rag)
+                        except Exception as exc:
+                            # A disposal failure must not turn a committed index
+                            # into a failed document or hide the original error.
+                            logging.getLogger(__name__).warning('Ingestion cleanup failed: %s',type(exc).__name__)
+                        finally:
+                            rag=None
         except asyncio.CancelledError:
+            progress.pause()
             await self.store.pool.execute("UPDATE jobs SET lease_until=now(),stage='Wacht op hervatten' WHERE id=$1 AND worker_id=$2 AND status='processing'",job['id'],job['worker_id'])
             raise
         except Exception as exc:
+            progress.finish('failed')
             logging.getLogger(__name__).error('Ingestion failed for job %s: %s',job['id'],type(exc).__name__)
             message=str(exc) if isinstance(exc,ValueError) else 'Verwerking mislukt. Controleer het bestand en je API-instellingen en probeer opnieuw.'
             async with self.store.pool.acquire() as c,c.transaction():
@@ -203,10 +280,13 @@ class Ingestion:
                     await c.execute('UPDATE collections SET revision=revision+1 WHERE id=$1',job['collection_id'])
         finally:
             beat.cancel();await asyncio.gather(beat,return_exceptions=True)
-            if rag:
-                try: await rag.finalize_storages()
-                except Exception: pass
-            if provider: await provider.close()
+            try:
+                if rag:
+                    try: await rag.finalize_storages()
+                    except Exception: pass
+                if provider: await provider.close()
+            finally:
+                if progress_entered: await progress.__aexit__(None,None,None)
     async def commit(self,job,chunks,graph,vectors,pages):
         cid,number=job['collection_id'],job['document_id']
         # Identical passages in different reports must retain both document

@@ -28,6 +28,7 @@ import Administration from './Administration'
 import ProviderSettings, { type ProviderStatus } from './ProviderSettings'
 import CollectionGraph from './CollectionGraph'
 import IngestionOverview from './IngestionOverview'
+import IngestionProgress from '@/components/collection/IngestionProgress'
 import Modal from '@/components/collection/Modal'
 import { prepareUpload } from '@/components/collection/uploads'
 import { CollectionRequestScope } from '@/components/collection/requestScope'
@@ -579,10 +580,10 @@ function CollectionLibrary({
                   <BookOpen className="mt-1 size-4 shrink-0 text-sky-800" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium break-words">{doc.title}</p>
+                    {job && <IngestionProgress job={job} title={doc.title} />}
                     <details className="text-muted-foreground mt-1 text-xs">
                       <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">Bestandsdetails</summary>
                       <p className="mt-1 break-words">{doc.folder ? doc.folder + '/' : ''}{doc.filename}</p>
-                      {job?.stage && <p className="mt-1">{job.stage}</p>}
                     </details>
                     {job?.error && (
                       <p className="mt-2 text-xs leading-5 text-red-800">{job.error}</p>
