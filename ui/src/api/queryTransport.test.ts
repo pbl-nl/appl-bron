@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test'
+import { afterEach, expect, spyOn, test } from 'bun:test'
 import i18next from 'i18next'
 import retrieval from '@/locales/retrieval'
 import { setDemoMode } from '@/lib/demoSession'
@@ -33,20 +33,45 @@ test('query transport errors follow the current interface language after a switc
   expect(errors).toEqual(['Log in om een vraag te stellen', 'Sign in to ask a question'])
 })
 
-test('English interface leaves streamed answers and source metadata unchanged', async () => {
+test('fragmentation preserves UTF-8 answers and final source metadata without a trailing newline', async () => {
   const { queryTextStream } = await transport('en')
-  const references = [{ id: 'bron-1', title: 'Oorspronkelijk Nederlands rapport', text: 'Een ongewijzigde bronpassage.' }]
-  const answer = 'Dit is het oorspronkelijke antwoord.'
-  globalThis.fetch = (async () => new Response(
-    JSON.stringify({ references }) + '\n' + JSON.stringify({ response: answer }) + '\n',
-    { headers: { 'Content-Type': 'application/x-ndjson' } }
-  )) as unknown as typeof fetch
+  const references = [{ id: 'bron-1', title: 'Welzijn in België', text: 'Een ongewijzigde bronpassage.' }]
+  const answers = ['De enquête gaat over ', 'welzijn in België. 🔎']
+  const bytes = new TextEncoder().encode([
+    JSON.stringify({ response: answers[0] }), '',
+    JSON.stringify({ response: answers[1] }), JSON.stringify({ references })
+  ].join('\n'))
+  // One-byte chunks split every multibyte character and JSON boundary; other
+  // partitions exercise multiple events arriving together. Outcomes must agree.
+  for (const size of [1, 7, bytes.length]) {
+    globalThis.fetch = (async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let offset = 0; offset < bytes.length; offset += size) controller.enqueue(bytes.slice(offset, offset + size))
+        controller.close()
+      }
+    }), { headers: { 'Content-Type': 'application/x-ndjson' } })) as unknown as typeof fetch
+    const chunks: string[] = []
+    const metadata: unknown[] = []
+    const errors: string[] = []
+    await queryTextStream({ query: 'Vraag', mode: 'mix' }, chunk => chunks.push(chunk), error => errors.push(error),
+      undefined, undefined, undefined, undefined, value => metadata.push(value))
+    expect(chunks).toEqual(answers)
+    expect(metadata).toEqual([{ references }])
+    expect(errors).toEqual([])
+  }
+})
+
+test('a truncated final event reports failure without displaying corrupt answer text', async () => {
+  const { queryTextStream } = await transport('en')
+  globalThis.fetch = (async () => new Response('{"response":"Volledig deel."}\n{"response":"Afgebroken')) as unknown as typeof fetch
   const chunks: string[] = []
-  const metadata: unknown[] = []
   const errors: string[] = []
-  await queryTextStream({ query: 'Vraag', mode: 'mix' }, chunk => chunks.push(chunk), error => errors.push(error),
-    undefined, undefined, undefined, undefined, value => metadata.push(value))
-  expect(chunks).toEqual([answer])
-  expect(metadata).toEqual([{ references }])
-  expect(errors).toEqual([])
+  const logged = spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await queryTextStream({ query: 'Vraag', mode: 'mix' }, chunk => chunks.push(chunk), error => errors.push(error))
+    expect(chunks).toEqual(['Volledig deel.'])
+    expect(errors).toEqual([retrieval.en.transport.invalidFinalResponse])
+  } finally {
+    logged.mockRestore()
+  }
 })

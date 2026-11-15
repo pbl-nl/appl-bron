@@ -78,6 +78,68 @@ class IngestionDatabaseCase(unittest.IsolatedAsyncioTestCase):
 
 
 class IngestionExecutionTest(IngestionDatabaseCase):
+    @staticmethod
+    def publication_index():
+        # Fresh objects: publication deliberately remaps upstream source IDs.
+        graph = nx.Graph()
+        graph.add_node('Bibliotheek', source_id='source', description='Onderzoek in de buurt.')
+        return ({'source': {'content': 'De bibliotheek is een ontmoetingsplek.'}}, graph,
+                {'chunks': [({'__id__': 'source'}, [1.] + [0.] * 1535)]}, 1)
+
+    async def test_failure_at_end_of_publication_rolls_back_entire_index_and_can_retry(self):
+        uploaded = await self.upload()
+        service = Ingestion(self.store)
+        job = await service.claim()
+        self.assertEqual(str(job['id']), uploaded['job_id'])
+        revision = await self.store.pool.fetchval('SELECT revision FROM collections WHERE id=$1', uid(self.collection))
+        # Fail at the last write, after chunks, vectors, graph and document state
+        # have changed. A fake commit or a failure before commit cannot test this.
+        await self.store.pool.execute("""
+            CREATE FUNCTION reject_publication() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.status='complete' THEN RAISE EXCEPTION 'fixture publication failure'; END IF;
+                RETURN NEW;
+            END $$;
+            CREATE TRIGGER reject_publication BEFORE UPDATE ON jobs
+            FOR EACH ROW EXECUTE FUNCTION reject_publication();
+        """)
+        with self.assertRaisesRegex(asyncpg.RaiseError, 'fixture publication failure'):
+            await service.commit(job, *self.publication_index())
+        for table in ('chunks', 'vectors', 'graph_records'):
+            self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM ' + table), 0, table)
+        self.assertEqual(await self.store.pool.fetchval('SELECT status FROM documents'), 'processing')
+        self.assertEqual(await self.store.pool.fetchval('SELECT status FROM jobs'), 'processing')
+        self.assertEqual(await self.store.pool.fetchval('SELECT revision FROM collections WHERE id=$1', uid(self.collection)), revision)
+
+        await self.store.pool.execute('DROP TRIGGER reject_publication ON jobs')
+        await service.commit(job, *self.publication_index())
+        for table in ('chunks', 'vectors', 'graph_records'):
+            self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM ' + table), 1, table)
+        self.assertEqual(await self.store.pool.fetchval('SELECT status FROM documents'), 'processed')
+        self.assertEqual(await self.store.pool.fetchval('SELECT status FROM jobs'), 'complete')
+        self.assertEqual(await self.store.pool.fetchval('SELECT revision FROM collections WHERE id=$1', uid(self.collection)), revision + 1)
+        chunk_id = await self.store.pool.fetchval('SELECT id FROM chunks')
+        self.assertEqual(await self.store.pool.fetchval("SELECT payload->>'__id__' FROM vectors"), chunk_id)
+        self.assertEqual(await self.store.pool.fetchval("SELECT payload->>'source_id' FROM graph_records"), chunk_id)
+
+    async def test_expired_worker_cannot_publish_after_another_worker_takes_over(self):
+        await self.upload()
+        original = Ingestion(self.store)
+        stale_job = await original.claim()
+        await self.store.pool.execute("UPDATE jobs SET lease_until=now()-interval '1 second' WHERE id=$1", stale_job['id'])
+        with self.assertRaises(ValueError):
+            await original.commit(stale_job, *self.publication_index())
+        replacement = Ingestion(self.store)
+        current_job = await replacement.claim()
+        self.assertEqual(current_job['id'], stale_job['id'])
+        self.assertNotEqual(current_job['worker_id'], stale_job['worker_id'])
+        with self.assertRaises(ValueError):
+            await original.commit(stale_job, *self.publication_index())
+        self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM chunks'), 0)
+        await replacement.commit(current_job, *self.publication_index())
+        self.assertEqual(await self.store.pool.fetchval('SELECT status FROM jobs'), 'complete')
+        self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM chunks'), 1)
+
     async def test_default_upload_and_invalid_mode_are_atomic(self):
         uploaded = await self.upload()
         job = (await self.client.get(self.url + '/documents')).json()['jobs'][0]

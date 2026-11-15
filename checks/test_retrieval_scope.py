@@ -12,11 +12,11 @@ import networkx as nx
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from evidence_retrieval import ANSWER_INSTRUCTIONS, PLANNER, EvidenceRetriever, detect_needs
+from evidence_retrieval import EvidenceRetriever, detect_needs
 
 
 class VectorStore:
-    """Exercise the real PostgreSQL adapter using a scoped row-provider fixture."""
+    """Scoped rows for retrieval composition; SQL is tested in test_database_vectors."""
     def __init__(self, data, matrix):
         from backend.runtime import DatabaseVectors
         async def fetch(sql, collection, namespace, allowed, key):
@@ -274,13 +274,11 @@ class ScopeTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("c3", ids)
         self.assertNotIn("c2", ids)
 
-    def test_implicit_numeric_methods_and_no_calculations_prompt(self):
+    def test_implicit_numeric_and_methods_questions_set_retrieval_needs(self):
         self.assertTrue(detect_needs("Welke verschillen zijn er tussen mannen en vrouwen?")["quantitative"])
         self.assertTrue(detect_needs("Wat levert voor ouderen het meest op?")["quantitative"])
         self.assertTrue(detect_needs("Welke mensen zijn daarbij bekeken en hoe breed gelden de conclusies?")["methods"])
         self.assertTrue(detect_needs("Hoe verhoudt dit zich tot de andere groep?")["comparison"])
-        self.assertIn("geen nieuwe\ntabelberekeningen", ANSWER_INSTRUCTIONS)
-        self.assertIn("Verzin geen rapporttitels, tabelnummers, feiten of gewenste antwoorden", PLANNER)
 
 
 if __name__ == "__main__":

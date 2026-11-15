@@ -31,6 +31,11 @@ Activate the virtual environment before the Python commands, or use its Python e
 
 `BRON_ENV_FILE=/absolute/path/to/deployment.env` selects one explicit configuration file without loading `.env.local`. The demo launcher uses this to avoid carrying a development identity into the public app. An already-set process environment still takes precedence; do not launch production from a development-configured shell.
 
+For test changes, use the [targeted test review](docs/TEST_SUITE_REVIEW.md): exercise
+observable behavior, use real PostgreSQL for storage contracts, and stub external
+providers. Show which plausible failure a regression detects. Historical experiment
+checks should be run explicitly rather than counted as application coverage.
+
 ## Before a release
 
 1. Update the version in `backend/version.py`, `ui/package.json`, `compose.yaml` and version checks in the Windows demo scripts. `package_hosting.py` derives its archive version from `backend/version.py`. Record behavior and validation in `CHANGELOG.md` and `docs/RELEASE_CHECKS.md`.
