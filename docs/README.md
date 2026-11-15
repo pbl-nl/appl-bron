@@ -10,6 +10,7 @@
 | Previous research decisions | [Research history](../RESEARCH_HISTORY.md) |
 | Source files | [Code map](CODE_MAP.md) |
 | Processing throughput and batching | [Performance](PERFORMANCE.md) |
+| Quick / Batch uploads, capacity and restart | [Ingestion and recovery](INGESTION.md) |
 | Hosting and recovery | [Deployment](../DEPLOYMENT.md) |
 | Existing Windows demo | [Cloudflare demo runbook](DEMO.md) |
 | Users, roles and collections | [Administration](../ADMINISTRATION.md) |

@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { collectionText as tr, translateApiMessage, interfaceLocale } from '@/lib/interfaceLanguage'
-import type { IngestionProgress as Progress, IngestionProgressEvent } from '@/api/ingestion'
-import { duration, elapsedTime, phaseLabel, progressCounts, timestamp } from './ingestionProgressModel'
+import type { IngestionProgress as Progress, IngestionProgressEvent, IngestionSchedule } from '@/api/ingestion'
+import { duration, elapsedTime, phaseLabel, progressCounts, timestamp, waitLabel } from './ingestionProgressModel'
+import { isWaiting } from './ingestion'
 
-type ProgressJob = {
+type ProgressJob = IngestionSchedule & {
   status: string
   stage: string
   updated_at?: string
@@ -25,14 +26,23 @@ export default function IngestionProgress({ job, title, now = Date.now(), detail
   useTranslation('collections')
   const active = job.status === 'processing'
   const queued = job.status === 'pending'
-  const progress = !queued && job.progress?.version === 1 ? job.progress : null
+  const waiting = isWaiting(job)
+  const progress = (!queued || waiting) && job.progress?.version === 1 ? job.progress : null
   const label = progress ? phaseLabel(progress.phase) : null
-  const counts = active && progress ? progressCounts(progress) : null
-  const elapsed = progress ? elapsedTime(job.status, progress, job.updated_at, now) : null
+  const counts = (active || waiting) && progress ? progressCounts(progress) : null
+  const elapsed = progress ? elapsedTime(waiting ? 'processing' : job.status, progress, job.updated_at, now) : null
   const activity = progress ? timestamp(progress.last_activity_at) : null
+  const nextRun = waiting ? timestamp(job.next_run_at) : null
   const events = progress?.events?.slice(-12).filter((event) => eventText(event) && timestamp(event.at) !== null) || []
   return <div className="mt-1 min-w-0 text-xs">
-    {(active || queued) && <p className={active ? 'text-sky-800 dark:text-sky-300' : 'text-muted-foreground'}>{label || translateApiMessage(job.stage) || tr("In wachtrij")}</p>}
+    {(active || queued) && <p className={waiting ? 'font-medium text-amber-900 dark:text-amber-300' : active ? 'text-sky-800 dark:text-sky-300' : 'text-muted-foreground'}>{waiting ? waitLabel(job.wait_reason) : label || translateApiMessage(job.stage) || tr("In wachtrij")}</p>}
+    {waiting && label && <p className="text-muted-foreground mt-1">{label}</p>}
+    {nextRun !== null && <p className="text-muted-foreground mt-1">
+      {tr(job.wait_reason === 'batch' ? 'Volgende statuscontrole:' : 'Opnieuw proberen vanaf:')}{' '}
+      <time dateTime={job.next_run_at!}>{new Date(nextRun).toLocaleString(interfaceLocale())}</time>
+      {job.wait_reason === 'batch' && <span className="block">{tr('Dit is een controlemoment, geen eindtijd.')}</span>}
+    </p>}
+    {waiting && <p className="text-muted-foreground mt-1">{tr('Voltooide stappen blijven bewaard.')}</p>}
     {counts && <div className="mt-2 max-w-lg">
       <p className="text-muted-foreground tabular-nums">{counts.text}</p>
       {counts.current !== null && <progress
@@ -42,13 +52,14 @@ export default function IngestionProgress({ job, title, now = Date.now(), detail
         className="mt-1 h-1.5 w-full overflow-hidden rounded-full accent-sky-700"
       />}
     </div>}
-    {(elapsed || (active && activity !== null)) && <p className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-      {elapsed && <span>{job.status === 'complete' ? tr("Verwerkt in") : active ? tr("Verstreken") : tr("Verwerkingsduur")} {elapsed}</span>}
-      {active && activity !== null && <span title={new Date(activity).toLocaleString(interfaceLocale())}>{tr("Laatste activiteit")}{" "}{now - activity < 5000 ? tr("zojuist") : tr('{{duration}} geleden', { duration: duration(now - activity) })}</span>}
+    {(elapsed || ((active || waiting) && activity !== null)) && <p className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
+      {elapsed && <span>{job.status === 'complete' ? tr("Verwerkt in") : active || waiting ? tr("Verstreken") : tr("Verwerkingsduur")} {elapsed}</span>}
+      {(active || waiting) && activity !== null && <span title={new Date(activity).toLocaleString(interfaceLocale())}>{tr("Laatste activiteit")}{" "}{now - activity < 5000 ? tr("zojuist") : tr('{{duration}} geleden', { duration: duration(now - activity) })}</span>}
     </p>}
     {details && progress && <details className="text-muted-foreground mt-2">
       <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">{tr("Verwerkingsdetails")}</summary>
       <div className="mt-2 border-l-2 border-sky-100 pl-3 dark:border-sky-900">
+        <p>{tr('Verwerking:')}{' '}{tr(job.mode === 'batch' ? 'Kan wachten' : 'Snel')}</p>
         {timestamp(progress.started_at) !== null && <p>{tr("Gestart:")}{" "}{new Date(progress.started_at!).toLocaleString(interfaceLocale())}</p>}
         {events.length > 0 && <ol aria-label={tr('Verwerkingsstappen van {{title}}', { title })} className="mt-2 space-y-1.5">
           {events.map((event, index) => <li key={`${event.at}-${index}`} className="flex flex-wrap gap-x-2">

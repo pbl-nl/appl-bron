@@ -17,14 +17,14 @@ from uuid import uuid4
 import numpy as np
 
 from checks.test_ingestion_concurrency import (
-    Ingestion, _MemoryStore, initialize_pipeline_status, initialize_share_data,
+    Ingestion, _MemoryStore, _MemoryCheckpoint, initialize_pipeline_status, initialize_share_data,
 )
 
 
 class ImmediateGraphVectors:
     """Benchmark control: use the unmodified pinned upstream vector upserts."""
     def __init__(self, *args, **kwargs): pass
-    async def flush(self, progress=None): pass
+    async def flush(self, progress=None, *, collect_all=False): pass
     async def persist(self): pass
     def close(self): pass
 
@@ -40,7 +40,7 @@ async def run_ingestion(*, entities=96, latency=.02, fail_embeddings=False,
     cancelled = False
     with tempfile.TemporaryDirectory() as directory:
         store = _MemoryStore(Path(directory))
-        service = Ingestion(store)
+        service = Ingestion(store, checkpoint_factory=_MemoryCheckpoint)
         collection, operation = uuid4(), uuid4()
         job = dict(id=operation, collection_id=collection, document_id=1,
                    user_id='offline-benchmark', worker_id=uuid4())

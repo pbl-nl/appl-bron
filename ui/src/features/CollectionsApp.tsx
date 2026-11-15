@@ -7,6 +7,7 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  Clock3,
   ChevronRight,
   FolderOpen,
   FolderUp,
@@ -33,12 +34,13 @@ const ProviderSettings = lazy(() => import('./ProviderSettings'))
 const CollectionGraph = lazy(() => import('./CollectionGraph'))
 import IngestionOverview from './IngestionOverview'
 import IngestionProgress from '@/components/collection/IngestionProgress'
+import UploadModeSelector from '@/components/collection/UploadModeSelector'
 import Modal from '@/components/collection/Modal'
-import { prepareUpload } from '@/components/collection/uploads'
+import { prepareUpload, uploadForm } from '@/components/collection/uploads'
 import { CollectionRequestScope } from '@/components/collection/requestScope'
-import { advanceIngestionWatch, collectionAfterIngestion, ingestionLabel, ingestionTotals, type IngestionWatch } from '@/components/collection/ingestion'
+import { advanceIngestionWatch, collectionAfterIngestion, ingestionLabel, ingestionTotals, isWaiting, type IngestionWatch } from '@/components/collection/ingestion'
 import { useIngestionMonitor } from '@/hooks/useIngestionMonitor'
-import type { IngestionCollection } from '@/api/ingestion'
+import type { IngestionCapabilities, IngestionCollection, IngestionMode } from '@/api/ingestion'
 import {
   api,
   ApiError,
@@ -193,6 +195,7 @@ function CollectionLibrary({
   onQueued,
   onTransferChange,
   onBackgroundError,
+  settingsOpen,
   openRequest
 }: {
   collections: Collection[]
@@ -204,6 +207,7 @@ function CollectionLibrary({
   onQueued: (collection: string) => void
   onTransferChange: (count: number) => void
   onBackgroundError: (error: string) => void
+  settingsOpen: boolean
   openRequest: { id: string; sequence: number } | null
 }) {
   useTranslation('collections')
@@ -225,6 +229,22 @@ function CollectionLibrary({
     [search, setSearch] = useState(''),
     [results, setResults] = useState<UploadResult[]>([])
   const [pollError, setPollError] = useState('')
+  const [mode, setMode] = useState<IngestionMode>('quick')
+  const [capabilities, setCapabilities] = useState<IngestionCapabilities | null>(null)
+  const uploadBlocked = busy || (mode === 'batch' && !capabilities?.batch.available)
+  useEffect(() => {
+    if (!selected?.can_write || settingsOpen) return
+    const controller = new AbortController()
+    const update = () => {
+      void api<IngestionCapabilities>('/api/ingestion/capabilities', { signal: controller.signal })
+        .then((value) => { if (!controller.signal.aborted) setCapabilities(value) })
+        .catch(() => { if (!controller.signal.aborted) setCapabilities({ batch: { available: false, reason_code: 'unavailable' } }) })
+    }
+    setCapabilities(null)
+    update()
+    window.addEventListener('focus', update)
+    return () => { controller.abort(); window.removeEventListener('focus', update) }
+  }, [selected?.id, selected?.can_write, settingsOpen])
   const openedRequest = useRef(-1)
   useEffect(() => {
     if (!openRequest || openedRequest.current === openRequest.sequence) return
@@ -327,7 +347,7 @@ function CollectionLibrary({
     }
   }
   const upload = async (selection: FileList | null) => {
-    if (!selected || busy || uploadRequest.current || !selection?.length) return
+    if (!selected || uploadBlocked || uploadRequest.current || !selection?.length) return
     const destination = selected
     const request = requestScope.capture(destination.id)
     setBusy(true)
@@ -342,9 +362,7 @@ function CollectionLibrary({
       if (!files.length) return
       setUploadCount(files.length)
       setUploadDestination(destination.name)
-      const form = new FormData()
-      for (const file of files)
-        form.append('files', file, file.webkitRelativePath || file.name)
+      const form = uploadForm(files, mode)
       const value = await api<{ files: UploadResult[] }>(collectionPath(destination.id, '/uploads'), {
         method: 'POST',
         body: form,
@@ -382,7 +400,7 @@ function CollectionLibrary({
     }
   }
   const importServerFolder = async () => {
-    if (!selected) return
+    if (!selected || uploadBlocked) return
     const destination = selected
     const request = requestScope.capture(destination.id)
     setBusy(true)
@@ -391,7 +409,7 @@ function CollectionLibrary({
     try {
       const value = await api<{ files: UploadResult[] }>(
         collectionPath(destination.id, '/import-folder'),
-        { method: 'POST', body: JSON.stringify({ location, path: folderPath }) }
+        { method: 'POST', body: JSON.stringify({ location, path: folderPath, mode }) }
       )
       if (requestScope.accepts(request)) setResults(value.files)
       if (value.files.some((file) => file.status === 'pending')) onQueued(destination.id)
@@ -455,23 +473,24 @@ function CollectionLibrary({
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => {
                 event.preventDefault()
-                if (!busy) void upload(event.dataTransfer.files)
+                if (!uploadBlocked) void upload(event.dataTransfer.files)
               }}
             >
               <h2 className="text-sm font-semibold">{tr("Kennis toevoegen")}</h2>
               <p className="text-muted-foreground mt-1 text-xs leading-5">{tr("Sleep bestanden hierheen of kies een bestand of map. Maximaal 50 MB per bestand.")}{" "}</p>
+              <UploadModeSelector mode={mode} onChange={setMode} capabilities={capabilities} disabled={busy} />
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button
                   variant="outline"
                   className="bg-background"
-                  disabled={busy}
+                  disabled={uploadBlocked}
                   onClick={() => fileInput.current?.click()}
                 >
                   <Upload className="mr-2 size-4" />{tr("Bestand kiezen")}{" "}</Button>
                 <Button
                   variant="outline"
                   className="bg-background"
-                  disabled={busy}
+                  disabled={uploadBlocked}
                   onClick={() => folderInput.current?.click()}
                 >
                   <FolderUp className="mr-2 size-4" />{tr("Map kiezen")}{" "}</Button>
@@ -479,7 +498,7 @@ function CollectionLibrary({
               <details className="text-muted-foreground mt-3 text-xs">
                 <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">{tr("Bestandstypen en importopties")}</summary>
                 <p className="mt-2 leading-5">{tr("PDF, Word, tekst, Markdown en CSV/TSV. Mappen worden inclusief submappen verwerkt; dubbele bestanden tellen één keer. Maximaal 500 bestanden en 500 MB per upload.")}</p>
-                <button className="mt-2 text-sky-800 underline underline-offset-4 disabled:opacity-50" disabled={busy} onClick={() => void openServerFolder()}>{tr("Servermap importeren")}</button>
+                <button className="mt-2 text-sky-800 underline underline-offset-4 disabled:opacity-50" disabled={uploadBlocked} onClick={() => void openServerFolder()}>{tr("Servermap importeren")}</button>
               </details>
               <input
                 ref={fileInput}
@@ -505,7 +524,7 @@ function CollectionLibrary({
                 <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
                   <p role="status" className="flex items-center gap-2">
                     <LoaderCircle className="size-4 animate-spin" />
-                    {tr('{{count}} bestand(en) overdragen naar {{destination}}. Daarna begint de verwerking.', { count: uploadCount, destination: uploadDestination })}
+                    {tr('{{count}} bestand(en) overdragen naar {{destination}}. De gekozen verwerking staat daarna klaar.', { count: uploadCount, destination: uploadDestination })}
                   </p>
                   <Button variant="outline" size="sm" onClick={() => uploadRequest.current?.abort()}>{tr("Overdracht afbreken")}{" "}</Button>
                 </div>
@@ -552,6 +571,7 @@ function CollectionLibrary({
           <div className="mt-4 overflow-hidden rounded-xl border">
             {visible.map((doc) => {
               const job = jobs.find((j) => j.document_id === doc.id)
+              const waiting = job && isWaiting(job)
               return (
                 <div key={doc.id} className="flex items-start gap-3 border-b p-4 last:border-b-0">
                   <BookOpen className="mt-1 size-4 shrink-0 text-sky-800" />
@@ -568,12 +588,12 @@ function CollectionLibrary({
                   </div>
                   <div className="max-w-[40%] text-right">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] ${doc.status === 'processed' ? 'bg-emerald-50 text-emerald-800' : doc.status === 'failed' ? 'bg-red-50 text-red-800' : 'bg-sky-50 text-sky-800'}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] ${doc.status === 'processed' ? 'bg-emerald-50 text-emerald-800' : doc.status === 'failed' ? 'bg-red-50 text-red-800' : waiting ? 'bg-amber-50 text-amber-900' : 'bg-sky-50 text-sky-800'}`}
                     >
-                      {doc.status === 'processing' && (
+                      {waiting ? <Clock3 aria-hidden="true" className="size-3 shrink-0" /> : doc.status === 'processing' && (
                         <LoaderCircle className="size-3 shrink-0 animate-spin" />
                       )}
-                      {ingestionLabel(doc.status)}
+                      {ingestionLabel(doc.status, job?.wait_reason)}
                     </span>
                     {job?.status === 'failed' && selected.can_write && (
                       <button
@@ -765,12 +785,13 @@ function CollectionLibrary({
                 placeholder={tr("Leeg laten voor de hele locatie")}
               />
               <p className="text-muted-foreground mt-3 text-xs leading-5">{tr("Alle ondersteunde documenten in deze map en de submappen worden toegevoegd.")}{" "}</p>
+              <UploadModeSelector mode={mode} onChange={setMode} capabilities={capabilities} disabled={busy} />
               {error && (
                 <p className="mt-3 text-sm text-red-800" role="alert">
                   {translateApiMessage(error)}
                 </p>
               )}
-              <Button type="submit" className="mt-6" disabled={busy}>{tr("Map importeren")}{" "}</Button>
+              <Button type="submit" className="mt-6" disabled={uploadBlocked}>{tr("Map importeren")}{" "}</Button>
             </form>
           ) : (
             <p className="text-muted-foreground text-sm leading-6">{tr("Er zijn nog geen servermappen voor jouw account beschikbaar. Je kunt met ‘Map kiezen’ wel een map op je eigen computer uploaden. Een beheerder kan een serverlocatie aan je account toewijzen.")}{" "}</p>
@@ -815,6 +836,7 @@ export default function CollectionsApp() {
     setReadyCollection((current) => progress.ready.at(-1) || (current ? status.collections.find((item) => item.id === current.id) || null : null))
   })
   const totals = ingestionTotals(ingestion.status?.collections || [])
+  const pendingCount = totals.queued + totals.running + totals.waiting
   const queued = (id: string) => {
     const collection = ingestion.status?.collections.find((item) => item.id === id)
     if (!ingestionWatch.current[id]) ingestionWatch.current[id] = {
@@ -1081,9 +1103,9 @@ export default function CollectionsApp() {
                 onClick={() => navigate('ingestion')}
                 className={`flex w-full items-center gap-2 rounded-lg px-3 py-3 text-sm disabled:opacity-50 ${view === 'ingestion' ? 'bg-sky-100 font-medium text-sky-950' : 'text-slate-600 hover:bg-slate-100'}`}
               >
-                <ListChecks className="size-4" />{tr("Verwerking")}{" "}{(totals.queued + totals.running + transferCount > 0 || totals.failed > 0 || ingestion.error) && (
-                  <span className={`ml-auto rounded-full px-2 py-0.5 text-xs ${totals.failed || ingestion.error ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`} aria-label={ingestion.error ? tr("Status niet beschikbaar") : tr('{{active}} in verwerking, {{failed}} mislukt, {{transfers}} in overdracht', { active: totals.queued + totals.running, failed: totals.failed, transfers: transferCount })}>
-                    {ingestion.error ? '!' : totals.queued + totals.running + transferCount || totals.failed}
+                <ListChecks className="size-4" />{tr("Verwerking")}{" "}{(pendingCount + transferCount > 0 || totals.failed > 0 || ingestion.error) && (
+                  <span className={`ml-auto rounded-full px-2 py-0.5 text-xs ${totals.failed || ingestion.error ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`} aria-label={ingestion.error ? tr("Status niet beschikbaar") : tr('{{active}} in verwerking, {{failed}} mislukt, {{transfers}} in overdracht', { active: pendingCount, failed: totals.failed, transfers: transferCount })}>
+                    {ingestion.error ? '!' : pendingCount + transferCount || totals.failed}
                   </span>
                 )}
               </button>
@@ -1299,6 +1321,7 @@ export default function CollectionsApp() {
                   onQueued={queued}
                   onTransferChange={setTransferCount}
                   onBackgroundError={setImportError}
+                  settingsOpen={settings}
                   openRequest={libraryRequest}
                 />
               </div>

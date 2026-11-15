@@ -29,8 +29,8 @@ Reopen **Instellingen en verbruik** to change settings. Once documents are index
 ## Add documents and ask a question
 
 1. Open **Collecties**, choose **Nieuwe collectie** and give your personal collection a recognizable name.
-2. Open the collection and add a small text PDF or text document from your PC. You can select files or a folder. Cancelling the chooser leaves the collection unchanged.
-3. Wait until the document is available. Uploading and indexing use the configured APIs. The interface shows progress and any failure; correct the issue and retry when needed.
+2. Open the collection and choose **Snel / Quick** (regular API) or **Kan wachten / Can wait** (supported OpenAI Batch models, lower API rate). A Batch report can need several 24-hour processing rounds. Select a small text PDF, text document or folder; upload begins immediately in either mode. Cancelling the chooser leaves the collection unchanged.
+3. Follow **Verwerking / Processing** until the document is available. Capacity and Batch waits retain real progress. Restarting BRON resumes verified work; an uncertain provider request shows an explicit retry warning because repeating it may cost extra. Retry preserves your selected mode. See [recovery details](INGESTION.md).
 4. Open the question area, select the collection/documents and ask: **Wat zijn de belangrijkste bevindingen van dit document? Verwijs naar de bronnen.**
 5. Open a cited source and compare the claim with the original passage. Try **Welke beperkingen noemt het onderzoek?** as a follow-up.
 

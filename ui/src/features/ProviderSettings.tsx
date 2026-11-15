@@ -28,6 +28,7 @@ type Usage = {
   rows: {
     stage: string
     model: string
+    execution_mode?: 'quick' | 'batch'
     input_tokens: number
     output_tokens: number
     unknown_calls: number
@@ -441,6 +442,7 @@ export default function ProviderSettings({
                     : row.stage === 'embedding'
                       ? t('provider.embeddings')
                       : t('provider.questions')}
+                  {row.stage.startsWith('ingestion') && row.execution_mode === 'batch' && <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-normal text-sky-800 dark:bg-sky-950 dark:text-sky-200">Batch</span>}
                 </p>
                 <p className="text-muted-foreground mt-1 text-xs">
                   {t('provider.rowUsage', { input: row.input_tokens.toLocaleString(locale), output: row.output_tokens.toLocaleString(locale), count: row.calls })}

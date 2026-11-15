@@ -38,6 +38,10 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `backend/email_domains.py` | Exacte domeincontrole voor aanmelding en accountbeheer; standaard SCP, PBL en UU. |
 | `backend/identity.py` | Het kleine gedeelde `Principal`-waardetype; geen opslagafhankelijkheid. |
 | `backend/provider.py` | Providerclient per gebruiker/verzoek, chat/embeddingbinding, begrensde embeddingbatches en tokenregistratie; hergebruik van identieke query-embeddings blijft binnen dat ene verzoek. |
+| `backend/provider_gateway.py` | Gedeelde PostgreSQL-capaciteit, providerheaders, wachttijden, retries en inhoudsvrije metingen. |
+| `backend/ingestion_checkpoint.py`, `backend/ingestion_stages.py` | Duurzame extractie en exacte API-resultaten; herhaalbare LightRAG-opbouw met stabiele bronverwijzingen. |
+| `backend/ingestion_batch.py`, `backend/ingestion_contract.py` | Uploadmodus en beschikbaarheid, Batch-indiening, polling, gedeeltelijke resultaten en herstel. |
+| `backend/ingestion_worker.py` | Geïsoleerde workerprocessen, herstart, ouderprocesbewaking en afsluiten. |
 | `backend/runtime.py` | Collectie-snapshotcache per revisie, `DatabaseCatalog`, `DatabaseVectors` en request-local `DatabaseQueries`. |
 | `backend/metadata_router.py`, `backend/verified_bibliography.json` | Optionele bibliografische zoekroute met gecontroleerde PDF-hashes, toegestane bronscope en oorspronkelijke citeerbare passages; standaard uit. |
 | `backend/ingestion.py` | Upload/mapimport, veilige paden, hash-deduplicatie, jobleases en indexpublicatie. LightRAG-bestandsopslag is hier tijdelijk scratch en blijft nodig. |

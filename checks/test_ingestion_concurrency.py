@@ -30,6 +30,7 @@ class _MemoryStore:
         self.documents = {}
         self.results = {}
         self.updates = []
+        self.checkpoints = {}
 
     async def collection(self, *args, **kwargs): pass
     async def provider_credentials(self, user): return {'key': 'offline', 'source': 'test'}
@@ -45,17 +46,33 @@ class _MemoryStore:
         assert sql.startswith('UPDATE '), sql
         self.updates.append((sql, args))
 
-    async def fetchval(self, sql, jobid, worker, message):
+    async def fetchval(self, sql, jobid, worker, message=None, *extra):
+        if sql.startswith('SELECT payload FROM ingestion_checkpoints'):
+            return self.checkpoints.get((jobid, worker))
+        if sql.startswith('INSERT INTO ingestion_checkpoints'):
+            return self.checkpoints.setdefault((jobid, worker), message)
         assert "status='failed'" in sql, sql
         self.results[jobid] = ('failed', message)
         return jobid
+
+
+class _MemoryCheckpoint:
+    """Disk-free checkpoint boundary; the ingestion/LightRAG code stays real."""
+    def __init__(self, store, job): self.store, self.job = store, job
+    async def prepare(self, connection, document): self.fingerprint = document['sha256']
+    async def extraction(self, path, title, extractor): return extractor(path, title)
+    async def _owner(self, db): pass
+    async def request(self, endpoint, body, send, record):
+        response = await send()
+        await record(response)
+        return response
 
 
 class IngestionConcurrencyTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.store = _MemoryStore(Path(self.temp.name))
-        self.service = Ingestion(self.store)
+        self.service = Ingestion(self.store, checkpoint_factory=_MemoryCheckpoint)
         self.jobs = []
         self.started = asyncio.Event()
         self.release = asyncio.Event()
@@ -135,7 +152,7 @@ class IngestionConcurrencyTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_waiting_worker_does_not_claim_job_or_strand_slot_on_cancellation(self):
         first = self.job(1)
-        other_service = Ingestion(self.store)
+        other_service = Ingestion(self.store, checkpoint_factory=_MemoryCheckpoint)
         other_service.commit = self.service.commit
         other_service.claim = AsyncMock(return_value=None)
         with patch('backend.ingestion.Provider', self.provider(first['id'])):

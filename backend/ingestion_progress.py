@@ -16,6 +16,8 @@ PHASES = frozenset({'reading', 'extracting', 'entities', 'relations', 'embedding
 UNITS = frozenset({'fragments', 'entities', 'relations', 'vectors'})
 MAX_EVENTS = 12
 MAX_COUNT = 10_000_000
+_ORDER = {phase: index for index, phase in enumerate(
+    ('reading', 'extracting', 'entities', 'relations', 'embedding', 'saving', 'complete', 'failed'))}
 _current = ContextVar('bron_ingestion_progress', default=None)
 _CHUNK = re.compile(r'^Chunk (\d+) of (\d+) extracted \d+ Ent \+ \d+ Rel [^\r\n]+$')
 _MERGE = re.compile(r'^Phase ([12]): Processing (\d+) (entities|relations) from [^\r\n]+ \(async: \d+\)$')
@@ -104,6 +106,7 @@ class IngestionProgress:
         self.task = None
         self.token = None
         self.warned = False
+        self.resuming = False
 
     def now(self):
         return self.clock().isoformat()
@@ -135,6 +138,8 @@ class IngestionProgress:
 
     def _phase(self, phase, current, total):
         if not self.accepting or self.data.get('phase') in {'complete', 'failed'}:
+            return
+        if self.resuming and _ORDER[phase] < _ORDER.get(self.data.get('phase'), 0):
             return
         at = self.now()
         values = _counts({'current': current, 'total': total}, phase)
@@ -184,9 +189,9 @@ class IngestionProgress:
             revision, payload = self.revision, public_progress(deepcopy(self.data))
             try:
                 await asyncio.wait_for(self.store.pool.execute(
-                    "UPDATE jobs SET progress=$3::jsonb WHERE id=$1 AND worker_id=$2 "
+                    "UPDATE jobs SET progress=$3::jsonb,phase=$4 WHERE id=$1 AND worker_id=$2 "
                     "AND status IN ('processing','complete','failed')",
-                    self.job['id'], self.job['worker_id'], payload), timeout=3)
+                    self.job['id'], self.job['worker_id'], payload, payload.get('phase')), timeout=3)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
@@ -204,12 +209,15 @@ class IngestionProgress:
     async def __aenter__(self):
         self.loop = asyncio.get_running_loop()
         self.accepting = True
-        self.data = {'version': 1, 'started_at': self.now(), 'last_activity_at': None,
-                     'finished_at': None, 'events': []}
+        previous = public_progress(self.job.get('progress'))
+        self.resuming = bool(previous and previous['phase'] not in {'complete', 'failed'})
+        self.data = previous if self.resuming else {
+            'version': 1, 'started_at': self.now(), 'last_activity_at': None,
+            'finished_at': None, 'events': []}
         self.token = _current.set(self)
         logging.getLogger('lightrag').addHandler(self.handler)
         try:
-            self.set_phase('reading')
+            if not self.resuming: self.set_phase('reading')
             await self.flush()
             self.task = asyncio.create_task(self._persist())
         except BaseException:

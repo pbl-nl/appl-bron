@@ -10,9 +10,6 @@ import asyncio
 from copy import deepcopy
 from itertools import islice
 
-from lightrag.utils import safe_vdb_operation_with_exception
-
-
 class DeferredGraphVectors:
     def __init__(self, *storages, batch_size=64, concurrency=2):
         if not 1 <= batch_size <= 64 or not 1 <= concurrency <= 2:
@@ -39,7 +36,7 @@ class DeferredGraphVectors:
     def total(self):
         return sum(len(pending) for _, _, pending in self.buffers)
 
-    async def flush(self, progress=None):
+    async def flush(self, progress=None, *, collect_all=False):
         self.accepting = False
         total, completed = self.total, 0
         if progress:
@@ -47,25 +44,33 @@ class DeferredGraphVectors:
 
         def batches():
             for _, original, pending in self.buffers:
-                records = iter(pending.items())
+                records = iter(sorted(pending.items()))
                 while batch := dict(islice(records, self.batch_size)):
                     yield original, batch
 
         remaining = batches()
 
-        async def worker():
+        async def run(original, batch):
             nonlocal completed
+            # The shared provider layer owns retry scheduling. Retrying this
+            # whole upsert here would multiply those attempts after a wait.
+            await original(batch)
+            completed += len(batch)
+            if progress:
+                progress(completed, total)
+
+        if collect_all:
+            # Batch callbacks only replay or collect missing inputs; no network
+            # requests run here. Discover the complete independent vector stage.
+            results = await asyncio.gather(*(run(original, batch) for original, batch in remaining),
+                                           return_exceptions=True)
+            for result in results:
+                if isinstance(result, BaseException): raise result
+            return
+
+        async def worker():
             for original, batch in remaining:
-                # Preserve the pinned merger's bounded VDB retry policy. The
-                # provider remains responsible for transport limits and usage.
-                await safe_vdb_operation_with_exception(
-                    operation=lambda: original(batch),
-                    operation_name='ingestion_vector_batch',
-                    entity_name='private ingestion workspace',
-                    max_retries=3, retry_delay=.1)
-                completed += len(batch)
-                if progress:
-                    progress(completed, total)
+                await run(original, batch)
 
         tasks = [asyncio.create_task(worker()) for _ in range(self.concurrency)]
         try:

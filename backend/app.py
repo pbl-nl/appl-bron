@@ -69,9 +69,12 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         from lightrag.kg.shared_storage import initialize_share_data,initialize_pipeline_status
         initialize_share_data()
         await initialize_pipeline_status()
-        if start_workers: ingestion.start()
+        from .ingestion_worker import IngestionWorkers
+        workers=IngestionWorkers(settings) if start_workers else None
+        if workers: workers.start()
         try: yield
         finally:
+            if workers: await workers.close()
             await ingestion.close();await store.close()
     app=FastAPI(title='BRON collecties',version=VERSION,lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
     app.add_middleware(RequestGuard,maximum=settings.max_batch_bytes+5*1024*1024)
@@ -160,6 +163,10 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
     @app.get('/api/ingestion')
     async def ingestion_overview(request:Request):
         return await store.ingestion_overview((await principal(request)).user_id)
+    @app.get('/api/ingestion/capabilities')
+    async def ingestion_capabilities(request:Request):
+        from .ingestion_contract import capabilities
+        return await capabilities(store,(await principal(request)).user_id)
     @app.post('/api/collections',status_code=201)
     async def create_collection(request:Request):
         p=await principal(request);body=await data(request)
@@ -206,7 +213,7 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         from .ingestion_status import public_job
         p=await principal(request);rows=await store.document_rows(p.user_id,collection)
         return {'documents':[{k:v for k,v in r.items() if k not in {'storage_path','uploaded_by','metadata'}} for r in rows],
-          'jobs':[public_job(r) for r in await store.pool.fetch('SELECT id,document_id,status,stage,error,attempt,updated_at,progress FROM jobs WHERE collection_id=$1 ORDER BY created_at DESC LIMIT 500',uid(collection))]}
+          'jobs':[public_job(r) for r in await store.pool.fetch('SELECT id,document_id,status,stage,error,attempt,updated_at,progress,mode,phase,wait_reason,next_run_at FROM jobs WHERE collection_id=$1 ORDER BY created_at DESC LIMIT 500',uid(collection))]}
 
     @app.post('/api/collections/{collection}/uploads',status_code=202)
     async def uploads(collection:str,request:Request):
@@ -215,6 +222,8 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         scratch=settings.data_dir/'uploads';scratch.mkdir(exist_ok=True)
         results=[];files=[];total=0
         async with request.form(max_files=settings.max_batch_files,max_fields=10) as form:
+            from .ingestion_contract import validate_mode
+            mode=await validate_mode(store,p.user_id,form.get('mode','quick'))
             with tempfile.TemporaryDirectory(dir=scratch) as directory:
                 for _,upload in form.multi_items():
                     if not hasattr(upload,'filename'): continue
@@ -230,7 +239,7 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
                     if not size: results.append({'filename':str(name),'status':'skipped','reason':'Leeg bestand'});continue
                     files.append((str(name),path,digest.hexdigest()))
                 if not files and not results: raise HTTPException(422,'Selecteer minstens één bestand.')
-                results+=await enqueue(store,p.user_id,collection,files)
+                results+=await enqueue(store,p.user_id,collection,files,mode=mode)
         return {'files':results}
 
     @app.get('/api/import-locations')
@@ -242,6 +251,8 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
     async def import_folder(collection:str,request:Request):
         p=await principal(request);await store.collection(p.user_id,collection,write=True)
         await store.credential(p.user_id);body=await data(request)
+        from .ingestion_contract import validate_mode
+        mode=await validate_mode(store,p.user_id,body.get('mode','quick'))
         roots=settings.import_roots.get(p.email,{})
         if body.get('location') not in roots: raise HTTPException(403,'Deze importlocatie is niet aan jouw account toegewezen.')
         base=Path(roots[body['location']]).resolve()
@@ -250,14 +261,31 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         selected=(base/raw).resolve()
         if not selected.is_relative_to(base) or not selected.is_dir(): raise HTTPException(422,'Kies een bestaande map binnen de toegestane importlocatie.')
         files,skipped=await asyncio.to_thread(scan_import_folder,selected,base,settings)
-        return {'files':await enqueue(store,p.user_id,collection,files)+skipped}
+        return {'files':await enqueue(store,p.user_id,collection,files,mode=mode)+skipped}
 
     @app.post('/api/collections/{collection}/jobs/{job_id}/retry',status_code=202)
     async def retry(collection:str,job_id:str,request:Request):
         p=await principal(request);await store.collection(p.user_id,collection,write=True);await store.credential(p.user_id)
         async with store.pool.acquire() as c,c.transaction():
-            row=await c.fetchrow("UPDATE jobs SET status='pending',stage='In wachtrij',error=NULL,attempt=0,user_id=$3,updated_at=now() WHERE id=$1 AND collection_id=$2 AND status='failed' RETURNING document_id",uid(job_id),uid(collection),p.user_id)
+            row=await c.fetchrow("SELECT * FROM jobs WHERE id=$1 AND collection_id=$2 AND status='failed' FOR UPDATE",uid(job_id),uid(collection))
             if not row: raise HTTPException(409,'Alleen een mislukte verwerking kan opnieuw worden gestart.')
+            # Retry is the user's explicit acknowledgement of a changed input
+            # snapshot or an uncertain request; background recovery never does this.
+            if row['wait_reason']=='inputs_changed':
+                await c.execute('UPDATE ingestion_batches SET job_id=NULL WHERE job_id=$1',row['id'])
+                await c.execute('DELETE FROM ingestion_requests WHERE job_id=$1',row['id'])
+                await c.execute('DELETE FROM ingestion_checkpoints WHERE job_id=$1',row['id'])
+                await c.execute("UPDATE jobs SET input_fingerprint=NULL,credential_fingerprint=NULL,progress='{}'::jsonb WHERE id=$1",row['id'])
+            elif row['wait_reason']=='credentials_changed':
+                await c.execute('UPDATE jobs SET credential_fingerprint=NULL WHERE id=$1',row['id'])
+                await c.execute('UPDATE ingestion_batches SET job_id=NULL WHERE job_id=$1',row['id'])
+            # Failed intents keep their remote cleanup identity; successful
+            # request responses remain reusable in the retried job.
+            await c.execute("UPDATE ingestion_batches SET job_id=NULL WHERE job_id=$1 AND state='failed'",row['id'])
+            if row['mode']=='quick' and row['wait_reason']=='uncertain':
+                await c.execute("UPDATE ingestion_requests SET status='pending',worker_id=NULL,updated_at=now() WHERE job_id=$1 AND status IN ('sending','uncertain')",row['id'])
+            await c.execute("UPDATE ingestion_requests SET retry_count=0 WHERE job_id=$1 AND status='pending'",row['id'])
+            await c.execute("UPDATE jobs SET status='pending',phase='queued',stage='In wachtrij',error=NULL,wait_reason=NULL,next_run_at=NULL,lease_until=NULL,worker_id=NULL,attempt=0,user_id=$2,updated_at=now() WHERE id=$1",row['id'],p.user_id)
             await c.execute("UPDATE documents SET status='pending' WHERE collection_id=$1 AND id=$2",uid(collection),row['document_id'])
             await c.execute('UPDATE collections SET revision=revision+1 WHERE id=$1',uid(collection))
         return {'status':'pending'}

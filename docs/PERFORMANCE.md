@@ -2,13 +2,35 @@
 
 [Documentation](README.md) · [Architecture](ARCHITECTURE.md) · [Release checks](RELEASE_CHECKS.md)
 
-The changes reduce repeated API requests while keeping source text, model prompts and index contents intact. Measurements below use deterministic providers, not paid live API calls.
+The changes reduce repeated API requests while keeping source text, model prompts and index contents intact. Offline measurements below use deterministic providers; they are not predictions of live-provider throughput.
+
+## Resumable execution and isolated workers (4.3)
+
+Completed extraction and provider responses now survive a worker restart. A PostgreSQL fixture through the real SDK and LightRAG verifies that a second execution needs no additional requests or usage records and publishes the same canonical chunks, graph and vectors. Unknown in-flight outcomes are held for explicit recovery. Malformed paid responses are recorded but cannot become successful checkpoints.
+
+Two independent, warmed LightRAG processes processed the same synthetic 96-entity fixture with 200 ms simulated API latency:
+
+| Execution | Two-report duration |
+| --- | ---: |
+| Serial | 3.089 s |
+| Two isolated processes | 1.667 s |
+
+The four resulting canonical index fingerprints match. This 1.85× result establishes useful overlap under simulated latency. It does not establish a live speed multiplier, representative-report cost reduction or a chat latency guarantee. A separate test starts the production supervisor and two real workers against disposable PostgreSQL and a loopback provider, verifies overlapping extraction and both published indexes, then checks process/connection cleanup.
+
+Batch feasibility uses a multichunk fixture with follow-up extraction, merge summarisation and all three vector namespaces. Recorded request bodies and canonical outputs match the regular route. Persisted extraction ordering supports replay under a later wall clock. Wide-frontier coverage exercises more than 128 graph vectors and both input-count/token splitting, so independent work is discovered together instead of one small API batch per external round.
+
+```powershell
+.venv\Scripts\python.exe -B -m checks.benchmark_ingestion_workers
+.venv\Scripts\python.exe -B -m unittest checks.test_ingestion_recovery checks.test_ingestion_batch checks.test_batch_lifecycle checks.test_ingestion_worker_database checks.test_provider_gateway
+```
+
+`provider_attempts` records endpoint/model/stage, outcome, estimated tokens, provider time, in-process queue time and deferral events without request content. Quick language-model calls distinguish extraction and merge phases. `queue_ms` excludes time between durable scheduled attempts; use report wall time and saved wait reasons alongside it. Token accounting distinguishes Batch and regular usage, and is not a monetary invoice.
 
 ## Report ingestion
 
 LightRAG 1.4.9.3 normally waits for a separate vector upsert while holding a graph-entity lock. Relations sharing an entity can therefore serialize many one-item embedding calls. Increasing the document-worker count does not fix that bottleneck and conflicts with LightRAG's process-wide pipeline.
 
-BRON keeps one report in that pipeline at a time. Within its fresh temporary workspace, `DeferredGraphVectors` collects the final entity and relation records, then embeds them in groups of up to 64, with at most two batches in flight. Vector files must be successfully saved before the PostgreSQL index is committed. Failure or cancellation cancels outstanding work and discards the incomplete attempt. The interface shows a separate **search-vector** phase with a measured count.
+BRON keeps one report in each worker's pipeline at a time. Within its fresh temporary workspace, `DeferredGraphVectors` collects the final entity and relation records, then embeds them in groups of up to 64, with at most two regular batches in flight. Vector files must be successfully saved before the PostgreSQL index is committed. Failure or cancellation discards the temporary index but retains verified checkpoints for replay. The interface shows a separate **search-vector** phase with a measured count.
 
 The comparison uses one chunk, 96 entities and 95 relations sharing a central entity, with 20 ms simulated latency per provider request. Tokenizer/import caches are warmed before both variants.
 
@@ -45,7 +67,7 @@ Outgoing embedding inputs are split into batches of at most 64 items and 64,000 
 
 ## Ordinary batching versus a provider Batch API
 
-The implementation uses normal embedding API requests containing multiple inputs. It does not submit offline Batch API jobs. OpenAI's [Batch API](https://developers.openai.com/api/docs/guides/batch) has a 24-hour turnaround window, so it is a separate option for offline bulk work rather than an interactive latency improvement. Supporting it would require durable job submission, result collection and recovery across indexing stages.
+Quick uses normal embedding requests containing multiple inputs. Can wait submits durable [OpenAI Batch](https://developers.openai.com/api/docs/guides/batch) frontiers, with separate queue capacity and pricing. Each external round has a 24-hour window; dependent extraction/merge/vector stages can require several rounds. No worker or database transaction is held while waiting. It is a cost/urgency choice, not an interactive latency promise. See [operation and recovery](INGESTION.md).
 
 ## Browser startup assets
 

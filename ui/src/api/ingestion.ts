@@ -1,5 +1,15 @@
 import type { Collection } from './collections'
 
+export type IngestionMode = 'quick' | 'batch'
+export type IngestionSchedule = {
+  mode?: IngestionMode
+  wait_reason?: string | null
+  next_run_at?: string | null
+}
+export type IngestionCapabilities = {
+  batch: { available: boolean; reason?: string | null; reason_code?: string | null }
+}
+
 export type IngestionPhase = 'reading' | 'extracting' | 'entities' | 'relations' | 'embedding' | 'saving' | 'complete' | 'failed'
 export type IngestionUnit = 'fragments' | 'entities' | 'relations' | 'vectors'
 
@@ -26,11 +36,12 @@ export type IngestionProgress = {
 export type IngestionCollection = Collection & {
   queued_count: number
   running_count: number
+  waiting_count?: number
   failed_count: number
   total_count: number
 }
 
-export type IngestionJob = {
+export type IngestionJob = IngestionSchedule & {
   id: string
   collection_id: string
   document_id: number

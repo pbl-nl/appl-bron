@@ -15,6 +15,7 @@ from openai import AsyncOpenAI
 
 from backend.provider import Provider
 from evidence_retrieval import EvidenceRetriever
+from checks.provider_fixture import immediate_gateway
 
 
 class ProviderEmbeddingsTest(unittest.IsolatedAsyncioTestCase):
@@ -22,6 +23,7 @@ class ProviderEmbeddingsTest(unittest.IsolatedAsyncioTestCase):
         self.requests = []
         self.provider_fails = False
         self.delay = 0
+        self.dimension = 1536
         self.store = SimpleNamespace(settings=SimpleNamespace(
             api_base='https://provider.test/v1', model='test-model',
             embedding_api_base='https://provider.test/v1', embedding_model='text-embedding-3-small'),
@@ -37,13 +39,13 @@ class ProviderEmbeddingsTest(unittest.IsolatedAsyncioTestCase):
             if self.provider_fails:
                 return httpx.Response(500, json={'error': {'message': 'Fixture failure'}})
             return httpx.Response(200, json={
-                'data': [{'index': i, 'embedding': [float(len(text)), 1.] + [0.] * 1534}
+                'data': [{'index': i, 'embedding': ([float(len(text)), 1.] + [0.] * 1534)[:self.dimension]}
                          for i, text in reversed(list(enumerate(body['input'])))],
                 'usage': {'prompt_tokens': len(body['input']), 'total_tokens': len(body['input'])}})
         def factory(**kwargs):
             return AsyncOpenAI(**kwargs, http_client=httpx.AsyncClient(transport=httpx.MockTransport(response)))
         with patch('backend.provider.AsyncOpenAI', side_effect=factory):
-            provider = Provider(self.store, user, uuid4(), 'fixture-key', 'personal', purpose=purpose)
+            provider = Provider(self.store, user, uuid4(), 'fixture-key', 'personal', purpose=purpose,gateway=immediate_gateway(self.store))
         self.providers.append(provider)
         return provider
 
@@ -135,6 +137,30 @@ class ProviderEmbeddingsTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, 'not truncated'):
             await self.provider.embedding_func(['oversized fixture'])
         self.assertEqual(self.requests, [])
+
+    async def test_invalid_paid_vectors_are_recorded_and_can_be_retried(self):
+        self.dimension=1535
+        with self.assertRaisesRegex(ValueError,'incompatible vectors'):
+            await self.provider.embedding_func(['invalid'])
+        self.dimension=1536
+        result=await self.provider.embedding_func(['invalid'])
+        self.assertEqual(result.shape,(1,1536))
+        self.assertEqual(len(self.requests),2)
+        self.assertEqual(self.store.record_usage.await_count,2)
+        self.assertTrue(all(call.args[-1] is not None for call in self.store.record_usage.await_args_list))
+
+    async def test_stop_after_response_records_known_usage_before_cancelling(self):
+        observed=asyncio.Event()
+        async def wait(*args):
+            observed.set()
+            await asyncio.Event().wait()
+        self.provider.gateway.capacity.observe=wait
+        task=asyncio.create_task(self.provider.embedding_func(['paid response']))
+        await asyncio.wait_for(observed.wait(),2)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError): await task
+        self.assertEqual(self.store.record_usage.await_count,1)
+        self.assertIsNotNone(self.store.record_usage.await_args.args[-1])
 
 
 if __name__ == '__main__':

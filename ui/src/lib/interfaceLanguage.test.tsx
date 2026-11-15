@@ -88,3 +88,22 @@ test('processing labels, counts and retained safe errors switch while source tit
   expect(phaseLabel('embedding')).toBe('Zoekvectoren berekenen')
   expect(progressCounts({ total: 0, current: 0, unit: 'vectors' })).toBeNull()
 })
+
+test('uncertain completed API work asks for action and exposes retry cost in either language', async () => {
+  const noop = () => {}
+  const status: IngestionStatus = {
+    collections: [{ id: 'c', name: 'Onderzoek', description: '', kind: 'personal', can_write: true, visibility: 'groups', document_count: 0, pending_count: 0, queued_count: 0, running_count: 0, waiting_count: 0, failed_count: 1, total_count: 1 }],
+    jobs: [{ id: 'j', collection_id: 'c', document_id: 1, title: 'Nederlandse bron', filename: 'bron.pdf', folder: '', status: 'failed', mode: 'quick', wait_reason: 'uncertain', stage: 'Mislukt', error: 'Een eerdere API-aanvraag is mogelijk uitgevoerd. Opnieuw proberen kan extra API-kosten geven.', updated_at: '', mine: true }],
+    truncated: false
+  }
+  const render = () => renderToStaticMarkup(<IngestionOverview status={status} transferCount={0} error="" blocked={false} retrying="" onRetry={noop} onRefresh={noop} onCollection={noop} onQuery={noop} />)
+  await i18n.changeLanguage('en')
+  const english = render()
+  expect(english).toContain('Action needed')
+  expect(english).toContain('Retrying may incur additional API costs')
+  expect(english).toContain('Try again')
+  expect(english).not.toContain('Waiting to resume')
+  expect(english).not.toContain('Next status check')
+  await i18n.changeLanguage('nl')
+  expect(render()).toContain('Opnieuw proberen kan extra API-kosten geven')
+})
