@@ -2,6 +2,20 @@
 
 [Home](README.md) · [Release process](CONTRIBUTING.md)
 
+## 4.1.0 - processing, partner access and optional bibliography, 15 November 2026
+
+- Add a persistent processing overview for regular users with queued, running, available and failed documents across permitted collections. Keep processing visible while users navigate, ask questions or switch collections; show safe error messages and retry controls for users with write access. Discard stale collection/document responses after navigation.
+- Allow exact verified email domains `scp.nl`, `pbl.nl` and `uu.nl` by default across hosted sign-in and account/group administration. Add `BRON_ALLOWED_DOMAINS`, preserve explicit legacy single-domain configuration, and document the separate Cloudflare Access policy update.
+- Add a dry-run-first collection copy tool for an existing indexed PDF organisation collection and an empty target. Validate embedding compatibility, row counts and file/database hashes while preserving target accounts, permissions, chats, credentials and provider settings.
+- Add an experimental bibliography route, off by default, for narrowly recognized author/report questions. Use reviewed PDF-hash-bound metadata and source passages within the authorized document scope, cap evidence at 4000 tokens, and retain normal answer generation, citations and review. Fall back to ordinary retrieval when the question or evidence is unsuitable. Keep explanations under expandable settings controls.
+- Declare Pillow as a runtime dependency so uncached PDF source pages can render.
+- Add `Start-Demo.cmd` so a prepared Windows host can run the existing guarded demo launcher from File Explorer, with startup errors kept visible.
+- Align release identity, container image and local/demo startup checks at 4.1.0.
+
+After file transfer, document processing continues while BRON is running. Keep the browser open during transfer and the BRON host running until processing completes. Functional, visual and deployment validation is recorded separately in [release checks](docs/RELEASE_CHECKS.md).
+
+The [offline bibliography component trial](docs/experiments/metadata-layer-2026-11-15.md) used 31 targeted questions, including 29 with positive evidence anchors. Complete nominated evidence rose from 25/29 to 28/29 at a 2000-token cap and from 27/29 to 28/29 at 4000. Flat and typed metadata returned identical evidence; diagnostic routing roughly halved serialized context length. No model or embedding calls were made, so these results do not measure full-pipeline answer quality or actual cost savings.
+
 ## 4.0.1 - provider setup validation, 13 November 2026
 
 - Adjust the short chat connection test for the default `gpt-6-luna` model so its reasoning/output budget does not incorrectly reject a usable connection.

@@ -159,6 +159,18 @@ class DatabaseQueries(PilotQueries):
         self.rag.language_audit_dir=self.audit_dir
         self.evidence_retriever=EvidenceRetriever(rag,self.root,self.chunks,self.graph,self.media,catalog=self.catalog)
         self.refresh_publications()
+    async def prepare_metadata_evidence(self,request):
+        from .metadata_router import retrieve_metadata
+        # The snapshot was authorized before construction. Scope is rechecked by
+        # prepare() and again inside the optional router; no global catalog data
+        # or unscoped graph records become evidence here.
+        try:
+            return await asyncio.to_thread(retrieve_metadata,request,self.catalog,
+                self.evidence_retriever.passages,self.chunks,self.rag.tokenizer)
+        except (OSError,ValueError,KeyError,TypeError):
+            # Optional source metadata must never make an otherwise valid
+            # question fail when a reviewed file or page is unavailable.
+            return None
     async def snapshot(self): return self.graph,self.chunks,self.graph_hash
     async def prepare(self,request,progress=None):
         if request.retrieval_strategy=='legacy': raise HTTPException(422,'De oude zoekroute is niet beschikbaar in deze versie.')

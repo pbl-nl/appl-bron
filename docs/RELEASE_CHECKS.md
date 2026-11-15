@@ -2,6 +2,33 @@
 
 [Home](../README.md) · [Changelog](../CHANGELOG.md) · [Release process](../CONTRIBUTING.md)
 
+## BRON 4.1.0 - validation in progress, 15 November 2026
+
+The following local checks cover the combined source with the permission-scoped processing overview, exact SCP/PBL/UU domain policy, collection-copy tool, optional bibliography routing, stale-response fix, query-settings changes and Pillow dependency.
+
+| Check | Result |
+| --- | --- |
+| Backend regression suite | 252 passed in 79.076 seconds, including bibliography routing and uncached source-page rendering; isolated PostgreSQL test databases and controlled provider responses |
+| Signed identity/authentication suite | 9 passed in 0.272 seconds |
+| Interface tests | 32 passed; 466 assertions in the final interface run |
+| TypeScript and production build | Passed; final Vite build completed in 18.45 seconds before the combined backend run |
+| Cloudflare Worker tests | 3 passed using Bun |
+| Repository privacy scan | 249 current source files checked, including all metadata experiment files; 0 findings. Staged-source scan repeated before branch publication |
+| Release metadata and script syntax | Backend/interface/container versions agree at 4.1.0; Compose YAML and all four existing PowerShell startup/demo scripts parse |
+| Demo start icon | `Start-Demo.cmd` passed static review; no live demo process was started from the restricted automation shell |
+| Release archive | 364 files; required new modules/experiment artifacts/start icon and compiled bibliography option present; private-path exclusions and every manifest hash verified. Rebuilt from the staged source list before branch publication; clean CI validation remains pending |
+| Existing collection transfer | Actual ten-report collection restored and checked: 650 PDF pages, all ten PDF hashes match, source-page rendering works, target configuration unchanged; no provider calls |
+| Bibliography runtime proof | 16 cases passed against the actual read-only ten-report catalogue; all ten reviewed PDF hashes matched, with zero model calls |
+| Visual processing flow | Regular member selected and uploaded a PDF through the actual Edge file chooser, saw the queue count and processing view, then switched to New conversation; completion automatically displayed the ready banner, selected one available document and enabled Start conversation |
+| Query settings | Advanced explanations were collapsed; the bibliography option was unchecked by default, checking it showed one active experiment, and reset restored Off and the unchecked state |
+| Answer and cited source | Submitted a question through the browser, received a Dutch answer with a citation, and opened the original PDF at page 1 with 28 highlighted words; deterministic loopback provider, actual ingestion/source pipeline |
+| Hosted access policy | Saved Cloudflare Access Allow policy observed with the three email domains `scp.nl`, `pbl.nl` and `uu.nl`; actual partner sign-in remains unverified |
+| Live demo host | Not started from automation; requires a native Windows launch and authenticated question/source check |
+
+The [bibliography component trial](experiments/metadata-layer-2026-11-15.md) used 31 targeted questions, of which 29 have positive evidence anchors. Complete nominated evidence improved from 25/29 to 28/29 at a 2000-token cap and from 27/29 to 28/29 at 4000. Flat and typed representations returned identical evidence; diagnostic routing roughly halved serialized context length. This offline trial made no model or embedding calls and does not measure full-pipeline answer quality or actual API cost savings.
+
+**Remaining validation:** complete clean GitHub Actions validation/publication, then start the live demo from the user's normal Windows session and verify authenticated partner login/question/source flows. Browser checks used a deterministic loopback provider and do not establish live-provider answer quality. A saved Access policy does not prove a successful partner login. No hosted deployment success is inferred from local tests. Earlier evidence below applies only to its named release.
+
 ## BRON 4.0.1 - provider setup patch, 13 November 2026
 
 Focused validation passed: 19 provider/setup tests and 8 input-security tests, plus the production interface build. The regression reproduces a successful HTTP response whose reasoning consumed the test budget before visible output; the default Luna probe now reaches both chat and embedding validation. Actual SDK HTTP/network error cases verify stage-specific messages and secret redaction. An independent review reran 8 focused cases without blocking findings.

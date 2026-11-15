@@ -36,6 +36,7 @@ class PilotRequest(QueryRequest):
     media_method: Literal["none", "layout", "structured", "verified"] = "none"
     media_budget: int = 6000
     reasoning_effort: Literal["low", "medium"] = "low"
+    metadata_route: Literal["off", "verified-v1"] = "off"
     base_case_id: UUID | None = None
     retrieval_strategy: Literal["legacy", "fused", "decomposed", "graph", "reranked", "iterative"] = "legacy"
     evidence_budget: int = 24000
@@ -150,7 +151,13 @@ class PilotQueries:
             prepare_source_context(self.evidence_retriever)
         retriever = copy.copy(self.evidence_retriever)
         retriever.rag = request_rag
-        result = await retriever.retrieve(request, base, progress=progress)
+        result = None
+        if request.metadata_route == 'verified-v1':
+            metadata_hook = getattr(self, 'prepare_metadata_evidence', None)
+            if metadata_hook is not None:
+                result = await metadata_hook(request)
+        if result is None:
+            result = await retriever.retrieve(request, base, progress=progress)
         if "effective_history" in result:
             request = request.model_copy(update={"conversation_history": result["effective_history"]})
         clarification = result.get('clarification')

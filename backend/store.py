@@ -72,6 +72,46 @@ class Store:
     async def collections(self, user):
         return await self.access.collections(user)
 
+    async def ingestion_overview(self, user):
+        """One consistent, authorized view; totals never depend on the row cap."""
+        from .ingestion_status import public_job
+        async with self.pool.acquire() as db, db.transaction(isolation='repeatable_read', readonly=True):
+            collections = await db.fetch(self.access.permitted_sql + """,
+                counts AS (
+                  SELECT d.collection_id,count(*) AS total_count,
+                    count(*) FILTER(WHERE d.status='processed') AS document_count,
+                    count(*) FILTER(WHERE d.status='pending') AS queued_count,
+                    count(*) FILTER(WHERE d.status='processing') AS running_count,
+                    count(*) FILTER(WHERE d.status='failed') AS failed_count
+                  FROM documents d JOIN permitted p ON p.id=d.collection_id AND p.can_read
+                  WHERE d.status<>'deleted' GROUP BY d.collection_id
+                )
+                SELECT p.*,COALESCE(c.total_count,0) AS total_count,
+                  COALESCE(c.document_count,0) AS document_count,
+                  COALESCE(c.queued_count,0) AS queued_count,
+                  COALESCE(c.running_count,0) AS running_count,
+                  COALESCE(c.failed_count,0) AS failed_count,
+                  COALESCE(c.queued_count+c.running_count,0) AS pending_count
+                FROM permitted p LEFT JOIN counts c ON c.collection_id=p.id
+                WHERE p.can_read ORDER BY p.kind,p.name,p.id
+            """, user, DEFAULT_ORG)
+            jobs = await db.fetch(self.access.permitted_sql + """,
+                latest AS (
+                  SELECT DISTINCT ON (j.collection_id,j.document_id)
+                    j.id,j.collection_id,j.document_id,j.status,j.stage,j.error,j.updated_at,
+                    d.title,d.filename,d.folder,(j.user_id=$1) AS mine
+                  FROM jobs j JOIN permitted p ON p.id=j.collection_id AND p.can_read
+                    JOIN documents d ON d.collection_id=j.collection_id AND d.id=j.document_id
+                  WHERE d.status<>'deleted'
+                  ORDER BY j.collection_id,j.document_id,j.created_at DESC,j.id DESC
+                )
+                SELECT * FROM latest ORDER BY
+                  CASE status WHEN 'processing' THEN 0 WHEN 'pending' THEN 1 WHEN 'failed' THEN 2 ELSE 3 END,
+                  updated_at DESC,id LIMIT 501
+            """, user, DEFAULT_ORG)
+        return {'collections': [serial(row) for row in collections],
+                'jobs': [public_job(row) for row in jobs[:500]], 'truncated': len(jobs)>500}
+
     async def create_collection(self,user,name,kind,description=''):
         if not isinstance(name,str) or not isinstance(description,str) or not isinstance(kind,str):
             raise HTTPException(422,'Naam, beschrijving en soort moeten tekst zijn.')

@@ -1,5 +1,4 @@
 """Audited organisation administration, shared by the dashboard and host CLI."""
-import re
 from uuid import uuid4
 from typing import Literal
 from contextlib import asynccontextmanager
@@ -7,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from fastapi import HTTPException
 from .config import DEFAULT_ORG
 from .store import uid, serial
+from .email_domains import allowed_email
 
 
 class Command(BaseModel):
@@ -54,9 +54,9 @@ class Administration:
         return instance
 
     def email(self, value):
-        normalized = value.strip().lower()
-        if not re.fullmatch(r'[^\s@]+@' + re.escape(self.store.settings.allowed_domain), normalized):
-            raise HTTPException(422, f'Gebruik een geldig {self.store.settings.allowed_domain}-e-mailadres.')
+        normalized = allowed_email(value, self.store.settings.allowed_domains)
+        if normalized is None:
+            raise HTTPException(422, 'Gebruik een geldig e-mailadres van ' + ', '.join(self.store.settings.allowed_domains) + '.')
         return normalized
 
     async def authorize(self, db):

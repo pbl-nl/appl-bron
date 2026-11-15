@@ -1,6 +1,7 @@
 import type { QueryRequest } from '@/api/lightrag'
 
 export const experimentalSettingsOff: Partial<QueryRequest> = {
+  metadata_route: 'off',
   intent_policy: 'current',
   table_passage_policy: 'current',
   method_reservation_policy: 'current',
@@ -14,6 +15,7 @@ export const experimentalSettingsOff: Partial<QueryRequest> = {
 // a switch to a route that cannot execute them.
 export function normalizeExperimentalSettings<T extends Partial<QueryRequest>>(settings: T): T {
   const next = { ...settings }
+  next.metadata_route = next.metadata_route === 'verified-v1' ? 'verified-v1' : 'off'
   next.intent_policy ??= 'current'
   next.table_passage_policy ??= 'current'
   next.method_reservation_policy ??= 'current'

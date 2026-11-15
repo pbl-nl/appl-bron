@@ -194,6 +194,7 @@ export type QueryRequest = {
   method_reservation_policy?: 'current' | 'selected-documents-v1'
   temporal_policy?: 'current' | 'research'
   context_strategy?: 'none' | 'metadata' | 'structured' | 'adaptive'
+  metadata_route?: 'off' | 'verified-v1'
   query_policy?: 'current' | 'bounded' | 'original_fast'
   query_fusion?: 'current' | 'family'
   context_lexical?: boolean

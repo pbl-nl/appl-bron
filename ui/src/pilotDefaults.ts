@@ -2,6 +2,7 @@ import type { QueryRequest } from '@/api/lightrag'
 
 // Tested profile: checks/realistic-evaluation/deployment.json
 export const pilotDefaults: Partial<QueryRequest> = {
+  "metadata_route": "off",
   "use_paths": true,
   "mode": "mix",
   "top_k": 40,

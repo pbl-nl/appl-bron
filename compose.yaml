@@ -15,7 +15,7 @@ services:
       timeout: 5s
       retries: 10
   app:
-    image: bron-collections:4.0.1
+    image: bron-collections:4.1.0
     build: .
     restart: unless-stopped
     init: true
@@ -35,6 +35,7 @@ services:
       BRON_SHARED_EMBEDDING_API_KEY: ${BRON_SHARED_EMBEDDING_API_KEY:-}
       BRON_ACCESS_CONFIG: /run/secrets/access.json
       BRON_ALLOWED_HOSTS: ${BRON_ALLOWED_HOSTS:?Set the public hostname},127.0.0.1,localhost
+      BRON_ALLOWED_DOMAINS: ${BRON_ALLOWED_DOMAINS-${BRON_ALLOWED_DOMAIN-scp.nl,pbl.nl,uu.nl}}
       BRON_ADMIN_EMAILS: ${BRON_ADMIN_EMAILS:?Set the organisation administrators}
       BRON_MAX_CONCURRENT: ${BRON_MAX_CONCURRENT:-20}
       BRON_PER_USER_CONCURRENT: ${BRON_PER_USER_CONCURRENT:-2}

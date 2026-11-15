@@ -1,0 +1,49 @@
+{
+  "protocol": "metadata-component-2026-11-15-v1",
+  "kind": "Offline known-corpus component comparison, no generated answers",
+  "source_files": {
+    "corpus.json": "f5695bd8e39a466d0d17a1eaa91dc1811f0940ea0d531627de5f639f39492ef0",
+    "questions.json": "537d73822f8dac11376844ec4b7b659fd4001648cc179fe7b9b951fe2ee12661",
+    "experiment.py": "653f3d1d4fa368de44cc61409cfcd3d46ded99efcfa6ffafd20e68f86d1cf84f",
+    "freeze_corpus.py": "363468e2c0e3767e903af3bfd7109e7cde77d3a231434eeeea2a8af530fdaac3"
+  },
+  "production_source": {
+    "evidence_retrieval.py": "145fdd9cc5db444af98e03d1126e7581855b6337bd5d05a12ad13dd1b16a1498",
+    "passage_units.py": "9aa3995c7766f07dd892a526dab65add9cb329f6f7a356f75472f01f602b5ea1",
+    "text_matching.py": "3b3a8ca84483e2d4f795508fefe64f03821592ba92c726ebeb8e3eb3f1e961bb",
+    "path_context.py": "cf46274d4b71413baf9401fe9485a86e48e63ec394390406ebc3746ae02e62a1",
+    "research_table_passages.py": "f91ee40ddaba716656a8cf38668c8707674939ee9eac099830e7617227f24421"
+  },
+  "chunks_sha256": "0bae6f7d96237094e4be7d2494c3eeb41915748ac873bb05a7b299667731b86e",
+  "source_pdf_count": 10,
+  "source_pdf_pages": 650,
+  "input_chunks": 565,
+  "canonical_chunks": 529,
+  "passages": 3248,
+  "questions": 31,
+  "verified_gold_atoms": 70,
+  "arms": [
+    "baseline_off",
+    "baseline_on",
+    "flat_off",
+    "flat_on",
+    "graph_off",
+    "graph_on"
+  ],
+  "budgets": [
+    2000,
+    4000
+  ],
+  "maximum_passages": 12,
+  "tokenizer": "cl100k_base",
+  "model_calls": 0,
+  "embedding_calls": 0,
+  "router": "query-text rules only; no gold/IDs; metadata only for explicit bibliographic intent, normal fallback otherwise",
+  "curation": "Manual corpus bibliography; exact names and pages verified before any rankings; not automated extraction",
+  "metrics": "Original passage gold-atom recall and complete evidence, context tokens; no answer accuracy/quality",
+  "dependencies": {
+    "pypdf": "6.21.4",
+    "networkx": "3.7",
+    "tiktoken": "0.14.0"
+  }
+}
