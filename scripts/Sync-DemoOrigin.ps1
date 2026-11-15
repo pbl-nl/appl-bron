@@ -22,7 +22,7 @@ try {
     $verified = Invoke-RestMethod -Uri $endpoint -Headers $headers -TimeoutSec 30
     $actual = @($verified.result.bindings | Where-Object name -eq 'BRON_ORIGIN')
     if (!$verified.success -or $actual.Count -ne 1 -or $actual[0].text -ne $Origin) { throw 'Readback failed' }
-    $record = @{version='4.3.0';public_url=('https://'+$config.public_hostname+'/webui/');origin=$Origin;previous_origin=if($old.Count){$old[0].text}else{$null};verified_at=[DateTime]::UtcNow.ToString('o')}
+    $record = @{version='4.3.1';public_url=('https://'+$config.public_hostname+'/webui/');origin=$Origin;previous_origin=if($old.Count){$old[0].text}else{$null};verified_at=[DateTime]::UtcNow.ToString('o')}
     $record | ConvertTo-Json | Set-Content -LiteralPath (Join-Path (Split-Path $PSScriptRoot) 'var/logs/demo-deployment.json')
     Write-Output 'Cloudflare origin updated and read back successfully.'
 } catch { throw 'Cloudflare update failed. Check connectivity and the scoped Worker credential; no success is assumed.' }

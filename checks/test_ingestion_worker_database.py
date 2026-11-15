@@ -52,7 +52,9 @@ class ProviderHandler(BaseHTTPRequestHandler):
                 if self.server.active == 2 and self.server.auto_release:
                     self.server.release.set()
             # Each tiny report has one chunk; overlap requires two worker processes.
-            self.server.release.wait(8)
+            # Only the test releases responses. A wall-clock timeout could let
+            # a report finish while the test is trying to interrupt its request.
+            self.server.release.wait()
             with self.server.lock:
                 self.server.active -= 1
             answer = '\n'.join([
@@ -101,7 +103,7 @@ class WorkerDatabaseTest(unittest.IsolatedAsyncioTestCase):
         provider = LocalProvider(auto_release=not interrupt)
         thread = threading.Thread(target=provider.serve_forever, daemon=True)
         thread.start()
-        store = pool = None
+        store = pool = blocker = transaction = None
         try:
             endpoint = f'http://127.0.0.1:{provider.server_port}/v1'
             settings = Settings(database_url=dsn.rsplit('/', 1)[0] + '/' + database,
@@ -120,12 +122,27 @@ class WorkerDatabaseTest(unittest.IsolatedAsyncioTestCase):
                 path.write_bytes(content)
                 files.append((path.name, path, hashlib.sha256(content).hexdigest()))
             await enqueue(store, 'worker-fixture', collection['id'], files)
+            # Ordinary job writes can remain open while a child starts/restarts.
+            # This permits worker DML but exposes unnecessary schema migrations.
+            blocker = await store.pool.acquire()
+            transaction = blocker.transaction()
+            await transaction.start()
+            await blocker.execute('LOCK TABLE jobs IN ROW EXCLUSIVE MODE')
             pool = IngestionWorkers(settings, poll_interval=.1)
             pool.start()
+
+            async def assert_no_worker_schema_lock():
+                waiting = await store.pool.fetchval("""SELECT EXISTS(
+                    SELECT 1 FROM pg_locks WHERE relation='jobs'::regclass
+                    AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
+                    AND mode IN ('ShareLock','ShareRowExclusiveLock','AccessExclusiveLock')
+                    AND NOT granted)""")
+                self.assertFalse(waiting, 'Worker startup must not migrate tables used by active jobs.')
 
             if interrupt:
                 async def wait_for_dispatch():
                     while provider.active < 2:
+                        await assert_no_worker_schema_lock()
                         await asyncio.sleep(.025)
                 await asyncio.wait_for(wait_for_dispatch(), timeout=30)
                 children = list(pool.processes.values())
@@ -141,6 +158,7 @@ class WorkerDatabaseTest(unittest.IsolatedAsyncioTestCase):
 
             async def wait_for_jobs():
                 while True:
+                    await assert_no_worker_schema_lock()
                     rows = await store.pool.fetch('SELECT status,error FROM jobs ORDER BY created_at')
                     if all(row['status'] in {'complete', 'failed'} for row in rows):
                         return rows
@@ -164,6 +182,9 @@ class WorkerDatabaseTest(unittest.IsolatedAsyncioTestCase):
             self.assertLessEqual(connections, 4)
         finally:
             provider.release.set()
+            if transaction:
+                await transaction.rollback()
+                await store.pool.release(blocker)
             if pool:
                 await pool.close()
             if store:

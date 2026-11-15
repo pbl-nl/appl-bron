@@ -17,7 +17,7 @@ Batch currently supports direct OpenAI `gpt-6-luna` and `gpt-6-sol` with `text-e
 
 ## Restart and retry
 
-The launcher owns two independent ingestion workers by default. Closing the browser does not stop them. Cleanly stopping BRON cancels local work; verified extraction and model results remain private to the job. On restart, BRON rebuilds the temporary LightRAG index from those results and sends only missing requests.
+The launcher owns two independent ingestion workers by default. The API process initializes the database schema before spawning them; workers and replacements connect without repeating migrations against active jobs. Closing the browser does not stop them. Cleanly stopping BRON cancels local work; verified extraction and model results remain private to the job. On restart, BRON rebuilds the temporary LightRAG index from those results and sends only missing requests.
 
 Submitted batches continue at OpenAI while BRON is closed. BRON must run again to retrieve results and submit dependent stages. A completed index is published in one transaction after validating document existence and current worker ownership.
 

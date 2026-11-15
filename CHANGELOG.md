@@ -2,6 +2,13 @@
 
 [Home](README.md) · [Release process](CONTRIBUTING.md)
 
+## 4.3.1 - worker startup correction, 15 November 2026
+
+- Initialize the database schema in the API parent before spawning workers. Child workers and replacements connect without repeating migrations, avoiding table-lock conflicts with active ingestion.
+- Exercise both real-worker tests while an ordinary job-table write lock is held. Keep interrupted fixture responses blocked until explicitly released so machine timing cannot turn an interrupted request into a completed report.
+
+The 4.3.0 changes were merged, but its post-merge validation exposed this race and prevented publication. This patch retains those changes and requires no re-indexing. See [release checks](docs/RELEASE_CHECKS.md).
+
 ## 4.3.0 - resumable ingestion and optional Batch processing, 15 November 2026
 
 - Add Quick / Can wait upload modes for files and folders, with Dutch/English explanations, accessible controls and honest waiting states. Preserve the selected mode on retry.

@@ -2,6 +2,23 @@
 
 [Home](../README.md) · [Changelog](../CHANGELOG.md) · [Release process](../CONTRIBUTING.md)
 
+## BRON 4.3.1 - worker startup correction, 15 November 2026
+
+The 4.3.0 PR checks passed, but post-merge run `43762489995` found a worker
+migration/job-claim deadlock and an interruption test that could outlive its fake
+provider's eight-second wait. Publication stopped before creating a release.
+
+The real-worker fixture now holds an ordinary job-table write lock during startup,
+processing and restart. The unfixed code failed in 4.744 seconds with a blocked
+schema lock; the connection-only worker path passed in 7.664 seconds. The API
+parent still performs normal initialization/migrations. Provider fixtures wait for
+explicit release, including on cleanup, so delayed scheduling cannot silently
+complete an intentionally interrupted request.
+
+The 37 focused worker, ingestion execution and local starter tests passed in
+52.247 seconds. The three versioned PowerShell entry points parse. The full GitHub
+validation and packaging workflow gates publication of this patch release.
+
 ## BRON 4.3.0 - resumable ingestion and Batch processing, 15 November 2026
 
 | Check | Result |
