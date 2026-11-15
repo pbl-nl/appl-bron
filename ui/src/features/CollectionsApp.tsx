@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import ThemeProvider from '@/components/ThemeProvider'
 import Button from '@/components/ui/Button'
-import RetrievalTesting from './RetrievalTesting'
+import QueryChat from './QueryChat'
 const Administration = lazy(() => import('./Administration'))
 import type { ProviderStatus } from './ProviderSettings'
 const ProviderSettings = lazy(() => import('./ProviderSettings'))
@@ -1279,7 +1279,7 @@ export default function CollectionsApp() {
                   </span>
                 </div>
                 <div className="min-h-0 flex-1">
-                  <RetrievalTesting
+                  <QueryChat
                     key={chat.id}
                     session={{
                       initialMessages: chat.messages,

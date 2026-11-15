@@ -32,11 +32,11 @@ describe('conversation and source boundaries', () => {
     expect(serializeDocumentSelection([2, 2, 1], [1, 2])).toEqual([1, 2])
   })
   test('opens only same-origin source viewers in the pane', () => {
-    expect(sourcePanelUrl('/bron?bewijs=passage-abc', 'http://localhost:9621')).toBe(
+    expect(sourcePanelUrl('/bron?bewijs=passage-abc', 'http://127.0.0.1:9636')).toBe(
       '/bron?bewijs=passage-abc&embedded=1'
     )
     expect(
-      sourcePanelUrl('https://other.example/bron?bewijs=a', 'http://localhost:9621')
+      sourcePanelUrl('https://other.example/bron?bewijs=a', 'http://127.0.0.1:9636')
     ).toBeNull()
     expect(sourcePanelUrl('javascript:alert(1)')).toBeNull()
   })

@@ -28,3 +28,15 @@ The collections app no longer initializes the original LightRAG router or graph 
 - Removed the unused Arabic, French and Chinese locale resources after restricting the interface to the requested Dutch and English choices. Existing supported language choices are migrated and retained.
 
 Optional research features, graph exploration, saved conversations, runtime files and the outer historical workspace are retained. This cleanup reduces code and dependency surface; it does not claim a measured query-latency gain by itself. Current performance measurements are in [Performance](PERFORMANCE.md).
+
+## Focused follow-up, 15 November 2026
+
+- Renamed the frontend package to `bron-webui` and its production chat screen from `RetrievalTesting` to `QueryChat`; imports and the code map follow the new names.
+- Removed `evidence_candidates.py`: its `complete_candidates` function has no callers or imports in the active repository. Source preview and passage selection remain in their active modules.
+- Removed the unused `randomColor`, `throttle` and session-invalidation subscription helpers after checking all frontend references. Session validity handling remains active.
+- Restricted the Vite development proxy to the current `/health`, `/api` and `/pilot` route families; removed retired standalone LightRAG routes.
+- Corrected the stale demo version reference and old local port in source-link tests.
+
+The tracked-file hash scan found no byte-identical nonempty files. All production frontend modules remain reachable from the application entry point. Historical research archives and compatibility storage keys were retained.
+
+Validation: 62 interface tests (1053 assertions), 21 focused retrieval/package tests, frozen dependency installation, TypeScript and production build passed.

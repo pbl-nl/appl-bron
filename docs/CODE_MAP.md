@@ -63,7 +63,6 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `conversation_context.py` | Geschiedenis binnen budget en huidige bronscope brengen. |
 | `query_planning.py` | Plannerprompt en geldige, begrensde zoekplannen. |
 | `evidence_retrieval.py` | Scoping vóór ranking; fusie van lexicale/vector/media/graafresultaten; selectie en bewijscontext. Catalogus en vectoradapter worden expliciet aangeleverd. |
-| `evidence_candidates.py` | Gedeelde kandidaatopbouw en selectorcontract. |
 | `candidate_previews.py` | Brongebonden kandidaatpreviews, waaronder de behouden optionele previewvariant. |
 | `selection_context.py` | Begrensde, oorspronkelijke tekstvensters voor selectie. |
 | `text_matching.py` | Gedeelde Nederlandse stopwoorden en lexicalisatie. |
@@ -103,7 +102,7 @@ outline-, layout- en proportionprototypes staan alleen in de historische back-up
 | `ui/src/main.tsx` | Start alleen de collections-app. |
 | `ui/src/features/CollectionsApp.tsx` | Applicatieshell, collectie-/documentbeheer, sleutelinstelling en gespreksnavigatie. |
 | `ui/src/features/IngestionOverview.tsx`, `ui/src/hooks/useIngestionMonitor.ts` | Verwerkingsstatus over toegankelijke collecties volgen tijdens navigatie, met veilige foutmeldingen en opnieuw proberen. |
-| `ui/src/features/RetrievalTesting.tsx` | Vraag-/antwoordflow, streaming, geschiedenis en requestinstellingen. |
+| `ui/src/features/QueryChat.tsx` | Vraag-/antwoordflow, streaming, geschiedenis en requestinstellingen. |
 | `ui/src/features/CollectionGraph.tsx` | Huidige collectie-kennisgraaf. |
 | `ui/src/features/Administration.tsx` | Beheer van accounts, groepen en collectierechten. |
 | `ui/src/api/collections.ts` | Geautoriseerde collectie-API. |
