@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 import os
 from pathlib import Path
 from uuid import UUID
+from .email_domains import normalize_domains
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ORG = UUID('c3cbcfc8-982c-41a2-a110-4fa84848b784')
@@ -18,7 +19,10 @@ class Settings:
     embedding_api_base: str = field(default_factory=lambda: os.getenv('BRON_EMBEDDING_API_BASE', os.getenv('BRON_API_BASE', 'https://api.openai.com/v1')))
     embedding_model: str = field(default_factory=lambda: os.getenv('BRON_EMBEDDING_MODEL', 'text-embedding-3-small'))
     shared_embedding_api_key: str = field(default_factory=lambda: os.getenv('BRON_SHARED_EMBEDDING_API_KEY', ''))
-    allowed_domain: str = field(default_factory=lambda: os.getenv('BRON_ALLOWED_DOMAIN', 'scp.nl'))
+    # Keep the singular option for existing deployments. The plural setting
+    # takes precedence; with neither configured, allow the three partner domains.
+    allowed_domain: str | None = field(default_factory=lambda: os.getenv('BRON_ALLOWED_DOMAIN'))
+    allowed_domains: tuple | str | None = field(default_factory=lambda: os.getenv('BRON_ALLOWED_DOMAINS'))
     admin_emails: tuple = field(default_factory=lambda: tuple(e.strip().lower() for e in os.getenv('BRON_ADMIN_EMAILS','').split(',') if e.strip()))
     access_config: str = field(default_factory=lambda: os.getenv('BRON_ACCESS_CONFIG',''))
     dev_user: str = field(default_factory=lambda: os.getenv('BRON_DEV_USER',''))
@@ -34,6 +38,8 @@ class Settings:
     def __post_init__(self):
         import json
         from cryptography.fernet import Fernet
+        self.allowed_domains = normalize_domains(self.allowed_domains if self.allowed_domains is not None else self.allowed_domain)
+        self.allowed_domain = self.allowed_domains[0]
         Fernet(self.encryption_key.encode())
         if not 1<=self.max_concurrent<=100 or not 1<=self.per_user_concurrent<=self.max_concurrent or not 1<=self.ingestion_workers<=8:
             raise ValueError('Invalid concurrency limits.')

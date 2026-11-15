@@ -98,15 +98,18 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
               {!collectionMode&&<option value="legacy" disabled={querySettings.document_ids != null}>Eerdere LightRAG + PathRAG-aanpak (alle publicaties)</option>}
             </select>
             {querySettings.retrieval_strategy && querySettings.retrieval_strategy !== 'legacy' && <>
-              <p className="rounded bg-muted p-2 leading-relaxed">Elke zoekronde zoekt in tekst én beschikbare tabellen. Alleen relevante bronnen worden opgenomen. De vraag bepaalt of extra aandacht voor methoden of cijfers nodig is.</p>
-              <details className="rounded border p-3" open>
+              <details className="rounded bg-muted p-2 leading-relaxed">
+                <summary className="w-fit cursor-pointer font-medium">Over deze zoekaanpak</summary>
+                <p className="mt-2 text-muted-foreground">BRON zoekt in tekst en beschikbare tabellen. Je vraag bepaalt of extra aandacht voor methoden of cijfers nodig is.</p>
+              </details>
+              <details className="rounded border p-3">
                 <summary className="cursor-pointer font-semibold">Fijnmazige instellingen</summary>
                 <div className="mt-3 flex flex-col gap-2">
                   <label htmlFor="evidence-budget" className="font-medium">Maximaal bronbudget</label>
                   <select id="evidence-budget" className="rounded border bg-background p-2" value={querySettings.evidence_budget ?? 24000} onChange={event => handleChange('evidence_budget', Number(event.target.value))}>
                     {[8000, 12000, 18000, 24000, 32000, 40000].map(value => <option key={value} value={value}>{value.toLocaleString('nl-NL')} tokens</option>)}
                   </select>
-                  <p className="text-muted-foreground leading-relaxed">Een bovengrens voor bronpassages en volledige tabellen; meer ruimte garandeert geen beter antwoord. Gespreksgeschiedenis heeft een apart budget.</p>
+                  <p className="text-muted-foreground leading-relaxed">Meer bronruimte garandeert geen beter antwoord.</p>
                   <label htmlFor="answer-preference" className="mt-2 font-medium">Antwoordvorm</label>
                   <select id="answer-preference" className="rounded border bg-background p-2" value={querySettings.response_type || researchResponseType} onChange={event => handleChange('response_type', event.target.value)}>
                     <option value={researchResponseType}>Onderzoeksantwoord (circa 300 woorden)</option>
@@ -116,7 +119,7 @@ export default function QuerySettings({collectionMode=false}:{collectionMode?:bo
                   </select>
                   <label htmlFor="research-preferences" className="mt-2 font-medium">Aanvullende instructies</label>
                   <textarea id="research-preferences" className="min-h-24 rounded border bg-background p-2 leading-relaxed" value={querySettings.user_prompt || ''} onChange={event => handleChange('user_prompt', event.target.value)} placeholder="Bijvoorbeeld: licht verschillen tussen doelgroepen toe." />
-                  <p className="text-muted-foreground leading-relaxed">De regels voor brongebruik, Nederlandse antwoorden en het niet zelf berekenen van tabelwaarden blijven gelden.</p>
+                  <p className="text-muted-foreground leading-relaxed">BRON blijft bronverwijzingen gebruiken.</p>
                 </div>
               </details>
               <details className="rounded border p-3">

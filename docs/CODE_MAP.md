@@ -24,9 +24,10 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `run.py` | Configuratie laden en Uvicorn starten; lokale poort 9635. |
 | `Start-BRON.vbs`, `Start-Local.cmd`, `Stop-Local.cmd`, `scripts/local_starter.py` | Lokale start, browserinrichting, PostgreSQL en stoppen; eigen configuratie op poort 9636. |
 | `Start-Collections.ps1` | Bestaande lokale PostgreSQL en app starten, versie controleren, logs bewaren. |
+| `Start-Demo.cmd`, `scripts/Start-Demo.ps1` | Voorbereide demo-host starten vanuit Windows, met versie- en toegangscontrole voordat de tunnel wordt gepubliceerd. |
 | `backend/app.py` | FastAPI-lifecycle, geautoriseerde collectie-/document-/chat-/query-/bronroutes en streaming. |
 | `backend/config.py` | Instellingen, vaste organisatie-/collectie-ID's en configuratievalidatie. |
-| `backend/version.py` | Release-identiteit 4.0.1 voor de API. |
+| `backend/version.py` | Release-identiteit 4.1.0 voor de API. |
 | `backend/store.py` | PostgreSQL-transacties, collecties, documenten, chats, credentials, jobs, usage en queryleases. |
 | `backend/schema.sql` | Basisschema en indexen voor de collectieapp. |
 | `backend/access_schema.sql` | Migratie voor accounts, groepen, toegangsrechten en beheerlogboek. |
@@ -34,10 +35,14 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `backend/administration.py` | Gedeelde beheeroperaties voor dashboard en CLI, conflictcontrole en audit. |
 | `admin.py` | Vertrouwde server-CLI voor dezelfde beheeroperaties. |
 | `access_auth.py` | Verifieert Cloudflare Access JWT's en maakt stabiele gebruikersidentiteiten. |
+| `backend/email_domains.py` | Exacte domeincontrole voor aanmelding en accountbeheer; standaard SCP, PBL en UU. |
 | `backend/identity.py` | Het kleine gedeelde `Principal`-waardetype; geen opslagafhankelijkheid. |
 | `backend/provider.py` | Providerclient per gebruiker/verzoek, chat/embeddingbinding, tokenregistratie. |
 | `backend/runtime.py` | Collectie-snapshotcache per revisie, `DatabaseCatalog`, `DatabaseVectors` en request-local `DatabaseQueries`. |
+| `backend/metadata_router.py`, `backend/verified_bibliography.json` | Optionele bibliografische zoekroute met gecontroleerde PDF-hashes, toegestane bronscope en oorspronkelijke citeerbare passages; standaard uit. |
 | `backend/ingestion.py` | Upload/mapimport, veilige paden, hash-deduplicatie, jobleases en indexpublicatie. LightRAG-bestandsopslag is hier tijdelijk scratch en blijft nodig. |
+| `backend/ingestion_status.py` | Veilige openbare verwerkingsmeldingen zonder ruwe parser- of providerfouten. |
+| `scripts/copy_collection.py` | Gecontroleerde overdracht van een bestaande PDF-organisatiecollectie naar een lege doelcollectie, met behoud van de index en hashcontrole. |
 | `backend/graph.py` | Begrensde, doorzoekbare kennisgraaf voor de collectie-interface. |
 | `backend/input_security.py` | Controleert gebruikersinvoer vóór providercalls. |
 | `backend/input_security_patterns.json` | Gedeelde patroondefinities voor backend en frontend. |
@@ -91,6 +96,7 @@ outline-, layout- en proportionprototypes staan alleen in de historische back-up
 | --- | --- |
 | `ui/src/main.tsx` | Start alleen de collections-app. |
 | `ui/src/features/CollectionsApp.tsx` | Applicatieshell, collectie-/documentbeheer, sleutelinstelling en gespreksnavigatie. |
+| `ui/src/features/IngestionOverview.tsx`, `ui/src/hooks/useIngestionMonitor.ts` | Verwerkingsstatus over toegankelijke collecties volgen tijdens navigatie, met veilige foutmeldingen en opnieuw proberen. |
 | `ui/src/features/RetrievalTesting.tsx` | Vraag-/antwoordflow, streaming, geschiedenis en requestinstellingen. |
 | `ui/src/features/CollectionGraph.tsx` | Huidige collectie-kennisgraaf. |
 | `ui/src/features/Administration.tsx` | Beheer van accounts, groepen en collectierechten. |

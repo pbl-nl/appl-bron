@@ -28,17 +28,25 @@ bij de modelprovider. De hoeveelheid documenten bepaalt de opslaggroei.
    Met Python: `from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())`.
    Deel echte sleutels alleen via het afgesproken beveiligde kanaal.
 3. Zet het publieke domein in `BRON_ALLOWED_HOSTS` en de beheerders in
-   `BRON_ADMIN_EMAILS` (kommagescheiden geverifieerde SCP-adressen). Dit maakt
+   `BRON_ADMIN_EMAILS` (kommagescheiden geverifieerde adressen uit de toegestane domeinen). Dit maakt
    alleen ontbrekende accounts aan; bestaande rollen worden daarna via het
    dashboard of de CLI beheerd. Zie [ADMINISTRATION.md](ADMINISTRATION.md).
 4. Maak `secrets/access.json` op basis van `access.example.json` met het bestaande
    Cloudflare Access-teamdomein en de application audience. De app verifieert het
-   ondertekende JWT en staat geverifieerde `scp.nl`-identiteiten toe.
+   ondertekende JWT. `BRON_ALLOWED_DOMAINS=scp.nl,pbl.nl,uu.nl` staat uitsluitend
+   geverifieerde adressen uit deze exacte domeinen toe; subdomeinen en gelijkende
+   domeinnamen worden niet toegelaten. Zonder domeinconfiguratie geldt dezelfde lijst.
+   Een bestaande `BRON_ALLOWED_DOMAIN` blijft als enkelvoudige instelling geldig;
+   `BRON_ALLOWED_DOMAINS` heeft voorrang. Lege of wildcardinstellingen stoppen de start.
 5. Plaats TLS en Cloudflare Access vóór de app. De origin is standaard uitsluitend
    via de loopbackpoort bereikbaar; de database heeft geen gepubliceerde poort.
    Laat de reverse proxy het originele Host en de Access assertion doorgeven.
    Houd streaming ingeschakeld, buffering uit en de proxytimeout ruim genoeg
    voor zoek- en antwoordstappen (bijvoorbeeld 300 seconden).
+   Pas ook de bestaande Access-Allow-policy aan: **Include → Emails ending in**
+   bevat `@scp.nl`, `@pbl.nl` en `@uu.nl` als alternatieven. Behoud de bestaande
+   loginmethode, vereisten, audience en sessieduur. Voeg geen algemene Include-regel
+   voor iedereen of alleen een loginmethode toe: die zou de domeinbeperking omzeilen.
 6. Stel `BRON_SHARED_API_KEY` in als er een organisatiesleutel beschikbaar is.
    De gebruiker kan in BRON een eigen sleutel bewaren. Zonder een van beide
    kan die gebruiker wel navigeren, maar geen nieuwe vragen of ingestion starten.
@@ -53,6 +61,12 @@ Gebruik `BRON_DEV_USER` en `BRON_DEV_INHERIT_API_KEY` uitsluitend in de bestaand
 lokale ontwikkelomgeving. Ze zijn bewust afwezig uit Compose. Ontbrekende
 authenticatieconfiguratie stopt het opstarten. De database bevat een startschema
 en één lege organisatiecollectie; de bestaande corpusdata worden apart overgedragen.
+
+Cloudflare's standaard application-JWT bevat een door de identity provider
+geverifieerde `email`, maar geen verplicht `email_verified`-veld. BRON behoudt
+de controles op RS256-handtekening, issuer, audience, geldigheid en subject.
+Als `email_verified` expliciet aanwezig is (ook als custom OIDC-claim), moet het
+de boolean `true` zijn. De lokale loopbackmodus blijft onafhankelijk van deze domeinlijst.
 
 De app heeft uitgaand HTTPS nodig naar de geconfigureerde modelprovider en de
 Cloudflare Access JWKS-endpoint. Tokenizerbestanden worden tijdens de imagebuild

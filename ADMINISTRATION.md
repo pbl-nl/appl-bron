@@ -53,6 +53,10 @@ publiek: de hele organisatie. Pas dit zo nodig aan via Collectierechten.
 Productie gebruikt de bestaande **Cloudflare Access-aanmelding**: BRON verifieert
 de handtekening, geldigheid, audience en organisatie-identiteit van het JWT.
 SSO en eventueel MFA worden bij de organisatie/identity provider ingesteld.
+De standaard toegestane domeinen zijn exact `scp.nl`, `pbl.nl` en `uu.nl`.
+`BRON_ALLOWED_DOMAINS` kan deze lijst begrenzen; de bestaande enkelvoudige
+`BRON_ALLOWED_DOMAIN` blijft geldig wanneer geen meervoudige instelling is gezet.
+Dezelfde domeincontrole geldt voor accounts en groepsleden in het dashboard en de CLI.
 Nieuwe geldige organisatieaccounts krijgen standaard de rol Gebruiker, tenzij
 een administrator vooraf een andere rol heeft vastgelegd. Beperk de toegelaten
 accounts zo nodig ook in de Access-policy. Zie [DEPLOYMENT.md](DEPLOYMENT.md).

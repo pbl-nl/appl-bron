@@ -1,0 +1,695 @@
+{
+  "version": 1,
+  "status": "Known-corpus development diagnostics, not held out; frozen before first ranking run.",
+  "questions": [
+    {
+      "id": "b01",
+      "stratum": "bibliographic",
+      "query": "Wie staan als auteurs op de eigen titelpagina of het colofon van Bestaansonzekerheid vanuit de beleving van mensen?",
+      "gold_answer": "Vincent Walstra; Pauline van Romondt Vis; Thomas van der Molen; Wieke Blijleven; Anne Roeters",
+      "gold_atoms": [
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Vincent Walstra"
+        },
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Pauline van Romondt Vis"
+        },
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Thomas van der Molen"
+        },
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Wieke Blijleven"
+        },
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Anne Roeters"
+        }
+      ],
+      "gold_documents": [
+        1
+      ]
+    },
+    {
+      "id": "b02",
+      "stratum": "bibliographic",
+      "query": "Wie staan als auteurs op de eigen titelpagina of het colofon van Mantelzorg versterken met het oog op de toekomst?",
+      "gold_answer": "Sarah Hardus; Franziska de Koning; Roelof Schellingerhout",
+      "gold_atoms": [
+        {
+          "document": 2,
+          "page": 2,
+          "span": "Sarah Hardus"
+        },
+        {
+          "document": 2,
+          "page": 2,
+          "span": "Franziska de Koning"
+        },
+        {
+          "document": 2,
+          "page": 2,
+          "span": "Roelof Schellingerhout"
+        }
+      ],
+      "gold_documents": [
+        2
+      ]
+    },
+    {
+      "id": "b03",
+      "stratum": "bibliographic",
+      "query": "Wie staan als auteurs op de eigen titelpagina of het colofon van Belangrijkste bevindingen: De dagelijkse realiteit en (gewenste) ondersteuning van mantelzorgers met een grote zorgtaak?",
+      "gold_answer": "Alice de Boer; Inger Plaisier; Mirjam de Klerk; Evelien Eggink; Franziska de Koning; Anne Kuschel",
+      "gold_atoms": [
+        {
+          "document": 3,
+          "page": 1,
+          "span": "Alice de Boer"
+        },
+        {
+          "document": 3,
+          "page": 1,
+          "span": "Inger Plaisier"
+        },
+        {
+          "document": 3,
+          "page": 1,
+          "span": "Mirjam de Klerk"
+        },
+        {
+          "document": 3,
+          "page": 1,
+          "span": "Evelien Eggink"
+        },
+        {
+          "document": 3,
+          "page": 1,
+          "span": "Franziska de Koning"
+        },
+        {
+          "document": 3,
+          "page": 1,
+          "span": "Anne Kuschel"
+        }
+      ],
+      "gold_documents": [
+        3
+      ]
+    },
+    {
+      "id": "b04",
+      "stratum": "bibliographic",
+      "query": "Wie staan als auteurs op de eigen titelpagina of het colofon van Het heft in eigen handen?",
+      "gold_answer": "Crétien van Campen; Andries van den Broek; Jos de Haan; Kevin Wittenberg; Jurjen Iedema; Michiel Ras",
+      "gold_atoms": [
+        {
+          "document": 4,
+          "page": 2,
+          "span": "Crétien van Campen"
+        },
+        {
+          "document": 4,
+          "page": 2,
+          "span": "Andries van den Broek"
+        },
+        {
+          "document": 4,
+          "page": 2,
+          "span": "Jos de Haan"
+        },
+        {
+          "document": 4,
+          "page": 2,
+          "span": "Kevin Wittenberg"
+        },
+        {
+          "document": 4,
+          "page": 2,
+          "span": "Jurjen Iedema"
+        },
+        {
+          "document": 4,
+          "page": 2,
+          "span": "Michiel Ras"
+        }
+      ],
+      "gold_documents": [
+        4
+      ]
+    },
+    {
+      "id": "b05",
+      "stratum": "bibliographic",
+      "query": "Wie staan als auteurs op de eigen titelpagina of het colofon van Zet de mens centraal in de crisisaanpak?",
+      "gold_answer": "Karen van Oudenhoven-van der Zee; Kees Boersma",
+      "gold_atoms": [
+        {
+          "document": 5,
+          "page": 1,
+          "span": "Karen van Oudenhoven-van der Zee"
+        },
+        {
+          "document": 5,
+          "page": 1,
+          "span": "Kees Boersma"
+        }
+      ],
+      "gold_documents": [
+        5
+      ]
+    },
+    {
+      "id": "b06",
+      "stratum": "bibliographic",
+      "query": "Welke planbureaus maakten Reflectie brede welvaart: Prinsjesdag 2026?",
+      "gold_answer": "CPB, PBL en SCP.",
+      "gold_atoms": [
+        {
+          "document": 6,
+          "page": 2,
+          "span": "Een analyse van CPB, PBL en SCP"
+        }
+      ],
+      "gold_documents": [
+        6
+      ]
+    },
+    {
+      "id": "b07",
+      "stratum": "bibliographic",
+      "query": "Wie staan als auteurs op de eigen titelpagina of het colofon van Als we het opnieuw mochten ontwerpen?",
+      "gold_answer": "Mark Reijnders; Femke de Boer; Iris Korthagen; Peggy Schyns; Meike Huisman; Patricia van Echtelt",
+      "gold_atoms": [
+        {
+          "document": 7,
+          "page": 78,
+          "span": "Mark Reijnders"
+        },
+        {
+          "document": 7,
+          "page": 78,
+          "span": "Femke de Boer"
+        },
+        {
+          "document": 7,
+          "page": 78,
+          "span": "Iris Korthagen"
+        },
+        {
+          "document": 7,
+          "page": 78,
+          "span": "Peggy Schyns"
+        },
+        {
+          "document": 7,
+          "page": 78,
+          "span": "Meike Huisman"
+        },
+        {
+          "document": 7,
+          "page": 78,
+          "span": "Patricia van Echtelt"
+        }
+      ],
+      "gold_documents": [
+        7
+      ]
+    },
+    {
+      "id": "b08",
+      "stratum": "bibliographic",
+      "query": "Wie staan als auteurs op de eigen titelpagina of het colofon van Maatschappelijke organisaties en de herziening van de Participatiewet?",
+      "gold_answer": "Leonard van ’t Hul; Sarah Hardus; Dirk Postma",
+      "gold_atoms": [
+        {
+          "document": 8,
+          "page": 2,
+          "span": "Leonard van ’t Hul"
+        },
+        {
+          "document": 8,
+          "page": 2,
+          "span": "Sarah Hardus"
+        },
+        {
+          "document": 8,
+          "page": 2,
+          "span": "Dirk Postma"
+        }
+      ],
+      "gold_documents": [
+        8
+      ]
+    },
+    {
+      "id": "b09",
+      "stratum": "bibliographic",
+      "query": "Wie staan als auteurs op de eigen titelpagina of het colofon van De Wtmo en de ruimte voor het maatschappelijk middenveld?",
+      "gold_answer": "Leonard van ’t Hul; Fouzia Outmany; Henrike Hoogenraad; Maria Vliek",
+      "gold_atoms": [
+        {
+          "document": 9,
+          "page": 2,
+          "span": "Leonard van ’t Hul"
+        },
+        {
+          "document": 9,
+          "page": 2,
+          "span": "Fouzia Outmany"
+        },
+        {
+          "document": 9,
+          "page": 2,
+          "span": "Henrike Hoogenraad"
+        },
+        {
+          "document": 9,
+          "page": 2,
+          "span": "Maria Vliek"
+        }
+      ],
+      "gold_documents": [
+        9
+      ]
+    },
+    {
+      "id": "b10",
+      "stratum": "bibliographic",
+      "query": "Wie staan als auteurs op de eigen titelpagina of het colofon van Op zoek naar verbinding: perspectieven op het combineren van betaald werk en mantelzorg?",
+      "gold_answer": "Alice de Boer; Amber Daniëlle Zegers; Marjolein Broese van Groenou",
+      "gold_atoms": [
+        {
+          "document": 10,
+          "page": 2,
+          "span": "Alice de Boer"
+        },
+        {
+          "document": 10,
+          "page": 2,
+          "span": "Amber Daniëlle Zegers"
+        },
+        {
+          "document": 10,
+          "page": 2,
+          "span": "Marjolein Broese van Groenou"
+        }
+      ],
+      "gold_documents": [
+        10
+      ]
+    },
+    {
+      "id": "x01",
+      "stratum": "cross_report",
+      "query": "Welke rapporten in deze collectie vermelden Sarah Hardus als auteur op hun eigen titelpagina of colofon?",
+      "gold_answer": "Mantelzorg versterken met het oog op de toekomst; Maatschappelijke organisaties en de herziening van de Participatiewet",
+      "gold_atoms": [
+        {
+          "document": 2,
+          "page": 2,
+          "span": "Sarah Hardus"
+        },
+        {
+          "document": 8,
+          "page": 2,
+          "span": "Sarah Hardus"
+        }
+      ],
+      "gold_documents": [
+        2,
+        8
+      ]
+    },
+    {
+      "id": "x02",
+      "stratum": "cross_report",
+      "query": "Welke rapporten in deze collectie vermelden Franziska de Koning als auteur op hun eigen titelpagina of colofon?",
+      "gold_answer": "Mantelzorg versterken met het oog op de toekomst; Belangrijkste bevindingen: De dagelijkse realiteit en (gewenste) ondersteuning van mantelzorgers met een grote zorgtaak",
+      "gold_atoms": [
+        {
+          "document": 2,
+          "page": 2,
+          "span": "Franziska de Koning"
+        },
+        {
+          "document": 3,
+          "page": 1,
+          "span": "Franziska de Koning"
+        }
+      ],
+      "gold_documents": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "x03",
+      "stratum": "cross_report",
+      "query": "Welke rapporten in deze collectie vermelden Alice de Boer als auteur op hun eigen titelpagina of colofon?",
+      "gold_answer": "Belangrijkste bevindingen: De dagelijkse realiteit en (gewenste) ondersteuning van mantelzorgers met een grote zorgtaak; Op zoek naar verbinding: perspectieven op het combineren van betaald werk en mantelzorg",
+      "gold_atoms": [
+        {
+          "document": 3,
+          "page": 1,
+          "span": "Alice de Boer"
+        },
+        {
+          "document": 10,
+          "page": 2,
+          "span": "Alice de Boer"
+        }
+      ],
+      "gold_documents": [
+        3,
+        10
+      ]
+    },
+    {
+      "id": "x04",
+      "stratum": "cross_report",
+      "query": "Welke rapporten in deze collectie vermelden Leonard van ’t Hul als auteur op hun eigen titelpagina of colofon?",
+      "gold_answer": "Maatschappelijke organisaties en de herziening van de Participatiewet; De Wtmo en de ruimte voor het maatschappelijk middenveld",
+      "gold_atoms": [
+        {
+          "document": 8,
+          "page": 2,
+          "span": "Leonard van ’t Hul"
+        },
+        {
+          "document": 9,
+          "page": 2,
+          "span": "Leonard van ’t Hul"
+        }
+      ],
+      "gold_documents": [
+        8,
+        9
+      ]
+    },
+    {
+      "id": "x05",
+      "stratum": "bibliographic",
+      "query": "Wie staat als laatste auteur op de titelpagina van Het heft in eigen handen?",
+      "gold_answer": "Michiel Ras.",
+      "gold_atoms": [
+        {
+          "document": 4,
+          "page": 2,
+          "span": "Michiel Ras"
+        }
+      ],
+      "gold_documents": [
+        4
+      ]
+    },
+    {
+      "id": "x06",
+      "stratum": "bibliographic",
+      "query": "Wat is de gedrukte titel van Maatschappelijke organisaties en de herziening van de Participatiewet?",
+      "gold_answer": "De Participatiewet en de ruimte voor het maatschappelijk middenveld.",
+      "gold_atoms": [
+        {
+          "document": 8,
+          "page": 2,
+          "span": "De Participatiewet en de ruimte voor het maatschappelijk middenveld"
+        }
+      ],
+      "gold_documents": [
+        8
+      ]
+    },
+    {
+      "id": "p01",
+      "stratum": "passage_attribution",
+      "query": "In welk rapport staat: Een etnografisch en ontwerpend onderzoek naar immateriële aspecten en sociale processen van bestaansonzekerheid?",
+      "gold_answer": "Bestaansonzekerheid vanuit de beleving van mensen",
+      "gold_atoms": [
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Een etnografisch en ontwerpend onderzoek naar immateriële aspecten en sociale processen van bestaansonzekerheid"
+        }
+      ],
+      "gold_documents": [
+        1
+      ]
+    },
+    {
+      "id": "p02",
+      "stratum": "passage_attribution",
+      "query": "Welk rapport gebruikt weerbaarheid voor voorbereiding op een crisis en veerkracht voor handelen tijdens een crisis?",
+      "gold_answer": "Zet de mens centraal in de crisisaanpak",
+      "gold_atoms": [
+        {
+          "document": 5,
+          "page": 3,
+          "span": "veerkracht als kenmerk van het handelen tijdens een crisis"
+        }
+      ],
+      "gold_documents": [
+        5
+      ]
+    },
+    {
+      "id": "p03",
+      "stratum": "passage_attribution",
+      "query": "In welk rapport staat de omdenking van sectoraal naar situationeel?",
+      "gold_answer": "Als we het opnieuw mochten ontwerpen",
+      "gold_atoms": [
+        {
+          "document": 7,
+          "page": 26,
+          "span": "Van sectoraal naar situationeel"
+        }
+      ],
+      "gold_documents": [
+        7
+      ]
+    },
+    {
+      "id": "p04",
+      "stratum": "passage_attribution",
+      "query": "Welk rapport sprak betrokkenen vanuit het maatschappelijk middenveld en SZW in de periode 2023-2024 over de Participatiewetherziening?",
+      "gold_answer": "Maatschappelijke organisaties en de herziening van de Participatiewet",
+      "gold_atoms": [
+        {
+          "document": 8,
+          "page": 7,
+          "span": "Deze vonden plaats in de periode 2023-2024"
+        }
+      ],
+      "gold_documents": [
+        8
+      ]
+    },
+    {
+      "id": "s01",
+      "stratum": "substantive",
+      "query": "Welke percentages intensieve helpers en centrale verzorgers voelen zich ernstig belast, tegenover welk gemiddelde, in de belangrijkste bevindingen over mantelzorgers met een grote zorgtaak?",
+      "gold_answer": "28%, 19% en 11% gemiddeld.",
+      "gold_atoms": [
+        {
+          "document": 3,
+          "page": 5,
+          "span": "resp. 28% en 19%, tegen 11% gemiddeld"
+        }
+      ],
+      "gold_documents": [
+        3
+      ]
+    },
+    {
+      "id": "s02",
+      "stratum": "substantive",
+      "query": "Op welke vier waarden zijn de wensbeelden in Het heft in eigen handen gebaseerd?",
+      "gold_answer": "Gezondheid, verbondenheid, zelfstandigheid en zinvolheid.",
+      "gold_atoms": [
+        {
+          "document": 4,
+          "page": 6,
+          "span": "gezondheid, verbondenheid, zelfstandigheid en zinvolheid"
+        }
+      ],
+      "gold_documents": [
+        4
+      ]
+    },
+    {
+      "id": "s03",
+      "stratum": "substantive",
+      "query": "Over welke twee beleidsterreinen bevat Reflectie brede welvaart: Prinsjesdag 2026 aparte tekstkaders?",
+      "gold_answer": "Arbeidsmarkt en defensie.",
+      "gold_atoms": [
+        {
+          "document": 6,
+          "page": 6,
+          "span": "twee tekstkaders over de arbeidsmarkt en defensie"
+        }
+      ],
+      "gold_documents": [
+        6
+      ]
+    },
+    {
+      "id": "s04",
+      "stratum": "substantive",
+      "query": "Wanneer vonden interviews en focusgroepen voor het onderzoek naar de Participatiewetherziening plaats?",
+      "gold_answer": "2023-2024.",
+      "gold_atoms": [
+        {
+          "document": 8,
+          "page": 7,
+          "span": "Deze vonden plaats in de periode 2023-2024"
+        }
+      ],
+      "gold_documents": [
+        8
+      ]
+    },
+    {
+      "id": "s05",
+      "stratum": "substantive",
+      "query": "Van welke ministeries zijn ambtenaren betrokken bij de interviews en focusgroepen in het Wtmo-onderzoek?",
+      "gold_answer": "Justitie en Veiligheid (JenV) en Sociale Zaken en Werkgelegenheid (SZW).",
+      "gold_atoms": [
+        {
+          "document": 9,
+          "page": 6,
+          "span": "Justitie en Veiligheid"
+        },
+        {
+          "document": 9,
+          "page": 6,
+          "span": "Sociale Zaken en Werkgelegenheid"
+        }
+      ],
+      "gold_documents": [
+        9
+      ]
+    },
+    {
+      "id": "s06",
+      "stratum": "substantive",
+      "query": "Hoeveel respondenten vulden de twee enquêtes over werk en mantelzorg in Op zoek naar verbinding in?",
+      "gold_answer": "2375 respectievelijk 1039 respondenten.",
+      "gold_atoms": [
+        {
+          "document": 10,
+          "page": 8,
+          "span": "2375 respectievelijk 1039 respondenten"
+        }
+      ],
+      "gold_documents": [
+        10
+      ]
+    },
+    {
+      "id": "n01",
+      "stratum": "negative_role",
+      "query": "Staat Karen van Oudenhoven op de eigen auteurslijst van Bestaansonzekerheid vanuit de beleving van mensen?",
+      "gold_answer": "Nee; de eigen titelpagina noemt Walstra, Van Romondt Vis, Van der Molen, Blijleven en Roeters. De directeur tekent het voorwoord.",
+      "gold_atoms": [
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Vincent Walstra"
+        },
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Pauline van Romondt Vis"
+        },
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Thomas van der Molen"
+        },
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Wieke Blijleven"
+        },
+        {
+          "document": 1,
+          "page": 2,
+          "span": "Anne Roeters"
+        }
+      ],
+      "gold_documents": [
+        1
+      ]
+    },
+    {
+      "id": "n02",
+      "stratum": "negative_role",
+      "query": "Staat Edith Josten op de eigen titelpagina als auteur van Op zoek naar verbinding?",
+      "gold_answer": "Nee; de eigen titelpagina noemt Alice de Boer, Amber Daniëlle Zegers en Marjolein Broese van Groenou. Een verwijzing in een ander rapport wijkt hiervan af.",
+      "gold_atoms": [
+        {
+          "document": 10,
+          "page": 2,
+          "span": "Alice de Boer"
+        },
+        {
+          "document": 10,
+          "page": 2,
+          "span": "Amber Daniëlle Zegers"
+        },
+        {
+          "document": 10,
+          "page": 2,
+          "span": "Marjolein Broese van Groenou"
+        }
+      ],
+      "gold_documents": [
+        10
+      ]
+    },
+    {
+      "id": "n03",
+      "stratum": "negative_role",
+      "query": "Is Peggy Schyns alleen fotograaf en geen auteur van Als we het opnieuw mochten ontwerpen?",
+      "gold_answer": "Nee; zij is ook expliciet als auteur vermeld.",
+      "gold_atoms": [
+        {
+          "document": 7,
+          "page": 78,
+          "span": "Auteurs"
+        },
+        {
+          "document": 7,
+          "page": 78,
+          "span": "Peggy Schyns"
+        }
+      ],
+      "gold_documents": [
+        7
+      ]
+    },
+    {
+      "id": "n04",
+      "stratum": "unknown_author",
+      "query": "Welke rapporten in deze collectie zijn geschreven door Isaac Newton?",
+      "gold_answer": "Geen geverifieerde auteursrelatie in deze collectie.",
+      "gold_atoms": [],
+      "gold_documents": []
+    },
+    {
+      "id": "n05",
+      "stratum": "unknown_author",
+      "query": "Welke rapporten in deze collectie zijn geschreven door Charlotte van Hees?",
+      "gold_answer": "Geen geverifieerde auteursrelatie; voorwoorden maken iemand geen auteur van het rapport.",
+      "gold_atoms": [],
+      "gold_documents": []
+    }
+  ]
+}

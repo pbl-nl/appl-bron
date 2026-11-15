@@ -17,7 +17,10 @@ function Option({ id, label, checked, disabled = false, onChange, children }: {
         onChange={event => onChange(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-primary" />
       <span>{label}</span>
     </label>
-    <ul className="ml-6 mt-1 list-disc pl-3 text-muted-foreground leading-relaxed"><li>{children}</li></ul>
+    <details className="ml-6 mt-1 text-muted-foreground leading-relaxed">
+      <summary className="w-fit cursor-pointer rounded focus-visible:outline-2">Toelichting</summary>
+      <p className="mt-1">{children}</p>
+    </details>
   </div>
 }
 
@@ -27,7 +30,7 @@ export default function ExperimentalSettings() {
   const context = settings.context_strategy || 'none'
   const active = [context !== 'none', settings.intent_policy === 'clarify',
     settings.table_passage_policy === 'compact', settings.method_reservation_policy === 'selected-documents-v1',
-    settings.temporal_policy === 'research'].filter(Boolean).length
+    settings.temporal_policy === 'research', settings.metadata_route === 'verified-v1'].filter(Boolean).length
   return <details className="rounded border p-3" data-testid="experimental-settings">
     <summary className="cursor-pointer font-semibold leading-relaxed">
       Experimentele verbeteringen
@@ -35,6 +38,11 @@ export default function ExperimentalSettings() {
     </summary>
     <div className="mt-3 flex flex-col gap-4">
       <p className="text-muted-foreground leading-relaxed">Resultaat en tokengebruik verschillen per vraag. Je keuzes blijven bewaard.</p>
+      <Option id="experiment-metadata-route" label="Vragen over auteurs gericht zoeken"
+        checked={settings.metadata_route === 'verified-v1'}
+        onChange={checked => update({ metadata_route: checked ? 'verified-v1' : 'off' })}>
+        Proef: gebruikt gecontroleerde auteurs- en rapportgegevens wanneer die beschikbaar zijn, met een klein bronbudget. Andere vragen blijven de gewone zoekaanpak gebruiken.
+      </Option>
       <Option id="experiment-intent" label="Onduidelijke vragen verduidelijken"
         checked={settings.intent_policy === 'clarify'} disabled={settings.retrieval_strategy === 'fused'}
         onChange={checked => update({ intent_policy: checked ? 'clarify' : 'current' })}>

@@ -37,7 +37,7 @@ try {
             try { $health = Invoke-RestMethod "$base/health" -TimeoutSec 2; break } catch {}
         }
     }
-    if ($health.version -ne '4.0.1' -or $health.status -ne 'healthy') { throw 'The origin is not healthy BRON 4.0.1.' }
+    if ($health.version -ne '4.1.0' -or $health.status -ne 'healthy') { throw 'The origin is not healthy BRON 4.1.0.' }
     foreach ($headers in @(@{}, @{Host=$config.public_hostname})) {
         $identity = Invoke-WebRequest "$base/api/me" -Headers $headers -SkipHttpErrorCheck -TimeoutSec 5
         if ($identity.StatusCode -ne 401) { throw 'The origin must reject anonymous users. No tunnel was published.' }
@@ -78,6 +78,6 @@ try {
     $public = 'https://'+$config.public_hostname+'/webui/'
     $edge = Invoke-WebRequest $public -SkipHttpErrorCheck -MaximumRedirection 0 -TimeoutSec 15 -ErrorAction SilentlyContinue
     if ($edge.StatusCode -ne 302 -or [string]$edge.Headers.Location -notlike 'https://*.cloudflareaccess.com/*') { throw 'The public Cloudflare login was not confirmed.' }
-    Write-Output "BRON 4.0.1 is serving through $public"
+    Write-Output "BRON 4.1.0 is serving through $public"
     Write-Output 'Keep this PC awake and online. A signed-in answer/source check is still required after deployment.'
 } finally { $lock.Dispose() }

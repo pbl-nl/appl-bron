@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS jobs(id uuid PRIMARY KEY, collection_id uuid NOT NULL
  attempt integer NOT NULL DEFAULT 0, lease_until timestamptz, worker_id uuid, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
  FOREIGN KEY(collection_id,document_id) REFERENCES documents ON DELETE CASCADE);
 CREATE UNIQUE INDEX IF NOT EXISTS jobs_active_document ON jobs(collection_id,document_id) WHERE status IN ('pending','processing');
+CREATE INDEX IF NOT EXISTS jobs_document_history ON jobs(collection_id,document_id,created_at DESC,id DESC);
 CREATE TABLE IF NOT EXISTS usage_events(id uuid PRIMARY KEY, user_id text NOT NULL REFERENCES users, collection_id uuid REFERENCES collections,
  operation_id uuid NOT NULL, stage text NOT NULL, model text NOT NULL, credential_source text NOT NULL,
  input_tokens bigint NOT NULL DEFAULT 0, output_tokens bigint NOT NULL DEFAULT 0, cached_tokens bigint NOT NULL DEFAULT 0,

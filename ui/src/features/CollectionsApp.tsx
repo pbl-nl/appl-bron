@@ -16,6 +16,7 @@ import {
   Search,
   Settings2,
   Upload,
+  ListChecks,
   UserRound,
   ShieldCheck,
   Network
@@ -26,8 +27,13 @@ import RetrievalTesting from './RetrievalTesting'
 import Administration from './Administration'
 import ProviderSettings, { type ProviderStatus } from './ProviderSettings'
 import CollectionGraph from './CollectionGraph'
+import IngestionOverview from './IngestionOverview'
 import Modal from '@/components/collection/Modal'
 import { prepareUpload } from '@/components/collection/uploads'
+import { CollectionRequestScope } from '@/components/collection/requestScope'
+import { advanceIngestionWatch, collectionAfterIngestion, ingestionLabel, ingestionTotals, type IngestionWatch } from '@/components/collection/ingestion'
+import { useIngestionMonitor } from '@/hooks/useIngestionMonitor'
+import type { IngestionCollection } from '@/api/ingestion'
 import {
   api,
   ApiError,
@@ -52,15 +58,22 @@ function CollectionPicker({
   collections,
   onOpen,
   onManage,
+  selected,
+  onSelect,
   busy
 }: {
   collections: Collection[]
   onOpen: (id: string) => void
   onManage: () => void
+  selected: string
+  onSelect: (id: string) => void
   busy: boolean
 }) {
-  const [kind, setKind] = useState<'organisation' | 'personal' | null>(null),
-    [selected, setSelected] = useState('')
+  const [kind, setKind] = useState<'organisation' | 'personal' | null>(null)
+  const selectedKind = collections.find((collection) => collection.id === selected)?.kind
+  useEffect(() => {
+    if (selectedKind) setKind(selectedKind)
+  }, [selectedKind])
   const options = collections.filter((c) => c.kind === kind)
   return (
     <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-5 py-10 md:px-10">
@@ -97,7 +110,7 @@ function CollectionPicker({
             disabled={busy}
             onClick={() => {
               setKind(id)
-              setSelected('')
+              onSelect('')
             }}
             className={`relative rounded-2xl border p-6 text-left transition focus-visible:outline-2 focus-visible:outline-sky-700 ${kind === id ? 'border-sky-700 bg-sky-50/60 ring-1 ring-sky-700 dark:bg-sky-950' : 'bg-background border-slate-200 hover:border-sky-400 dark:border-slate-700'}`}
           >
@@ -127,12 +140,12 @@ function CollectionPicker({
                 id="start-collection"
                 className={inputClass}
                 value={selected}
-                onChange={(e) => setSelected(e.target.value)}
+                onChange={(e) => onSelect(e.target.value)}
               >
                 <option value="">Selecteer een collectie</option>
                 {options.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} · {c.document_count} publicaties
+                    {c.name} · {c.document_count} beschikbaar{c.pending_count ? ` · ${c.pending_count} in verwerking` : ''}
                   </option>
                 ))}
               </select>
@@ -182,25 +195,55 @@ function CollectionLibrary({
   account,
   refresh,
   onQuery,
-  onGraph
+  onGraph,
+  onProcessing,
+  onQueued,
+  onTransferChange,
+  onBackgroundError,
+  openRequest
 }: {
   collections: Collection[]
   account: Account
   refresh: () => Promise<void>
   onQuery: (id: string) => void
   onGraph: (collection: Collection) => void
+  onProcessing: () => void
+  onQueued: (collection: string) => void
+  onTransferChange: (count: number) => void
+  onBackgroundError: (error: string) => void
+  openRequest: { id: string; sequence: number } | null
 }) {
-  const [selected, setSelected] = useState<Collection | null>(null),
+  const [selected, setSelectedValue] = useState<Collection | null>(null),
     [create, setCreate] = useState(false),
     [name, setName] = useState(''),
     [kind, setKind] = useState<'personal' | 'organisation'>('personal'),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('')
+  const requestScope = useRef(new CollectionRequestScope()).current
+  requestScope.permissions(collections.map((collection) => collection.id))
+  requestScope.select(selected?.id || null)
+  const setSelected = useCallback((collection: Collection | null) => {
+    requestScope.select(collection?.id || null)
+    setSelectedValue(collection)
+  }, [requestScope])
   const [documents, setDocuments] = useState<DocumentRow[]>([]),
     [jobs, setJobs] = useState<Job[]>([]),
     [search, setSearch] = useState(''),
     [results, setResults] = useState<UploadResult[]>([])
   const [pollError, setPollError] = useState('')
+  const openedRequest = useRef(-1)
+  useEffect(() => {
+    if (!openRequest || openedRequest.current === openRequest.sequence) return
+    const collection = collections.find((item) => item.id === openRequest.id)
+    if (!collection) return
+    openedRequest.current = openRequest.sequence
+    setSelected(collection)
+    setDocuments([])
+    setJobs([])
+    setResults([])
+    setSearch('')
+    setError('')
+  }, [openRequest, collections])
   const [serverFolder, setServerFolder] = useState(false),
     [locations, setLocations] = useState<string[]>([]),
     [location, setLocation] = useState(''),
@@ -212,6 +255,7 @@ function CollectionLibrary({
       setSelected(null)
       setDocuments([])
       setJobs([])
+      setResults([])
       setError('Je hebt geen toegang meer tot deze collectie.')
     } else if (
       current.can_write !== selected.can_write ||
@@ -224,32 +268,39 @@ function CollectionLibrary({
     folderInput = useRef<HTMLInputElement>(null)
   const uploadRequest = useRef<AbortController | null>(null)
   const [uploadCount, setUploadCount] = useState(0)
-  useEffect(() => () => uploadRequest.current?.abort(), [])
+  const [uploadDestination, setUploadDestination] = useState('')
+  useEffect(() => { onTransferChange(uploadCount) }, [uploadCount, onTransferChange])
+  useEffect(() => () => {
+    uploadRequest.current?.abort()
+    requestScope.select(null)
+    requestScope.permissions([])
+  }, [requestScope])
   const load = useCallback(async () => {
     if (!selected) return
-    const value = await api<{ documents: DocumentRow[]; jobs: Job[] }>(
-      collectionPath(selected.id, '/documents')
-    )
-    setDocuments(value.documents)
-    setJobs(value.jobs)
-  }, [selected])
+    const request = requestScope.capture(selected.id)
+    await requestScope.read(request,
+      () => api<{ documents: DocumentRow[]; jobs: Job[] }>(collectionPath(request.collectionId, '/documents')),
+      (value) => { setDocuments(value.documents); setJobs(value.jobs) })
+  }, [selected, requestScope])
   useEffect(() => {
     if (!selected) return
     let cancelled = false
     let timer: ReturnType<typeof setTimeout>
     const controller = new AbortController()
+    const request = requestScope.capture(selected.id)
     const tick = async () => {
       try {
-        const value = await api<{ documents: DocumentRow[]; jobs: Job[] }>(
-          collectionPath(selected.id, '/documents'), { signal: controller.signal }
-        )
-        if (!cancelled) {
-          setDocuments(value.documents)
-          setJobs(value.jobs)
-          setPollError('')
-        }
+        await requestScope.read(request,
+          () => api<{ documents: DocumentRow[]; jobs: Job[] }>(collectionPath(request.collectionId, '/documents'), { signal: controller.signal }),
+          (value) => {
+            if (!cancelled) {
+              setDocuments(value.documents)
+              setJobs(value.jobs)
+              setPollError('')
+            }
+          })
       } catch (e) {
-        if (!cancelled) setPollError(message(e))
+        if (!cancelled && requestScope.accepts(request)) setPollError(message(e))
       } finally {
         if (!cancelled) timer = setTimeout(tick, 3000)
       }
@@ -260,7 +311,7 @@ function CollectionLibrary({
       controller.abort()
       clearTimeout(timer)
     }
-  }, [selected])
+  }, [selected, requestScope])
   const addCollection = async () => {
     setBusy(true)
     setError('')
@@ -283,8 +334,11 @@ function CollectionLibrary({
   }
   const upload = async (selection: FileList | null) => {
     if (!selected || busy || uploadRequest.current || !selection?.length) return
+    const destination = selected
+    const request = requestScope.capture(destination.id)
     setBusy(true)
     setError('')
+    onBackgroundError('')
     setResults([])
     const controller = new AbortController()
     uploadRequest.current = controller
@@ -293,26 +347,30 @@ function CollectionLibrary({
       setResults(skipped)
       if (!files.length) return
       setUploadCount(files.length)
+      setUploadDestination(destination.name)
       const form = new FormData()
       for (const file of files)
         form.append('files', file, file.webkitRelativePath || file.name)
-      const value = await api<{ files: UploadResult[] }>(collectionPath(selected.id, '/uploads'), {
+      const value = await api<{ files: UploadResult[] }>(collectionPath(destination.id, '/uploads'), {
         method: 'POST',
         body: form,
         signal: controller.signal,
         timeoutMs: 300_000
       })
-      setResults([...value.files, ...skipped])
+      if (requestScope.accepts(request)) setResults([...value.files, ...skipped])
+      if (value.files.some((file) => file.status === 'pending')) onQueued(destination.id)
       setUploadCount(0)
       uploadRequest.current = null
       await Promise.all([load(), refresh()])
     } catch (e) {
-      setError(controller.signal.aborted
+      const failure = controller.signal.aborted
         ? 'Overdracht afgebroken. Bestanden die al zijn ontvangen kunnen nog worden verwerkt; controleer de documentstatus.'
-        : message(e))
+        : message(e)
+      onBackgroundError(failure)
     } finally {
       uploadRequest.current = null
       setUploadCount(0)
+      setUploadDestination('')
       setBusy(false)
       if (fileInput.current) fileInput.current.value = ''
       if (folderInput.current) folderInput.current.value = ''
@@ -331,19 +389,24 @@ function CollectionLibrary({
   }
   const importServerFolder = async () => {
     if (!selected) return
+    const destination = selected
+    const request = requestScope.capture(destination.id)
     setBusy(true)
     setError('')
+    onBackgroundError('')
     try {
       const value = await api<{ files: UploadResult[] }>(
-        collectionPath(selected.id, '/import-folder'),
+        collectionPath(destination.id, '/import-folder'),
         { method: 'POST', body: JSON.stringify({ location, path: folderPath }) }
       )
-      setResults(value.files)
+      if (requestScope.accepts(request)) setResults(value.files)
+      if (value.files.some((file) => file.status === 'pending')) onQueued(destination.id)
       setServerFolder(false)
       await load()
       await refresh()
     } catch (e) {
-      setError(message(e))
+      if (requestScope.accepts(request)) setError(message(e))
+      onBackgroundError(message(e))
     } finally {
       setBusy(false)
     }
@@ -410,8 +473,7 @@ function CollectionLibrary({
             >
               <h2 className="text-sm font-semibold">Kennis toevoegen</h2>
               <p className="text-muted-foreground mt-1 text-xs leading-5">
-                PDF, Word, tekst, Markdown en CSV/TSV. Maximaal 50 MB per bestand. Mappen worden
-                inclusief submappen verwerkt; dubbele bestanden tellen één keer. Je kunt bestanden ook hierheen slepen.
+                Sleep bestanden hierheen of kies een bestand of map. Maximaal 50 MB per bestand.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button
@@ -432,14 +494,12 @@ function CollectionLibrary({
                   <FolderUp className="mr-2 size-4" />
                   Map kiezen
                 </Button>
-                <button
-                  className="px-1 text-xs text-sky-800 underline underline-offset-4 disabled:opacity-50"
-                  disabled={busy}
-                  onClick={() => void openServerFolder()}
-                >
-                  Servermap importeren
-                </button>
               </div>
+              <details className="text-muted-foreground mt-3 text-xs">
+                <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">Bestandstypen en importopties</summary>
+                <p className="mt-2 leading-5">PDF, Word, tekst, Markdown en CSV/TSV. Mappen worden inclusief submappen verwerkt; dubbele bestanden tellen één keer. Maximaal 500 bestanden en 500 MB per upload.</p>
+                <button className="mt-2 text-sky-800 underline underline-offset-4 disabled:opacity-50" disabled={busy} onClick={() => void openServerFolder()}>Servermap importeren</button>
+              </details>
               <input
                 ref={fileInput}
                 type="file"
@@ -464,7 +524,7 @@ function CollectionLibrary({
                 <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
                   <p role="status" className="flex items-center gap-2">
                     <LoaderCircle className="size-4 animate-spin" />
-                    {uploadCount} bestand(en) overdragen. Daarna begint de verwerking.
+                    {uploadCount} bestand(en) overdragen naar {uploadDestination}. Daarna begint de verwerking.
                   </p>
                   <Button variant="outline" size="sm" onClick={() => uploadRequest.current?.abort()}>
                     Overdracht afbreken
@@ -495,6 +555,12 @@ function CollectionLibrary({
               </ul>
             </details>
           )}
+          {pending > 0 && (
+            <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
+              <p>{pending} bestand(en) in verwerking. Je kunt ondertussen verder werken.</p>
+              <button className="font-medium underline underline-offset-4" onClick={onProcessing}>Verwerking bekijken</button>
+            </div>
+          )}
           <div className="relative mt-7">
             <Search className="text-muted-foreground absolute top-3 left-3 size-4" />
             <input
@@ -513,10 +579,11 @@ function CollectionLibrary({
                   <BookOpen className="mt-1 size-4 shrink-0 text-sky-800" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium break-words">{doc.title}</p>
-                    <p className="text-muted-foreground mt-1 text-xs break-words">
-                      {doc.folder ? doc.folder + '/' : ''}
-                      {doc.filename}
-                    </p>
+                    <details className="text-muted-foreground mt-1 text-xs">
+                      <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">Bestandsdetails</summary>
+                      <p className="mt-1 break-words">{doc.folder ? doc.folder + '/' : ''}{doc.filename}</p>
+                      {job?.stage && <p className="mt-1">{job.stage}</p>}
+                    </details>
                     {job?.error && (
                       <p className="mt-2 text-xs leading-5 text-red-800">{job.error}</p>
                     )}
@@ -528,13 +595,14 @@ function CollectionLibrary({
                       {doc.status === 'processing' && (
                         <LoaderCircle className="size-3 shrink-0 animate-spin" />
                       )}
-                      {doc.status === 'processed' ? 'Beschikbaar' : job?.stage || 'In wachtrij'}
+                      {ingestionLabel(doc.status)}
                     </span>
                     {job?.status === 'failed' && selected.can_write && (
                       <button
                         className="mt-2 block w-full text-xs text-sky-800 underline"
                         disabled={busy}
                         onClick={() => {
+                          const request = requestScope.capture(selected.id)
                           setBusy(true)
                           setError('')
                           void api(collectionPath(selected.id, `/jobs/${job.id}/retry`), {
@@ -542,7 +610,10 @@ function CollectionLibrary({
                             body: '{}'
                           })
                             .then(load)
-                            .catch((e) => setError(message(e)))
+                            .catch((e) => {
+                              if (requestScope.accepts(request)) setError(message(e))
+                              else onBackgroundError(message(e))
+                            })
                             .finally(() => setBusy(false))
                         }}
                       >
@@ -574,7 +645,7 @@ function CollectionLibrary({
                 Beheer je eigen documenten en bekijk de kennis die je organisatie deelt.
               </p>
             </div>
-            <Button onClick={() => setCreate(true)}>
+            <Button disabled={busy} onClick={() => setCreate(true)}>
               <Plus className="mr-2 size-4" />
               Nieuwe collectie
             </Button>
@@ -594,6 +665,7 @@ function CollectionLibrary({
                         setSelected(c)
                         setDocuments([])
                         setJobs([])
+                        setResults([])
                         setError('')
                       }}
                       className="group bg-background rounded-xl border p-5 text-left transition hover:border-sky-400"
@@ -765,7 +837,7 @@ export default function CollectionsApp() {
     [collections, setCollections] = useState<Collection[]>([]),
     [chats, setChats] = useState<CollectionChat[]>([]),
     [chat, setChat] = useState<CollectionChat | null>(null)
-  const [view, setView] = useState<'new' | 'library' | 'chat' | 'admin' | 'graph'>('new'),
+  const [view, setView] = useState<'new' | 'library' | 'chat' | 'admin' | 'graph' | 'ingestion'>('new'),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
     [saving, setSaving] = useState(false),
@@ -775,9 +847,33 @@ export default function CollectionsApp() {
     [sidebar, setSidebar] = useState(false),
     [saveError, setSaveError] = useState('')
   const [graphCollection, setGraphCollection] = useState<Collection | null>(null)
+  const [pickerCollection, setPickerCollection] = useState('')
+  const [transferCount, setTransferCount] = useState(0)
+  const [importError, setImportError] = useState('')
+  const [readyCollection, setReadyCollection] = useState<IngestionCollection | null>(null)
+  const [libraryRequest, setLibraryRequest] = useState<{ id: string; sequence: number } | null>(null)
+  const [retrying, setRetrying] = useState('')
+  const ingestionWatch = useRef<IngestionWatch>({})
   const chatRef = useRef<CollectionChat | null>(null),
     pending = useRef<Record<string, unknown> | null>(null)
   const blocked = busy || saving || !!saveError
+  const ingestion = useIngestionMonitor(Boolean(account), (status) => {
+    setCollections(status.collections)
+    const progress = advanceIngestionWatch(ingestionWatch.current, status)
+    ingestionWatch.current = progress.watching
+    setPickerCollection((selected) => collectionAfterIngestion(selected, progress.ready, status.collections))
+    setReadyCollection((current) => progress.ready.at(-1) || (current ? status.collections.find((item) => item.id === current.id) || null : null))
+  })
+  const totals = ingestionTotals(ingestion.status?.collections || [])
+  const queued = (id: string) => {
+    const collection = ingestion.status?.collections.find((item) => item.id === id)
+    if (!ingestionWatch.current[id]) ingestionWatch.current[id] = {
+      ready: collection?.document_count || 0,
+      failed: collection?.failed_count || 0
+    }
+    setPickerCollection((current) => current || id)
+    void ingestion.refresh()
+  }
   const refresh = useCallback(async () => {
     try {
       const [user, value, history] = await Promise.all([
@@ -806,6 +902,11 @@ export default function CollectionsApp() {
         setChats([])
         setChat(null)
         setGraphCollection(null)
+        setReadyCollection(null)
+        setPickerCollection('')
+        setTransferCount(0)
+        setImportError('')
+        ingestionWatch.current = {}
         chatRef.current = null
         pending.current = null
         setSaveError('')
@@ -863,14 +964,14 @@ export default function CollectionsApp() {
   }, [])
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (busy || saving || pending.current) {
+      if (busy || saving || pending.current || transferCount > 0) {
         e.preventDefault()
         e.returnValue = ''
       }
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [busy, saving])
+  }, [busy, saving, transferCount])
   const open = (value: CollectionChat) => {
     chatRef.current = value
     setChat(value)
@@ -940,12 +1041,27 @@ export default function CollectionsApp() {
         : {})
     })
   }
-  const navigate = (next: 'new' | 'library' | 'admin') => {
+  const navigate = (next: 'new' | 'library' | 'admin' | 'ingestion') => {
     if (blocked) return
     setView(next)
     setSidebar(false)
     setError('')
     void refresh().catch((e) => setError(message(e)))
+  }
+  const showCollection = (id: string) => {
+    if (blocked) return
+    setLibraryRequest((current) => ({ id, sequence: (current?.sequence || 0) + 1 }))
+    navigate('library')
+  }
+  const retryJob = async (collection: string, job: string) => {
+    setRetrying(job)
+    setImportError('')
+    try {
+      await api(collectionPath(collection, `/jobs/${job}/retry`), { method: 'POST', body: '{}' })
+      queued(collection)
+      await ingestion.refresh()
+    } catch (e) { setImportError(message(e)) }
+    finally { setRetrying('') }
   }
   const active = collections.find((c) => c.id === chat?.collection_id)
   return (
@@ -1015,6 +1131,19 @@ export default function CollectionsApp() {
                 <Library className="size-4" />
                 Collecties
               </button>
+              <button
+                disabled={blocked || !account}
+                onClick={() => navigate('ingestion')}
+                className={`flex w-full items-center gap-2 rounded-lg px-3 py-3 text-sm disabled:opacity-50 ${view === 'ingestion' ? 'bg-sky-100 font-medium text-sky-950' : 'text-slate-600 hover:bg-slate-100'}`}
+              >
+                <ListChecks className="size-4" />
+                Verwerking
+                {(totals.queued + totals.running + transferCount > 0 || totals.failed > 0 || ingestion.error) && (
+                  <span className={`ml-auto rounded-full px-2 py-0.5 text-xs ${totals.failed || ingestion.error ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`} aria-label={ingestion.error ? 'Status niet beschikbaar' : `${totals.queued + totals.running} in verwerking, ${totals.failed} mislukt, ${transferCount} in overdracht`}>
+                    {ingestion.error ? '!' : totals.queued + totals.running + transferCount || totals.failed}
+                  </span>
+                )}
+              </button>
               {account?.is_admin && (
                 <button
                   disabled={blocked}
@@ -1079,6 +1208,35 @@ export default function CollectionsApp() {
                 {error}
               </div>
             )}
+            {importError && (
+              <div role="alert" className="mx-4 mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+                <p>{importError}</p>
+                <button disabled={blocked} className="mt-1 underline" onClick={() => navigate('library')}>Naar bestanden</button>
+                <button className="mt-1 ml-4 underline" onClick={() => setImportError('')}>Sluiten</button>
+              </div>
+            )}
+            {transferCount > 0 && view !== 'library' && view !== 'ingestion' && (
+              <div role="status" className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
+                <LoaderCircle className="size-4 animate-spin" />
+                <span>{transferCount} bestand(en) overdragen. Houd dit browservenster open.</span>
+                <button disabled={blocked} className="underline" onClick={() => navigate('library')}>Bekijken of afbreken</button>
+              </div>
+            )}
+            {ingestion.error && view !== 'ingestion' && (
+              <div role="status" className="mx-4 mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+                {ingestion.error} <button disabled={blocked} className="underline" onClick={() => navigate('ingestion')}>Verwerking openen</button>
+              </div>
+            )}
+            {readyCollection && ingestion.status?.collections.some((item) => item.id === readyCollection.id) && (
+              <div role="status" className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
+                <p><strong>{readyCollection.name}</strong>: {readyCollection.document_count} beschikbaar{readyCollection.failed_count ? ` · ${readyCollection.failed_count} mislukt` : ''}.</p>
+                <div className="flex gap-3">
+                  <button disabled={blocked} className="font-medium underline" onClick={() => { setReadyCollection(null); void start(readyCollection.id) }}>Stel een vraag</button>
+                  {readyCollection.failed_count > 0 && <button disabled={blocked} className="underline" onClick={() => navigate('ingestion')}>Fouten bekijken</button>}
+                  <button className="underline" onClick={() => setReadyCollection(null)}>Sluiten</button>
+                </div>
+              </div>
+            )}
             {saveError && (
               <div role="alert" className="m-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
                 <p>{saveError} Je wijzigingen blijven in dit venster.</p>
@@ -1122,8 +1280,24 @@ export default function CollectionsApp() {
                 <CollectionPicker
                   collections={collections}
                   busy={blocked}
+                  selected={pickerCollection}
+                  onSelect={setPickerCollection}
                   onOpen={(id) => void start(id)}
                   onManage={() => navigate('library')}
+                />
+              </div>
+            ) : view === 'ingestion' ? (
+              <div className="min-h-0 flex-1 overflow-auto">
+                <IngestionOverview
+                  status={ingestion.status}
+                  error={ingestion.error}
+                  transferCount={transferCount}
+                  blocked={blocked}
+                  retrying={retrying}
+                  onRetry={(collection, job) => void retryJob(collection, job)}
+                  onRefresh={() => void ingestion.refresh()}
+                  onCollection={showCollection}
+                  onQuery={(id) => void start(id)}
                 />
               </div>
             ) : view === 'admin' && account?.is_admin ? (
@@ -1138,21 +1312,7 @@ export default function CollectionsApp() {
                   onBack={() => navigate('library')}
                 />
               </div>
-            ) : view === 'library' && account ? (
-              <div className="min-h-0 flex-1 overflow-auto">
-                <CollectionLibrary
-                  collections={collections}
-                  account={account}
-                  refresh={refresh}
-                  onQuery={(id) => void start(id)}
-                  onGraph={(collection) => {
-                    setGraphCollection(collection)
-                    setView('graph')
-                    setSidebar(false)
-                  }}
-                />
-              </div>
-            ) : chat ? (
+            ) : view === 'library' ? null : chat ? (
               <>
                 <div className="flex items-center gap-2 border-b px-5 py-2.5">
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{chat.title}</span>
@@ -1200,6 +1360,26 @@ export default function CollectionsApp() {
                 </div>
               </>
             ) : null}
+            {account && (
+              <div hidden={view !== 'library' || loading} className="min-h-0 flex-1 overflow-auto">
+                <CollectionLibrary
+                  collections={collections}
+                  account={account}
+                  refresh={refresh}
+                  onQuery={(id) => void start(id)}
+                  onGraph={(collection) => {
+                    setGraphCollection(collection)
+                    setView('graph')
+                    setSidebar(false)
+                  }}
+                  onProcessing={() => navigate('ingestion')}
+                  onQueued={queued}
+                  onTransferChange={setTransferCount}
+                  onBackgroundError={setImportError}
+                  openRequest={libraryRequest}
+                />
+              </div>
+            )}
           </section>
         </div>
         {settings && <ProviderSettings firstRun={firstRun} onClose={() => { setSettings(false); setFirstRun(false) }} />}

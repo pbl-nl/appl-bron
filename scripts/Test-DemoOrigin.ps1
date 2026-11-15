@@ -4,7 +4,7 @@ function Test-DemoOrigin {
     try {
         $health=Invoke-RestMethod ($Origin+'/health') -TimeoutSec 5
         $identity=Invoke-WebRequest ($Origin+'/api/me') -SkipHttpErrorCheck -TimeoutSec 5
-        return ($health.version -eq '4.0.1' -and $health.status -eq 'healthy' -and $identity.StatusCode -eq 401)
+        return ($health.version -eq '4.1.0' -and $health.status -eq 'healthy' -and $identity.StatusCode -eq 401)
     } catch {
         # Some local DNS resolvers cache NXDOMAIN for a newly created tunnel.
         # Query Cloudflare DNS over HTTPS and retain hostname/TLS verification;
@@ -19,7 +19,7 @@ function Test-DemoOrigin {
             if ($LASTEXITCODE -ne 0) { return $false }
             $health=($body -join "`n") | ConvertFrom-Json
             $status=& curl.exe --silent --show-error --max-time 10 --resolve $resolve --output NUL --write-out '%{http_code}' ($Origin+'/api/me') 2>$null
-            return ($LASTEXITCODE -eq 0 -and $health.version -eq '4.0.1' -and $health.status -eq 'healthy' -and $status -eq '401')
+            return ($LASTEXITCODE -eq 0 -and $health.version -eq '4.1.0' -and $health.status -eq 'healthy' -and $status -eq '401')
         } catch { return $false }
     }
 }

@@ -44,7 +44,7 @@ class CollectionsTest(unittest.IsolatedAsyncioTestCase):
         self.tag=uuid4().hex[:8]
         async def identity(request):
             user=request.headers.get('x-test-user','alice')
-            return Principal(self.tag+'-'+user,user+'@scp.nl')
+            return Principal(self.tag+'-'+user,user if '@' in user else user+'@scp.nl')
         self.app=create_app(self.settings,identity=identity,start_workers=False)
         self.lifespan=self.app.router.lifespan_context(self.app);await self.lifespan.__aenter__()
         self.client=httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app),base_url='http://testserver')
@@ -294,6 +294,36 @@ class CollectionsTest(unittest.IsolatedAsyncioTestCase):
         try:
             self.assertFalse(await second.pool.fetchval("SELECT active FROM organisation_accounts WHERE email='carol@scp.nl'"))
         finally: await second.close()
+
+    async def test_partner_domain_accounts_keep_member_roles_group_grants_and_private_ownership(self):
+        self.settings.allowed_domains=('scp.nl','pbl.nl','uu.nl')
+        emails=[f'partner-{self.tag}@{domain}' for domain in self.settings.allowed_domains]
+        private={}
+        for email in emails:
+            provisioned=await self.role(email)
+            self.assertEqual(provisioned.status_code,200,provisioned.text)
+            me=await self.client.get('/api/me',headers={'x-test-user':email})
+            self.assertEqual(me.status_code,200,me.text)
+            self.assertEqual(me.json()['role'],'member')
+            self.assertFalse(me.json()['is_admin'])
+            private[email]=await self.create(user=email)
+        shared=await self.create('organisation','admin')
+        group=await self.client.post('/api/admin/groups',headers={'x-test-user':'admin'},json={'name':'Partners '+self.tag,'emails':emails})
+        self.assertEqual(group.status_code,201,group.text)
+        await self.permissions(shared,grants=[{'group_id':group.json()['id'],'permission':'read'}])
+        for email in emails:
+            headers={'x-test-user':email}
+            listing=(await self.client.get('/api/collections',headers=headers)).json()['collections']
+            ids={item['id'] for item in listing}
+            self.assertIn(shared,ids)
+            self.assertIn(private[email],ids)
+            self.assertTrue(set(private.values()).intersection(ids)=={private[email]})
+            self.assertEqual((await self.client.get('/api/admin',headers=headers)).status_code,403)
+            denied=await self.client.post('/api/collections/'+shared+'/uploads',headers=headers,files={'files':('read-only.txt',b'test')})
+            self.assertEqual(denied.status_code,404)
+        self.assertEqual((await self.role(emails[1],active=False)).status_code,200)
+        self.assertEqual((await self.client.get('/api/me',headers={'x-test-user':emails[1]})).status_code,403)
+        self.assertEqual((await self.role('outside@example.org')).status_code,422)
 
     async def test_last_admin_and_stale_updates_are_rejected_and_audited(self):
         r=await self.role('admin@scp.nl','member');self.assertEqual(r.status_code,409)

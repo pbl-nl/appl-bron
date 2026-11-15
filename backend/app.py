@@ -62,7 +62,7 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
     store=Store(settings);runtime=Runtime(store);ingestion=Ingestion(store)
     if identity is None and not settings.dev_user:
         config=json.loads(Path(settings.access_config).read_text(encoding='utf-8-sig'))
-        identity=AccessIdentity(config['team_domain'],config['audience'])
+        identity=AccessIdentity(config['team_domain'],config['audience'],allowed_domains=settings.allowed_domains)
     @asynccontextmanager
     async def lifespan(app):
         await store.open()
@@ -157,6 +157,9 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
 
     @app.get('/api/collections')
     async def collections(request:Request): return {'collections':await store.collections((await principal(request)).user_id)}
+    @app.get('/api/ingestion')
+    async def ingestion_overview(request:Request):
+        return await store.ingestion_overview((await principal(request)).user_id)
     @app.post('/api/collections',status_code=201)
     async def create_collection(request:Request):
         p=await principal(request);body=await data(request)
@@ -200,9 +203,10 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         return scope_links({'publications':snap.catalog.publications(),'counts':snap.catalog.counts,'version':str(snap.revision)},collection)
     @app.get('/api/collections/{collection}/documents')
     async def documents(collection:str,request:Request):
+        from .ingestion_status import public_job
         p=await principal(request);rows=await store.document_rows(p.user_id,collection)
         return {'documents':[{k:v for k,v in r.items() if k not in {'storage_path','uploaded_by','metadata'}} for r in rows],
-          'jobs':[serial(r) for r in await store.pool.fetch('SELECT id,document_id,status,stage,error,attempt,updated_at FROM jobs WHERE collection_id=$1 ORDER BY created_at DESC LIMIT 500',uid(collection))]}
+          'jobs':[public_job(r) for r in await store.pool.fetch('SELECT id,document_id,status,stage,error,attempt,updated_at FROM jobs WHERE collection_id=$1 ORDER BY created_at DESC LIMIT 500',uid(collection))]}
 
     @app.post('/api/collections/{collection}/uploads',status_code=202)
     async def uploads(collection:str,request:Request):

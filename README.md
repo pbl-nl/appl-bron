@@ -2,9 +2,9 @@
 
 BRON searches a document collection, writes a Dutch answer, and links its claims to the original source passages. It combines word search, meaning search and graph connections, then selects evidence and reviews the answer.
 
-**Current release: 4.0.1.** This repository is the source of truth for new releases. Future versions use Git commits and tags; do not create another copied version folder. The interface is Dutch; this entry point is in English.
+**Current release: 4.1.0.** This repository is the source of truth for new releases. Future versions use Git commits and tags; do not create another copied version folder. The interface is Dutch; this entry point is in English.
 
-[Open the BRON demo](https://bron.knwittenberg.workers.dev/webui/) — existing SCP sign-in required. The demo depends on its Windows host staying awake and online.
+[Open the BRON demo](https://bron.knwittenberg.workers.dev/webui/) — verified SCP, PBL or UU sign-in, subject to the configured Cloudflare Access policy. The demo depends on its Windows host staying awake and online.
 
 ## Start here
 
@@ -25,7 +25,7 @@ GitHub displays Markdown and PDFs. To use either interactive HTML page, download
 ## What is included
 
 - FastAPI backend and PostgreSQL storage for collections, permissions, personal chats and usage.
-- React interface for asking questions, managing collections, viewing sources and exploring the graph.
+- React interface for asking questions, managing collections, following background document processing, viewing sources and exploring the graph.
 - Retrieval, evidence selection, calculations, answer generation and source review.
 - Optional research settings, tests, build instructions and code-only release tooling.
 - Summarized experiment results, including negative results and token accounting limits.
@@ -58,7 +58,7 @@ docker compose build
 docker compose up -d
 ```
 
-The app listens on the host's loopback port **9635**. `/health` reports `4.0.1` and checks the database. Publish it only through the authenticated proxy described in the deployment guide. For a direct Python setup, configure the database URL, encryption key and identity settings before `python -B run.py`. [Local setup and checks](CONTRIBUTING.md#local-setup-and-checks) lists the commands.
+The app listens on the host's loopback port **9635**. `/health` reports `4.1.0` and checks the database. Publish it only through the authenticated proxy described in the deployment guide. For a direct Python setup, configure the database URL, encryption key and identity settings before `python -B run.py`. [Local setup and checks](CONTRIBUTING.md#local-setup-and-checks) lists the commands.
 
 ## What the answer pipeline does
 
