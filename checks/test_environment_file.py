@@ -28,3 +28,27 @@ class EnvironmentFileTest(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 runpy.run_path(str(ROOT/'run.py'))
             load.assert_not_called()
+
+    def test_legacy_development_credentials_require_an_explicit_location(self):
+        environment = {'BRON_DEV_USER': 'local@scp.nl', 'BRON_DEV_INHERIT_API_KEY': '1'}
+        with patch.dict(os.environ, environment, clear=True), patch('dotenv.load_dotenv'):
+            with self.assertRaisesRegex(ValueError, 'BRON_DEV_API_ENV_FILE'):
+                runpy.run_path(str(ROOT/'run.py'))
+
+    def test_explicit_development_credential_file_works_outside_repository(self):
+        fake = types.ModuleType('backend.app')
+        fake.create_app = lambda: 'app'
+        original = Path.cwd()
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                source = Path(folder) / 'development.env'
+                source.write_text('LLM_BINDING_API_KEY=synthetic-development-key\n')
+                environment = {'BRON_DEV_USER': 'local@scp.nl', 'BRON_DEV_INHERIT_API_KEY': '1',
+                               'BRON_DEV_API_ENV_FILE': str(source)}
+                with patch.dict(os.environ, environment, clear=True), patch('dotenv.load_dotenv'), patch.dict('sys.modules', {'backend.app': fake}):
+                    os.chdir(folder)
+                    result = runpy.run_path(str(ROOT/'run.py'))
+                    self.assertEqual(result['app'], 'app')
+                    self.assertEqual(os.environ['BRON_SHARED_API_KEY'], 'synthetic-development-key')
+        finally:
+            os.chdir(original)

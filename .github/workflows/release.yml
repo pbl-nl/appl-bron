@@ -68,7 +68,6 @@ jobs:
         run: |
           mkdir -p var
           python -B -m unittest discover -s checks -p 'test_*.py'
-          python -B -m unittest test_access_auth
       - name: Test authenticated proxy
         run: node --test scripts/worker.test.mjs
       - name: Package the tested commit
@@ -90,8 +89,8 @@ jobs:
           if not match:
               raise SystemExit('Add the release to CHANGELOG.md before publishing.')
           notes = (f'BRON {VERSION}\n\n' + match.group(1).strip() + '\n\n'
-                   'Download the attached BRON ZIP for the compiled interface and Windows start icon. '
-                   'Extract it, then double-click Start-BRON.vbs. Python 3.12/3.13 and PostgreSQL 17 are required; '
+                   'Download the attached BRON ZIP for the compiled interface and Python/Windows launchers. '
+                   'Extract it, then run start_bron.py with Python or an IDE, or open Start-BRON.cmd. Python 3.12/3.13 and PostgreSQL 17 are required; '
                    'first startup guides database and provider setup.\n\n'
                    f'Tested source commit: {os.environ["GITHUB_SHA"]}. '
                    'Model calls in CI use deterministic test responses; CI does not establish answer quality.\n')

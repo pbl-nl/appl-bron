@@ -69,7 +69,7 @@ def compact_table_spans(text, maximum_words=180):
 
 
 def table_preserving_ranges(text, target_words=120, maximum_words=180):
-    from passage_units import lossless_ranges
+    from backend.pipeline.passage_units import lossless_ranges
 
     spans = compact_table_spans(text, maximum_words)
     ranges, cursor = [], 0

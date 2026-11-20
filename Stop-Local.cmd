@@ -5,5 +5,5 @@ if not exist ".venv\Scripts\python.exe" (
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" -B "scripts\local_starter.py" --stop
+".venv\Scripts\python.exe" -B "stop_bron.py"
 if errorlevel 1 pause

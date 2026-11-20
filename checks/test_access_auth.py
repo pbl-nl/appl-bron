@@ -7,7 +7,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from access_auth import AccessIdentity
+from backend.access_auth import AccessIdentity
 
 
 class AccessIdentityTest(unittest.IsolatedAsyncioTestCase):

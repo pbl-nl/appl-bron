@@ -122,7 +122,7 @@ def select_relevant_history(history, query, tokenizer, budget=3000):
     claims remain hints, never source evidence. This is an auditable lexical
     policy, not a promise to resolve every ambiguous antecedent.
     """
-    from text_matching import terms
+    from backend.pipeline.text_matching import terms
     turns = []
     for index, message in enumerate(history or []):
         if message["role"] == "user":

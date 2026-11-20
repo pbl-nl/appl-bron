@@ -131,13 +131,14 @@ class SharedCapacityTests(unittest.IsolatedAsyncioTestCase):
         budget=[Budget('fairness',100000,1000000)]
         report,chat=uuid4(),uuid4()
         await self.pools[0].execute('INSERT INTO provider_capacity(bucket) VALUES($1)','fairness')
-        await self.pools[0].execute("INSERT INTO provider_waiters(id,buckets,purpose,expires_at) VALUES($1,$2,'ingestion',now()+interval '3 seconds')",report,['fairness'])
-        # A new chat overtakes an unaged report.
-        self.assertEqual(await capacity.reserve(chat,budget,'query',1,1.,.1),0)
-        await self.pools[0].execute("UPDATE provider_waiters SET created_at=now()-interval '1 second' WHERE id=$1",report)
-        self.assertGreater(await capacity.reserve(uuid4(),budget,'query',1,1.,.1),0)
+        await self.pools[0].execute("INSERT INTO provider_waiters(id,buckets,purpose,expires_at) VALUES($1,$2,'ingestion',now()+interval '5 minutes')",report,['fairness'])
+        # Set age explicitly instead of letting a 100ms scheduling delay turn
+        # the fresh report into an aged one before the first assertion.
+        self.assertEqual(await capacity.reserve(chat,budget,'query',1,1.,60.),0)
+        await self.pools[0].execute("UPDATE provider_waiters SET created_at=now()-interval '2 minutes' WHERE id=$1",report)
+        self.assertGreater(await capacity.reserve(uuid4(),budget,'query',1,1.,60.),0)
         await asyncio.sleep(.002)
-        self.assertEqual(await capacity.reserve(report,budget,'ingestion',1,1.,.1),0)
+        self.assertEqual(await capacity.reserve(report,budget,'ingestion',1,1.,60.),0)
 
     async def test_throttling_defers_report_and_cooldown_reaches_other_process(self):
         rejected=AsyncMock(side_effect=error(headers={'retry-after':'.25'}))

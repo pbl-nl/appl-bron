@@ -9,7 +9,7 @@ import copy
 import json
 import time
 
-from conversation_context import OUTPUT_RESERVE, RequestUsage
+from backend.pipeline.conversation_context import OUTPUT_RESERVE, RequestUsage
 
 
 class RequestBudgetExceeded(ValueError):
@@ -54,9 +54,9 @@ def limited_rag(rag, ledger):
             *(history_messages or []), {"role": "user", "content": prompt}]
         stage = options.pop("request_stage", "llm")
         if stage == "llm":
-            from evidence_retrieval import PLANNER, RERANKER
-            from answer_review import REVIEW_INSTRUCTIONS
-            from source_calculations import PLAN_INSTRUCTIONS
+            from backend.pipeline.evidence_retrieval import PLANNER, RERANKER
+            from backend.pipeline.answer_review import REVIEW_INSTRUCTIONS
+            from backend.pipeline.source_calculations import PLAN_INSTRUCTIONS
             for prefix, name in ((PLANNER, "planning"), (RERANKER, "selection"),
                                  (REVIEW_INSTRUCTIONS, "review"), (PLAN_INSTRUCTIONS, "calculation"),
                                  ("Vertaal de aangeleverde", "language_repair")):

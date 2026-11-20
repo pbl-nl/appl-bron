@@ -4,8 +4,8 @@ import unittest
 from unittest.mock import AsyncMock
 
 from checks import test_conditional_handoff as fixtures
-import answer_review
-import research_intent
+from backend.pipeline import answer_review
+from backend.pipeline import research_intent
 import tiktoken
 
 

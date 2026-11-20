@@ -1,6 +1,6 @@
 # BRON 4 - overdracht aan de hostingpartner
 
-Voor lokaal gebruik met één starticoon: [Getting started](docs/GETTING_STARTED.md). Deze handleiding beschrijft gedeelde, geauthenticeerde hosting.
+Voor lokaal gebruik met één starticoon: [Getting started](GETTING_STARTED.md). Deze handleiding beschrijft gedeelde, geauthenticeerde hosting.
 
 Lever de applicatie als container aan met een aparte PostgreSQL-database en
 persistent bestandsvolume. De release-ZIP bevat de Dockerfile, Compose-configuratie, gebouwde webinterface, broncode en configuratievoorbeelden. Bouw bij een source-download eerst `ui/`. `package_hosting.py`

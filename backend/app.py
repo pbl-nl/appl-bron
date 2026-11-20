@@ -12,12 +12,12 @@ from fastapi.responses import FileResponse,HTMLResponse,JSONResponse,RedirectRes
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from urllib.parse import urlsplit
-from access_auth import AccessIdentity
+from backend.access_auth import AccessIdentity
 from backend.identity import Principal
-from conversation_context import context_info,estimate_usage
+from backend.pipeline.conversation_context import context_info,estimate_usage
 from lightrag.utils import TiktokenTokenizer
 from pydantic import ValidationError
-from pilot_queries import PilotRequest,ANSWER_INSTRUCTIONS
+from backend.pipeline.pilot_queries import PilotRequest,ANSWER_INSTRUCTIONS
 from .config import Settings,ROOT
 from .version import VERSION
 from .store import Store,serial,uid
@@ -425,7 +425,7 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
     async def source_viewer(collection:str,request:Request):
         p=await principal(request);await store.collection(p.user_id,collection)
         prefix=f'/api/collections/{uid(collection)}'
-        html=(ROOT/'source-viewer.html').read_text(encoding='utf-8')
+        html=(ROOT/'backend/static/source-viewer.html').read_text(encoding='utf-8')
         return html.replace('`/bronpagina/','`'+prefix+'/bronpagina/').replace("fetch('/bewijs/'","fetch('"+prefix+"/bewijs/'")
 
     @app.get('/')

@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from evidence_retrieval import EvidenceRetriever
+from backend.pipeline.evidence_retrieval import EvidenceRetriever
 
 
 class TablePreviewRegression(unittest.TestCase):

@@ -29,7 +29,7 @@ try {
     if (!$python) {
         throw 'Installeer Python 3.12 of 3.13 (inclusief de Python launcher) via https://www.python.org/downloads/windows/ en open BRON opnieuw. De overige instellingen verschijnen daarna in je browser.'
     }
-    & $python -B (Join-Path $PSScriptRoot 'local_starter.py')
+    & $python -B (Join-Path $root 'start_bron.py')
     if ($LASTEXITCODE -ne 0) { throw 'BRON kon niet starten. Controleer of deze map schrijfbaar is. Bekijk var/local-starter/server.log voor startmeldingen.' }
 } catch {
     $message = $_.Exception.Message

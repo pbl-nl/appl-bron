@@ -6,7 +6,7 @@ This is formatting, not validation of a measurement's meaning or uncertainty typ
 """
 import re
 from decimal import Decimal
-from evidence_sources import citation_ids
+from backend.pipeline.evidence_sources import citation_ids
 
 NUMBER=r'\d+(?:[.,]\d+)?'
 UNIT=r'(?:%|(?:mega|kilo)?ton|kg|mg|g|km|cm|mm|m[²³]?|procent|miljoen|miljard)'

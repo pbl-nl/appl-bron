@@ -1,6 +1,6 @@
 import unittest
 import tiktoken
-from conversation_context import select_relevant_history, prepare_history
+from backend.pipeline.conversation_context import select_relevant_history, prepare_history
 
 
 class BoundedHistoryTests(unittest.TestCase):

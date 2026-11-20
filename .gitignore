@@ -28,3 +28,6 @@ tmp/
 checks/refactor-v3.5/
 .DS_Store
 .venv*/
+archive/
+local-tools/
+.codex-remote-attachments/

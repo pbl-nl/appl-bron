@@ -6,7 +6,7 @@
 
 Passages already belong to reports through PostgreSQL `chunks.document_id`, and concept graph nodes/edges already point back through source chunk IDs. The proposed passage/report relation is therefore partly existing provenance, not a previously absent link. No isolated systematic author/report-layer evaluation was found in the earlier experiment record.
 
-Earlier broad metadata results were mixed or negative: a 12-question metadata pilot went from 12 to 10 supported answers with 3.07% more tokens; a bundled structured-context comparison went from 275 to 278 supported answers across 332 questions after recovery, with reserved first attempts equal at 53/60. A six-pair heuristic router kept accuracy unchanged while increasing LLM tokens by 10.2%. These results remain relevant and do not justify universal promotion. See [the experiment table](all-experiments.md), [context notes](context-notes.md) and [research history](../../RESEARCH_HISTORY.md).
+Earlier broad metadata results were mixed or negative: a 12-question metadata pilot went from 12 to 10 supported answers with 3.07% more tokens; a bundled structured-context comparison went from 275 to 278 supported answers across 332 questions after recovery, with reserved first attempts equal at 53/60. A six-pair heuristic router kept accuracy unchanged while increasing LLM tokens by 10.2%. These results remain relevant and do not justify universal promotion. See [the experiment table](all-experiments.md), [context notes](context-notes.md) and [research history](../RESEARCH_HISTORY.md).
 
 ## Frozen inputs and design
 

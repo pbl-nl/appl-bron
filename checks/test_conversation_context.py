@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 
-from conversation_context import RequestUsage, context_info, prepare_history
+from backend.pipeline.conversation_context import RequestUsage, context_info, prepare_history
 
 
 class ConversationContextTest(unittest.TestCase):

@@ -18,7 +18,15 @@ else:
 # Production receives BRON_SHARED_API_KEY from the hosting platform's secrets.
 if os.getenv('BRON_DEV_USER') and os.getenv('BRON_DEV_INHERIT_API_KEY')=='1':
     from dotenv import dotenv_values
-    old=dotenv_values(ROOT.parents[1].parent/'LightRAG/.env')
+    inherited_path = os.getenv('BRON_DEV_API_ENV_FILE')
+    if not inherited_path:
+        raise ValueError('Set BRON_DEV_API_ENV_FILE explicitly when opting into inherited development credentials.')
+    inherited_path = Path(inherited_path)
+    if not inherited_path.is_absolute():
+        inherited_path = ROOT / inherited_path
+    if not inherited_path.is_file():
+        raise FileNotFoundError('The explicitly configured development credential file is missing.')
+    old=dotenv_values(inherited_path)
     os.environ.setdefault('BRON_SHARED_API_KEY',old.get('LLM_BINDING_API_KEY',''))
 os.chdir(ROOT)
 from backend.app import create_app

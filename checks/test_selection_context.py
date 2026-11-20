@@ -1,7 +1,7 @@
 """Requested source labels survive bounded previews without invented context."""
 import unittest
 
-from selection_context import contextual_preview, preview_spans, requested_labels, SEPARATOR
+from backend.pipeline.selection_context import contextual_preview, preview_spans, requested_labels, SEPARATOR
 
 
 class SelectionContextTests(unittest.TestCase):

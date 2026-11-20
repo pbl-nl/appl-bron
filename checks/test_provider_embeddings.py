@@ -13,8 +13,8 @@ import networkx as nx
 import numpy as np
 from openai import AsyncOpenAI
 
-from backend.provider import Provider
-from evidence_retrieval import EvidenceRetriever
+from backend.provider import Provider, ProviderDispatchStopped
+from backend.pipeline.evidence_retrieval import EvidenceRetriever
 from checks.provider_fixture import immediate_gateway
 
 
@@ -31,7 +31,7 @@ class ProviderEmbeddingsTest(unittest.IsolatedAsyncioTestCase):
         self.providers = []
         self.provider = self.make_provider()
 
-    def make_provider(self, purpose='query', user='alice'):
+    def make_provider(self, purpose='query', user='alice', dispatch_guard=None):
         async def response(request):
             body = json.loads(request.content)
             self.requests.append(body['input'])
@@ -45,13 +45,35 @@ class ProviderEmbeddingsTest(unittest.IsolatedAsyncioTestCase):
         def factory(**kwargs):
             return AsyncOpenAI(**kwargs, http_client=httpx.AsyncClient(transport=httpx.MockTransport(response)))
         with patch('backend.provider.AsyncOpenAI', side_effect=factory):
-            provider = Provider(self.store, user, uuid4(), 'fixture-key', 'personal', purpose=purpose,gateway=immediate_gateway(self.store))
+            provider = Provider(self.store, user, uuid4(), 'fixture-key', 'personal', purpose=purpose,gateway=immediate_gateway(self.store),dispatch_guard=dispatch_guard)
         self.providers.append(provider)
         return provider
 
     async def asyncTearDown(self):
         for provider in self.providers:
             await provider.close()
+
+    async def test_interruption_during_capacity_wait_prevents_transport_and_billing(self):
+        interrupted = False
+
+        def guard():
+            if interrupted:
+                raise ProviderDispatchStopped('The owning ingestion attempt stopped.')
+
+        provider = self.make_provider(purpose='ingestion', dispatch_guard=guard)
+
+        async def reserve(*args):
+            nonlocal interrupted
+            await asyncio.sleep(0)
+            interrupted = True
+            return 0
+
+        provider.gateway.capacity.reserve.side_effect = reserve
+        with self.assertRaises(ProviderDispatchStopped) as stopped:
+            await provider.embedding_func(['source passage'])
+        self.assertIs(stopped.exception.provider_dispatched, False)
+        self.assertEqual(self.requests, [])
+        self.store.record_usage.assert_not_awaited()
 
     async def test_text_and_graph_search_reuse_the_same_query_vectors(self):
         """Exercise the two real retrieval call sites that previously paid twice."""

@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, patch
 
 from checks import test_retrieval_scope as scope_fixture
 with patch.object(sys, 'argv', [sys.argv[0]]):
-    from pilot_queries import PilotQueries, PilotRequest
-from request_limits import RequestBudgetExceeded
+    from backend.pipeline.pilot_queries import PilotQueries, PilotRequest
+from backend.pipeline.request_limits import RequestBudgetExceeded
 
 
 class DefaultRequestLimitTests(unittest.IsolatedAsyncioTestCase):

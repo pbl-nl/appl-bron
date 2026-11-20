@@ -3,7 +3,7 @@ import re
 import subprocess
 from pathlib import PurePosixPath
 
-BLOCKED_PARTS = {'secrets','var','.venv','node_modules','__pycache__','backups','logs','tmp','webui','.git'}
+BLOCKED_PARTS = {'secrets','var','.venv','node_modules','__pycache__','backups','logs','tmp','webui','.git','archive','local-tools','.codex-remote-attachments'}
 BLOCKED_SUFFIXES = {'.dpapi','.pem','.key','.sqlite','.db','.dump','.log','.pid','.zip','.pyc'}
 PATTERNS = {
     'private key': re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),

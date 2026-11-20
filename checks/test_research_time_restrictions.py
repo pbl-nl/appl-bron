@@ -2,8 +2,8 @@
 import unittest
 from unittest.mock import AsyncMock, patch
 from checks import test_retrieval_scope as scope_fixture
-from research_temporal import interpret_time
-from temporal_context import available_by, date_interval
+from backend.pipeline.research_temporal import interpret_time
+from backend.pipeline.temporal_context import available_by, date_interval
 
 AUDIT = 'Vergelijk de oorspronkelijke publicatie en de herziene versie. '
 ENGLISH = 'Compare the original publication and the revised version. '
@@ -61,7 +61,7 @@ class SourceLimitRetrievalTests(unittest.IsolatedAsyncioTestCase):
         f.retriever.documents_by_id[2]['date'] = '2025-10-07'
         request = f.request(context_strategy='structured', document_ids=None,
             query=AUDIT+'Gebruik geen bronnen van na 2022.')
-        with patch('contextual_retrieval.interpret_time', side_effect=interpret_time):
+        with patch('backend.pipeline.contextual_retrieval.interpret_time', side_effect=interpret_time):
             result = await f.retriever.retrieve(request)
         self.assertTrue(result['evidence'])
         self.assertTrue(all(ref['document']==1 for ref in result['evidence']))
@@ -74,8 +74,8 @@ class SourceLimitRetrievalTests(unittest.IsolatedAsyncioTestCase):
         f.retriever.documents_by_id[2]['date'] = '2025-10-07'
         request = f.request(context_strategy='structured', document_ids=[2], retrieval_strategy='reranked',
             query=ENGLISH+'Exclude sources published after 2022.')
-        with patch('contextual_retrieval.interpret_time', side_effect=interpret_time), \
-             patch('evidence_retrieval.json_call', new_callable=AsyncMock) as model:
+        with patch('backend.pipeline.contextual_retrieval.interpret_time', side_effect=interpret_time), \
+             patch('backend.pipeline.evidence_retrieval.json_call', new_callable=AsyncMock) as model:
             result = await f.retriever.retrieve(request)
         self.assertEqual(result['evidence'], [])
         model.assert_not_called()

@@ -232,7 +232,7 @@ No new model call and no assistant answer tokens are required.
 """
     if type(budget) is not int or budget < 32:
         raise ValueError('The review-history message budget must be at least 32 tokens.')
-    from conversation_context import select_relevant_history
+    from backend.pipeline.conversation_context import select_relevant_history
     indexed = [(i, {'role': 'user', 'content': row['content']})
                for i, row in enumerate(case.get('history') or []) if row.get('role') == 'user']
     def records(indexes):

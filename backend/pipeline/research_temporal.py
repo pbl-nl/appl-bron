@@ -8,8 +8,8 @@ from __future__ import annotations
 import re
 from datetime import date, timedelta
 
-from temporal_context import interpret_time as base_interpret, expressions
-from temporal_context import temporal_instruction as base_instruction
+from backend.pipeline.temporal_context import interpret_time as base_interpret, expressions
+from backend.pipeline.temporal_context import temporal_instruction as base_instruction
 
 VERSION = "research-temporal-v2"
 OBSERVATION_FOR = re.compile(

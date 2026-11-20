@@ -12,10 +12,10 @@ from unittest.mock import AsyncMock, patch
 with patch.object(sys, 'argv', ['test-metadata-router']):
     from backend.metadata_router import retrieve_metadata, manifest
     from backend.runtime import DatabaseCatalog, DatabaseQueries
-    from pilot_queries import PilotQueries, PilotRequest
-    from passage_units import PassageIndex
+    from backend.pipeline.pilot_queries import PilotQueries, PilotRequest
+    from backend.pipeline.passage_units import PassageIndex
 
-from evidence_sources import link_citations
+from backend.pipeline.evidence_sources import link_citations
 
 
 class Tokenizer:
@@ -182,7 +182,7 @@ class MetadataPreparationTest(unittest.IsolatedAsyncioTestCase):
 
     async def prepare(self, route):
         request = self.fixture.request().model_copy(update={'metadata_route': route})
-        with patch('pilot_queries.estimate_usage', return_value={'input_tokens': 30}):
+        with patch('backend.pipeline.pilot_queries.estimate_usage', return_value={'input_tokens': 30}):
             return await self.service.prepare_evidence(request, time.monotonic(), 'snapshot-hash', {})
 
     async def test_disabled_route_never_calls_hook_and_preserves_normal_result_and_request(self):

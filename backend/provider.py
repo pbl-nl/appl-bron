@@ -10,8 +10,13 @@ from lightrag.utils import TiktokenTokenizer
 from .provider_settings import current,generation_options,EMBEDDING_DIMENSIONS
 from .provider_gateway import ProviderGateway, failure_kind, validate_response
 
+class ProviderDispatchStopped(Exception):
+    """The owning operation stopped before this request reached its provider."""
+    provider_dispatched = False
+
+
 class Provider:
-    def __init__(self,store,user,collection,key,source,operation=None,purpose='query',connection=None,*,gateway=None):
+    def __init__(self,store,user,collection,key,source,operation=None,purpose='query',connection=None,*,gateway=None,dispatch_guard=None):
         self.store,self.user,self.collection,self.source=store,user,collection,source
         self.operation=operation or uuid4()
         self.purpose=purpose
@@ -32,6 +37,7 @@ class Provider:
         self.gateway=gateway if gateway is not None else ProviderGateway(store)
         self.request_adapter=None
         self.embedding_dispatch=None
+        self.dispatch_guard=dispatch_guard
 
     async def close(self):
         self._query_embeddings.clear()
@@ -81,6 +87,10 @@ class Provider:
         async def send():
             nonlocal cancel_requested
             async def transport():
+                # Capacity admission may have awaited a sibling's interruption.
+                # Check each real HTTP send, including later embedding batches;
+                # completed journal entries bypass transport and remain reusable.
+                if self.dispatch_guard is not None: self.dispatch_guard()
                 method=client.embeddings if embedding else client.chat.completions
                 raw=await method.with_raw_response.create(**body)
                 try: result=raw.parse().model_dump(mode='json')

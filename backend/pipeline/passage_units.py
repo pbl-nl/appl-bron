@@ -101,7 +101,7 @@ class PassageIndex:
         self.provenance = json.loads(provenance_path.read_text(encoding="utf-8")) if provenance_path.exists() else {}
         self._units, self._by_id, self._pages, self._located = {}, {}, {}, {}
         self._table_units = {}
-        from research_table_passages import table_preserving_ranges
+        from backend.pipeline.research_table_passages import table_preserving_ranges
         for cid, chunk in chunks.items():
             mapped = catalog.document_for_chunk(chunk)
             if mapped is None:

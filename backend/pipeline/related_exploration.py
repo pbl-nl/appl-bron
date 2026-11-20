@@ -1,8 +1,8 @@
 """Small, diverse concept suggestions; provenance remains in retrieval metadata."""
 import re
 
-from path_context import normalize
-from text_matching import terms
+from backend.pipeline.path_context import normalize
+from backend.pipeline.text_matching import terms
 
 
 def concept_paths(paths, titles, limit=4):

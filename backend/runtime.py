@@ -10,9 +10,9 @@ from types import SimpleNamespace
 import networkx as nx
 import numpy as np
 from fastapi import HTTPException
-from evidence_retrieval import EvidenceRetriever
-from pilot_queries import PilotQueries
-from passage_units import PassageIndex
+from backend.pipeline.evidence_retrieval import EvidenceRetriever
+from backend.pipeline.pilot_queries import PilotQueries
+from backend.pipeline.passage_units import PassageIndex
 from .store import uid
 
 class DatabaseCatalog:

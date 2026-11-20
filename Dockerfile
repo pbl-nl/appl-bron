@@ -10,8 +10,7 @@ RUN pip install -r requirements.txt && \
 COPY *.py ./
 COPY backend/ ./backend/
 COPY vendor/ ./vendor/
-COPY source-viewer.html ./
-COPY pilot-defaults.json entity_resolution_aliases.json ./
+COPY config/ ./config/
 COPY webui/ ./webui/
 USER bron
 EXPOSE 9635

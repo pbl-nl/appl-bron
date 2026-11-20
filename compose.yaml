@@ -15,7 +15,7 @@ services:
       timeout: 5s
       retries: 10
   app:
-    image: bron-collections:4.3.1
+    image: bron-collections:4.3.2
     build: .
     restart: unless-stopped
     init: true
