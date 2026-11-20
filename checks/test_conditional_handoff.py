@@ -6,9 +6,9 @@ import unittest
 from unittest.mock import AsyncMock
 
 from checks import test_intent_action as fixture_module
-import answer_review
-import research_intent
-from generation_messages import answer_messages
+from backend.pipeline import answer_review
+from backend.pipeline import research_intent
+from backend.pipeline.generation_messages import answer_messages
 
 
 def observed_plan():

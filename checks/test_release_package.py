@@ -14,6 +14,11 @@ class ReleasePackageTests(unittest.TestCase):
             root = Path(directory)
             contents = {
                 'run.py': '# application',
+                'start_bron.py': '# Python launcher',
+                'stop_bron.py': '# Python stop',
+                'backend/pipeline/pilot_queries.py': '# answer pipeline',
+                'backend/static/source-viewer.html': '<main>source</main>',
+                'config/pilot-defaults.json': '{}',
                 'Start-BRON.vbs': "' launcher",
                 'Start-Local.cmd': '@echo off',
                 'scripts/local_starter.py': '# bootstrap',
@@ -24,6 +29,9 @@ class ReleasePackageTests(unittest.TestCase):
                 '.env.example': 'BRON_SHARED_API_KEY=',
                 '.env.starter': 'private settings',
                 'var/original.txt': 'private document',
+                'archive/legacy-workspace/secrets/api-key.txt': 'private historical key',
+                'local-tools/postgres/data.txt': 'private machine data',
+                'secrets/demo.env': 'private demo configuration',
                 'scripts/.env.local': 'private settings',
                 'ui/node_modules/module/index.js': 'dependency',
                 'checks/runtime/trace.json': 'private trace',
@@ -36,10 +44,14 @@ class ReleasePackageTests(unittest.TestCase):
             result = package_hosting.package(package_hosting.source_files(root), root)
             with zipfile.ZipFile(result['archive']) as archive:
                 names = set(archive.namelist())
-                for name in ['Start-BRON.vbs', 'Start-Local.cmd', 'scripts/local_starter.py',
+                for name in ['start_bron.py', 'stop_bron.py', 'backend/pipeline/pilot_queries.py',
+                             'backend/static/source-viewer.html', 'config/pilot-defaults.json',
+                             'Start-BRON.vbs', 'Start-Local.cmd', 'scripts/local_starter.py',
                              'scripts/Start-Local.ps1', 'docs/GETTING_STARTED.md', '.env.example']:
                     self.assertIn(name, names)
                 for name in ['.env.starter', 'var/original.txt', 'scripts/.env.local',
+                             'archive/legacy-workspace/secrets/api-key.txt',
+                             'local-tools/postgres/data.txt', 'secrets/demo.env',
                              'ui/node_modules/module/index.js', 'checks/runtime/trace.json']:
                     self.assertNotIn(name, names)
                 manifest = json.loads(archive.read('manifest.sha256.json'))

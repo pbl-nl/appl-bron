@@ -1,4 +1,4 @@
-[Home](README.md) · [Documentation](docs/README.md) · [Complete experiment table](docs/experiments/all-experiments.md)
+[Home](../README.md) · [Documentation](../README.md) · [Complete experiment table](experiments/all-experiments.md)
 
 Historical records below retain the status at the time of each experiment. Current release/deployment instructions are in the README. Raw archives are kept locally and excluded from Git.
 
@@ -12,7 +12,7 @@ experimentele runtimes blijven terugvindbaar in de gecontroleerde back-up.
 
 ## Pilotonderzoek en gerichte reparaties, 29 oktober 2026
 
-Het nieuwe [pilotdossier](docs/experiments/README.md) bewaart
+Het nieuwe [pilotdossier](experiments/README.md) bewaart
 190 publieke vragen, een vergelijking van opties op 60 daarvan, 72 antwoorden
 op 24 vooraf gereserveerde vragen, ontwikkelproeven en 48 herhaalde controles.
 De huidige defaults blijven behouden. Gerichte herlezing voegde geen bewijs-ID's
@@ -41,8 +41,8 @@ Open: tabelkoppen/voetnootkoppeling, verlies van visuele kenmerken bij import,
 semantische review-/citaatfouten, onnodige verduidelijking bij ontbrekende
 documentidentiteit, te strikte historische filtering en taalherkenning van korte
 antwoorden met veel eigennamen. Nieuwe uploads krijgen geen automatische OCR of
-visuele tabelinterpretatie. Zie het [bijgewerkte visuele overzicht](docs/architecture.html)
-en de [architectuur op één pagina](docs/architecture.pdf).
+visuele tabelinterpretatie. Zie het [bijgewerkte visuele overzicht](architecture.html)
+en de [architectuur op één pagina](architecture.pdf).
 
 **Lees cijfers binnen hun eigen proef.** Veel scores zijn ordinale AI-beoordelingen
 op een schaal van 1–5, geen gemeten populatiepercentages. Kleine Nederlandse

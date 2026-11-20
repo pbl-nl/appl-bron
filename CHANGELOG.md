@@ -2,6 +2,15 @@
 
 [Home](README.md) · [Release process](CONTRIBUTING.md)
 
+## 4.3.2 - Python startup, project layout and ingestion recovery, 20 November 2026
+
+- Run `start_bron.py` and `stop_bron.py` directly from Python or an approved IDE. `Start-BRON.cmd`, `Start-BRON.ps1` and the existing Windows icon use the same local setup, database and port 9636. Python 3.12/3.13 and PostgreSQL 17 remain prerequisites; the release ZIP includes the compiled interface.
+- Group retrieval and answer generation under `backend/pipeline/`, serve the source viewer from `backend/static/`, place public defaults in `config/`, and consolidate operational documentation under `docs/`. Update imports, tests, Docker and release packaging together. Keep machine configuration, original documents, credentials and local archives excluded from releases.
+- Preserve already dispatched ingestion responses when another chunk waits for provider capacity. Check interruption before every subsequent HTTP request, including split embedding batches and calls waiting for capacity. Completed checkpoints remain reusable; safely blocked requests stay retryable without recording billed usage.
+- Make the optional legacy development-credential source explicit through `BRON_DEV_API_ENV_FILE`; the local starter continues to isolate its settings from hosted/demo configuration.
+
+No database migration or document re-indexing is required. See [getting started](docs/GETTING_STARTED.md), [project/storage map](docs/PROJECT_STRUCTURE.md) and [release checks](docs/RELEASE_CHECKS.md). This release does not deploy or reconfigure the hosted demo.
+
 ## 4.3.1 - worker startup correction, 15 November 2026
 
 - Initialize the database schema in the API parent before spawning workers. Child workers and replacements connect without repeating migrations, avoiding table-lock conflicts with active ingestion.

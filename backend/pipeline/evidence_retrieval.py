@@ -16,14 +16,14 @@ from collections import Counter, defaultdict
 import networkx as nx
 import numpy as np
 
-from text_matching import terms
-from table_retrieval import media_preview
-from related_exploration import concept_paths, source_concepts
-from path_context import PathSettings, normalize, ranked_paths
-from passage_units import PassageIndex
-from conversation_context import RequestUsage
-from query_planning import STRATEGIES, COMPLEMENTARY_PLANNER, assemble, diversity
-from entity_resolution import canonical_view, load_registry, path_provenance, STRATEGIES as ER_STRATEGIES
+from backend.pipeline.text_matching import terms
+from backend.pipeline.table_retrieval import media_preview
+from backend.pipeline.related_exploration import concept_paths, source_concepts
+from backend.pipeline.path_context import PathSettings, normalize, ranked_paths
+from backend.pipeline.passage_units import PassageIndex
+from backend.pipeline.conversation_context import RequestUsage
+from backend.pipeline.query_planning import STRATEGIES, COMPLEMENTARY_PLANNER, assemble, diversity
+from backend.pipeline.entity_resolution import canonical_view, load_registry, path_provenance, STRATEGIES as ER_STRATEGIES
 
 
 def fusion(rankings, k=60):
@@ -484,7 +484,7 @@ class EvidenceRetriever:
 
     async def retrieve(self, request, base=None, progress=None):
         if getattr(request, "context_strategy", "none") != "none" and not getattr(self, "context_request", None):
-            from contextual_retrieval import retrieve_contextual
+            from backend.pipeline.contextual_retrieval import retrieve_contextual
             return await retrieve_contextual(self, request, base, progress)
         async def notify(stage, label):
             if progress:
@@ -529,8 +529,8 @@ class EvidenceRetriever:
             instructions = getattr(self, "planner_instructions", instructions)
             payload = {"question": request.query, "history": request.conversation_history or []}
             if intent_policy == 'clarify':
-                from research_intent import INTENT_ADDITION
-                from research_planning_context import planning_source_scope
+                from backend.pipeline.research_intent import INTENT_ADDITION
+                from backend.pipeline.research_planning_context import planning_source_scope
                 eligible_docs = {self.chunk_documents[cid] for cid in allowed_text}
                 eligible_docs.update(self.docs[self.media[mid]['pdf_url']][0] for mid in allowed_media)
                 payload['source_scope'] = planning_source_scope(self.documents_by_id, document_ids,
@@ -544,7 +544,7 @@ class EvidenceRetriever:
         if usage := raw_plan.pop("_call_usage", None):
             call_usage.append({"stage": "planning", **usage})
         if intent_policy == 'clarify' and (allowed_text or allowed_media):
-            from research_intent import ACTION_VERSION, planning_action
+            from backend.pipeline.research_intent import ACTION_VERSION, planning_action
             if base and raw_plan.get('intent_action_version') != ACTION_VERSION:
                 raise ValueError('De bewaarde verduidelijkingsplanning gebruikt een ander contract.')
             action = planning_action(raw_plan, request.conversation_history or [])
@@ -664,7 +664,7 @@ class EvidenceRetriever:
             media_ids = list(dict.fromkeys(cid for cid in selection.get("media_ids", []) if cid in media_candidates and cid in allowed_media))[:5]
         method_reservation = None
         if reservation_policy != 'current':
-            from research_method_reservation import VERSION, reserve_methods
+            from backend.pipeline.research_method_reservation import VERSION, reserve_methods
             if reservation_policy != VERSION:
                 raise ValueError('Onbekende experimentele methodecontextstrategie.')
             selected_documents = {self.chunk_documents[cid] for cid in text_ids}

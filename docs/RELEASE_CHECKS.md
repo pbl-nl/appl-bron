@@ -2,6 +2,36 @@
 
 [Home](../README.md) · [Changelog](../CHANGELOG.md) · [Release process](../CONTRIBUTING.md)
 
+## BRON 4.3.2 - Python startup, layout and ingestion recovery, 20 November 2026
+
+Both the standards review and the behavior review cover the combined changes from
+`v4.3.1`. The ingestion review found that later embedding sub-batches and requests
+waiting for capacity could still reach the provider after a sibling interrupted the
+attempt. The dispatch guard now runs immediately before each real HTTP request;
+saved responses remain replayable. Follow-up review found no remaining blockers.
+
+| Check | Result |
+| --- | --- |
+| Full local backend run | 347 tests in 426.260 seconds: 345 passed, one optional pgvector extension test skipped, and one existing fairness fixture failed because its 100 ms age threshold elapsed during setup. The fixture now explicitly places fresh and aged reports on opposite sides of a 60-second threshold; production scheduling is unchanged |
+| Final gateway check | All 12 provider-gateway tests passed together in 22.789 seconds after the fixture correction; both reviewers cleared that correction |
+| Ingestion regression evidence | Running the original ingestion module against the delayed-response regression failed: one dispatched response remained uncertain after a sibling capacity deferral. The revised implementation preserves the completed response and resumes without resending it |
+| Dispatch and recovery | Real PostgreSQL journals and deterministic SDK transport verify split embedding batches, replay while dispatch is stopped, resuming only unsent work, exactly-once recorded usage, and interruption during capacity admission without HTTP or billed usage |
+| Interface and proxy | 63 interface tests / 1,061 assertions, TypeScript, production build and all 3 Node proxy tests passed |
+| Python launch and browser | Direct Python start/stop from an unrelated working directory, existing collections after relocation, and a separate fresh ZIP installation with its own database were checked in Edge; those checks preceded the version bump and are documented in [local validation](LOCAL_VALIDATION.md) |
+| Windows launchers | Six affected PowerShell entry points parse; the existing Windows and new Python entry points share the local starter |
+| Release archive | 422 files; required launcher, backend, configuration and compiled-interface paths present, every manifest hash verified, private/runtime paths excluded |
+| Repository scan | 302 staged source files, zero findings; staged diff passes whitespace checks |
+
+Model calls in these tests use deterministic responses. No hosted deployment,
+database migration or document re-indexing is part of this release. GitHub validates
+the PR and the merged source again before publishing the immutable tag and ZIP.
+
+An earlier focused run also reached a real-worker startup timeout under concurrent
+build load; that worker test passed in the full sequential run. The first gateway
+recheck passed the corrected fairness case but hit an existing one-second advisory
+lock probe timeout. These workstation timing failures are retained here; they are
+not represented as a clean full local pass. Publication requires a clean CI run.
+
 ## BRON 4.3.1 - worker startup correction, 15 November 2026
 
 The 4.3.0 PR checks passed, but post-merge run `43762489995` found a worker

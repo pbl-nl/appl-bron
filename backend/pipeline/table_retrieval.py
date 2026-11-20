@@ -1,7 +1,7 @@
 """Schema-aware selector previews; full source objects remain answer evidence."""
 import json
 
-from text_matching import terms
+from backend.pipeline.text_matching import terms
 
 
 def media_preview(record, queries, limit=2800):

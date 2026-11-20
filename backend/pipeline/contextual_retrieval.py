@@ -12,11 +12,11 @@ import time
 
 import numpy as np
 
-import evidence_retrieval as er
-from document_context import DocumentContext, layout_heading_lines
-from query_planning import bounded_queries, intent_constraints, verified_aliases
-from temporal_context import available_by, interpret_time, temporal_instruction
-from conversation_context import select_relevant_history
+from backend.pipeline import evidence_retrieval as er
+from backend.pipeline.document_context import DocumentContext, layout_heading_lines
+from backend.pipeline.query_planning import bounded_queries, intent_constraints, verified_aliases
+from backend.pipeline.temporal_context import available_by, interpret_time, temporal_instruction
+from backend.pipeline.conversation_context import select_relevant_history
 
 VERSION = "contextual-retrieval-v3"
 PLANNING_ADDITION = """
@@ -70,7 +70,7 @@ class ContextualRetriever(er.EvidenceRetriever):
         time_options = dict(cutoff=getattr(request, "temporal_cutoff", None),
                             request_date=getattr(request, "request_date", None))
         if getattr(request, 'temporal_policy', 'current') == 'research':
-            from research_temporal import interpret_time as research_time, temporal_instruction as research_instruction
+            from backend.pipeline.research_temporal import interpret_time as research_time, temporal_instruction as research_instruction
             self.intent = research_time(request.query, history=request.conversation_history or [], **time_options)
             self.temporal_instruction = research_instruction
         else:

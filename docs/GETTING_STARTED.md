@@ -2,17 +2,22 @@
 
 BRON runs in your browser. The app, PostgreSQL database and original documents stay on your computer; configured external model APIs process text for indexing and answers and may charge for usage. Your copy starts empty. No other project folders, documents, accounts or API keys are included.
 
-## Windows: one icon
+## Run with Python, including on a managed laptop
 
-1. Install Python **3.12 or 3.13** with its Python launcher and **PostgreSQL 17**. Keep PostgreSQL running and retain the administrator password chosen during installation. Source-only downloads also need **Bun**; the BRON release ZIP includes the built interface.
-2. Extract the release into a folder you can keep and write to. Double-click **Start-BRON.vbs**. If Windows Script Host is blocked, use **Start-Local.cmd**; follow your organisation's software policy.
+1. Have Python **3.12 or 3.13** and a running **PostgreSQL 17** installation available. Your organisation must allow the Python executable, package installation and local connections. If these prerequisites are blocked, ask IT to provide them. Keep the PostgreSQL connection details; an existing empty database owned by your account also works. Source-only downloads and frontend changes need **Bun**; the handoff/release ZIP includes the compiled interface.
+2. Extract the ZIP into a writable folder. Open **`start_bron.py`** in your approved Python IDE, select Python 3.12/3.13, and press **Run**. An approved `.py` file association works too. No CMD, PS1, VBS or activation script is required. The file resolves paths from its own location, so the IDE's working directory does not matter. Keep the Python run session alive while using BRON.
 3. The browser setup window installs missing application dependencies and, for source downloads, builds the interface. It explains missing prerequisites and displays progress/errors.
 4. Choose to create a dedicated local database or connect to an existing database. For creation, enter the PostgreSQL administrator name, password and port (normally `5432`). BRON creates its own database, role/password and encryption key. It does not save the administrator password. An empty existing database must allow BRON to create its schema. To restore an existing BRON database, first restore its original .env.starter and data folder; the wizard refuses to replace the encryption key or silently lose access to documents.
 5. BRON opens at **http://127.0.0.1:9636/webui/**. With no usable model credentials, the provider setup dialog opens automatically.
 
-Later, double-click the same icon. Settings and data are reused; if BRON is already running the browser opens that instance. The main icon runs without a console window. Use **Stop-Local.cmd** after active processing finishes to stop the local app. Closing the browser alone does not stop it.
+Later, run **`start_bron.py`** again. Settings and data are reused; if BRON is already running the browser opens that instance. Run **`stop_bron.py`** after active processing finishes to stop it gracefully, or press Ctrl+C in the Python run console. Closing the browser alone does not stop it. If automatic browser opening is blocked, open **http://127.0.0.1:9636/webui/** once setup is complete; during first setup, use the local setup URL printed in the Python console.
 
-In the original workstation's outer **BRON** folder, **Start-BRON.vbs**, **Start-BRON.cmd** and **Stop-BRON.cmd** are shortcuts to this same installation. Use those directly. The nested `versions/collections-v3.5` name is historical and does not indicate the running version; it remains the active Git checkout. Older pilot launchers are kept separately in `legacy-launchers`.
+The top-level BRON folder is now the active project. There is no need to open a
+`versions/collections-v3.5` folder. The old code is preserved under `archive/` on the
+original workstation. Optional Windows shortcuts still work where scripts are allowed.
+See [Project structure and storage](PROJECT_STRUCTURE.md) for code, documents, database
+and credential locations. To edit backend code, change `backend/` and restart BRON.
+Frontend changes go in `ui/` and need a Bun rebuild; do not edit generated `webui/`.
 
 ## Choose your interface language
 
@@ -42,7 +47,7 @@ Keep the default search settings initially. Automatic OCR and visual chart/table
 
 The launcher uses **`.env.starter`** for the database connection and encryption key, and **`var/local-starter/data`** for files. It does not overwrite `.env.local` or the demo. Retain `.env.starter`: recreating it does not restore old credentials. Back up this file, its database and the data folder together. Never share the configuration file or commit it to Git.
 
-For coordinated database/file recovery, follow [Deployment](../DEPLOYMENT.md). The app and PostgreSQL service are separate: stopping BRON does not uninstall or erase the database.
+For coordinated database/file recovery, follow [Deployment](DEPLOYMENT.md). The app and PostgreSQL service are separate: stopping BRON does not uninstall or erase the database.
 
 ## Troubleshooting
 
@@ -60,4 +65,4 @@ For coordinated database/file recovery, follow [Deployment](../DEPLOYMENT.md). T
 
 The manual route uses Python, `requirements.txt`, a configured PostgreSQL database, a stable Fernet encryption key and an explicit `.env.local`, then `python -B run.py`. It defaults to port **9635**. See [Contributing](../CONTRIBUTING.md#local-setup-and-checks). Do not mix this configuration with the icon's `.env.starter`.
 
-For Linux or multi-user hosting, follow [Deployment](../DEPLOYMENT.md) and configure authenticated access. Never publish the local no-login identity through a tunnel. The Docker setup requires a built interface and host-specific verification. Functional validation and its limits are recorded in [Release checks](RELEASE_CHECKS.md).
+For Linux or multi-user hosting, follow [Deployment](DEPLOYMENT.md) and configure authenticated access. Never publish the local no-login identity through a tunnel. The Docker setup requires a built interface and host-specific verification. Functional validation and its limits are recorded in [Release checks](RELEASE_CHECKS.md).

@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 import statistics
 
-from temporal_context import date_interval, expressions
+from backend.pipeline.temporal_context import date_interval, expressions
 
 VERSION = "document-context-v3"
 PAGE = re.compile(r"\[Publicatie:[^\]\n]*\|\s*PDF-pagina\s+(\d+)\]|\[Page\s+(\d+)\]", re.I)

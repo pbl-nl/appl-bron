@@ -16,9 +16,9 @@ import sys
 ROOT=Path(__file__).resolve().parent
 REPO=ROOT.parents[1]
 sys.path.insert(0,str(REPO))
-from evidence_retrieval import LexicalIndex, fusion, ordered
-from passage_units import PassageIndex
-from text_matching import terms
+from backend.pipeline.evidence_retrieval import LexicalIndex, fusion, ordered
+from backend.pipeline.passage_units import PassageIndex
+from backend.pipeline.text_matching import terms
 from freeze_corpus import normal
 import networkx as nx
 from pypdf import PdfReader

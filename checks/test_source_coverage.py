@@ -1,5 +1,5 @@
 import unittest
-from source_coverage import source_coverage
+from backend.pipeline.source_coverage import source_coverage
 
 
 class SourceCoverageTests(unittest.TestCase):

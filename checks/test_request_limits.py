@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import tiktoken
 
-from request_limits import limited_rag, new_ledger, RequestBudgetExceeded
+from backend.pipeline.request_limits import limited_rag, new_ledger, RequestBudgetExceeded
 
 
 class RequestLimitTests(unittest.IsolatedAsyncioTestCase):

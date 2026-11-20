@@ -475,9 +475,13 @@ def create_server(starter):
     return ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 
 
-def main():
+def main(argv=None):
+    arguments = sys.argv[1:] if argv is None else argv
+    if not (3, 12) <= sys.version_info[:2] <= (3, 13):
+        print('BRON requires Python 3.12 or 3.13. Select that interpreter in your IDE, then run start_bron.py.')
+        return 1
     os.chdir(ROOT)
-    if '--configure' in sys.argv:
+    if '--configure' in arguments:
         try:
             payload = json.load(sys.stdin)
             save_config(asyncio.run(configure_database(payload['data'], payload.get('old_values'))))
@@ -491,7 +495,7 @@ def main():
             return 1
     STATE.mkdir(parents=True, exist_ok=True)
     session_file = STATE / 'session.json'
-    if '--stop' in sys.argv:
+    if '--stop' in arguments:
         try:
             previous = json.loads(session_file.read_text())
             address = urlsplit(previous['url'])

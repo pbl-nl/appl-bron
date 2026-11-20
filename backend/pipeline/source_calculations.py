@@ -93,7 +93,7 @@ label is een letterlijk aaneengesloten stukje tekst, bijvoorbeeld alleen de data
 
 async def prepare_calculation(rag,question,evidence,reference_groups=None):
     if not requested_calculation(question):return {'status':'not_requested','calculations':[]}
-    from evidence_retrieval import json_call
+    from backend.pipeline.evidence_retrieval import json_call
     payload={'question':question,'original_evidence':evidence,'reference_groups':reference_groups or {}}
     attempts=[]
     for attempt in range(2):

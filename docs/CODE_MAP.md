@@ -4,6 +4,10 @@
 
 Paths below are relative to the repository root.
 
+The root is the active BRON checkout. See [Project structure and storage](PROJECT_STRUCTURE.md)
+for the archive, PostgreSQL, originals and credentials. The query pipeline is grouped
+under `backend/pipeline/`; it is no longer a set of root-level Python files.
+
 ## Pipeline en belangrijke bestanden
 
 ```text
@@ -21,7 +25,8 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 
 | Bestand | Verantwoordelijkheid |
 | --- | --- |
-| `run.py` | Configuratie laden en Uvicorn starten; lokale poort 9635. |
+| `start_bron.py`, `stop_bron.py` | Starten en stoppen vanuit Python of een IDE zonder shellscripts; lokale poort 9636. |
+| `run.py` | Configuratie laden en Uvicorn starten; handmatige ontwikkel-/hostingpoort 9635. |
 | `Start-BRON.vbs`, `Start-Local.cmd`, `Stop-Local.cmd`, `scripts/local_starter.py` | Lokale start, browserinrichting, PostgreSQL en stoppen; eigen configuratie op poort 9636. |
 | `Start-Collections.ps1` | Compatibiliteitsalias voor dezelfde lokale starter; geen afzonderlijke app of configuratie. |
 | `Start-Demo.cmd`, `scripts/Start-Demo.ps1` | Voorbereide demo-host starten vanuit Windows, met versie- en toegangscontrole voordat de tunnel wordt gepubliceerd. |
@@ -34,7 +39,7 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 | `backend/access.py` | Actuele account-, rol- en collectierechten. |
 | `backend/administration.py` | Gedeelde beheeroperaties voor dashboard en CLI, conflictcontrole en audit. |
 | `admin.py` | Vertrouwde server-CLI voor dezelfde beheeroperaties. |
-| `access_auth.py` | Verifieert Cloudflare Access JWT's en maakt stabiele gebruikersidentiteiten. |
+| `backend/access_auth.py` | Verifieert Cloudflare Access JWT's en maakt stabiele gebruikersidentiteiten. |
 | `backend/email_domains.py` | Exacte domeincontrole voor aanmelding en accountbeheer; standaard SCP, PBL en UU. |
 | `backend/identity.py` | Het kleine gedeelde `Principal`-waardetype; geen opslagafhankelijkheid. |
 | `backend/provider.py` | Providerclient per gebruiker/verzoek, chat/embeddingbinding, begrensde embeddingbatches en tokenregistratie; hergebruik van identieke query-embeddings blijft binnen dat ene verzoek. |
@@ -58,38 +63,38 @@ Upload/import → hashcontrole → extractie/LightRAG-scratch
 
 | Bestand | Verantwoordelijkheid |
 | --- | --- |
-| `pilot_queries.py` | Requestcontract en gedeelde orchestratie van voorbereiding, generatie, review, audit en kosten. De productrouter staat in `backend/app.py`. |
-| `pilot-defaults.json` | Gedeelde bestaande basisinstellingen voor de query-UI. De `PilotRequest`-velden bepalen de extra retrieval-/experimentdefaults. |
-| `conversation_context.py` | Geschiedenis binnen budget en huidige bronscope brengen. |
-| `query_planning.py` | Plannerprompt en geldige, begrensde zoekplannen. |
-| `evidence_retrieval.py` | Scoping vóór ranking; fusie van lexicale/vector/media/graafresultaten; selectie en bewijscontext. Catalogus en vectoradapter worden expliciet aangeleverd. |
-| `candidate_previews.py` | Brongebonden kandidaatpreviews, waaronder de behouden optionele previewvariant. |
-| `selection_context.py` | Begrensde, oorspronkelijke tekstvensters voor selectie. |
-| `text_matching.py` | Gedeelde Nederlandse stopwoorden en lexicalisatie. |
-| `table_retrieval.py` | Tabelherkenning, schema-bewuste previews en toelating van intacte media. |
-| `passage_units.py` | Stabiele citeerbare tekstpassages en exacte PDF-woordherkomst. |
-| `document_context.py` | Documentmetadata, secties en broncontext voor de optionele contextuele route. |
-| `contextual_retrieval.py` | Metadata/structured/adaptive retrieval met dezelfde bronscope en budgetgrenzen. |
-| `temporal_context.py` | Datumbereiken en beschikbaarheid van bronnen op een cutoff. |
-| `path_context.py` | Begrensde deterministische paden en instellingen voor de actieve graafroute. |
+| `backend/pipeline/pilot_queries.py` | Requestcontract en gedeelde orchestratie van voorbereiding, generatie, review, audit en kosten. De productrouter staat in `backend/app.py`. |
+| `config/pilot-defaults.json` | Gedeelde bestaande basisinstellingen voor de query-UI. De `PilotRequest`-velden bepalen de extra retrieval-/experimentdefaults. |
+| `backend/pipeline/conversation_context.py` | Geschiedenis binnen budget en huidige bronscope brengen. |
+| `backend/pipeline/query_planning.py` | Plannerprompt en geldige, begrensde zoekplannen. |
+| `backend/pipeline/evidence_retrieval.py` | Scoping vóór ranking; fusie van lexicale/vector/media/graafresultaten; selectie en bewijscontext. Catalogus en vectoradapter worden expliciet aangeleverd. |
+| `backend/pipeline/candidate_previews.py` | Brongebonden kandidaatpreviews, waaronder de behouden optionele previewvariant. |
+| `backend/pipeline/selection_context.py` | Begrensde, oorspronkelijke tekstvensters voor selectie. |
+| `backend/pipeline/text_matching.py` | Gedeelde Nederlandse stopwoorden en lexicalisatie. |
+| `backend/pipeline/table_retrieval.py` | Tabelherkenning, schema-bewuste previews en toelating van intacte media. |
+| `backend/pipeline/passage_units.py` | Stabiele citeerbare tekstpassages en exacte PDF-woordherkomst. |
+| `backend/pipeline/document_context.py` | Documentmetadata, secties en broncontext voor de optionele contextuele route. |
+| `backend/pipeline/contextual_retrieval.py` | Metadata/structured/adaptive retrieval met dezelfde bronscope en budgetgrenzen. |
+| `backend/pipeline/temporal_context.py` | Datumbereiken en beschikbaarheid van bronnen op een cutoff. |
+| `backend/pipeline/path_context.py` | Begrensde deterministische paden en instellingen voor de actieve graafroute. |
 | `vendor/pathrag_scoring.py` | Behouden PathRAG-scorealgoritme met oorspronkelijke bron-/licentievermelding. |
-| `entity_resolution.py` | Optionele aliasresolutie met behoud van bron-ID's. |
-| `entity_resolution_aliases.json` | Expliciete, experimentele aliasgroepen; geen standaardherbouw van de graaf. |
-| `related_exploration.py` | Brongebonden begrippen voor Verder verkennen. |
-| `research_intent.py` | Optionele verduidelijking en conditionele scope, met toegeschreven alternatieven. |
-| `research_planning_context.py` | Begrensde documentidentiteit voor de planner; geen vervangend bewijs. |
-| `research_method_reservation.py` | Optionele reservering van methodedetails uit geselecteerde documenten. |
-| `research_table_passages.py` | Optionele compacte tabelpassages met behoud van bronverband. |
-| `research_temporal.py` | Optionele interpretatie van historische cutoffs versus retrospectieve vergelijking. |
-| `generation_messages.py` | Exacte berichtopbouw en instructies voor antwoordgeneratie. |
-| `source_calculations.py` | Expliciete rekenplannen, bronoperanden valideren, deterministisch rekenen en resultaatcontrole. |
-| `answer_review.py` | Laatste modelcontrole, citatie-/reken-/taalvalidatie en gesloten fallback bij ongeldige uitvoer. |
-| `source_coverage.py` | Controle op dekking van expliciet genoemde bronnen. |
-| `dutch_output.py` | Controle van de Nederlandse antwoordtaal. |
-| `evidence_sources.py` | Citaten ontleden, valideren en bronverwijzingen samenstellen. |
-| `request_limits.py` | Eén tokenledger over alle modelstappen, ook bij gelijktijdige calls en onbekende kosten. |
-| `request_cost.py` | Token-/usageverantwoording voor audit en interface. |
-| `source-viewer.html` | Oorspronkelijke PDF-/paginaviewer met passagehighlight; collectieautorisatie blijft op de server. |
+| `backend/pipeline/entity_resolution.py` | Optionele aliasresolutie met behoud van bron-ID's. |
+| `config/entity_resolution_aliases.json` | Expliciete, experimentele aliasgroepen; geen standaardherbouw van de graaf. |
+| `backend/pipeline/related_exploration.py` | Brongebonden begrippen voor Verder verkennen. |
+| `backend/pipeline/research_intent.py` | Optionele verduidelijking en conditionele scope, met toegeschreven alternatieven. |
+| `backend/pipeline/research_planning_context.py` | Begrensde documentidentiteit voor de planner; geen vervangend bewijs. |
+| `backend/pipeline/research_method_reservation.py` | Optionele reservering van methodedetails uit geselecteerde documenten. |
+| `backend/pipeline/research_table_passages.py` | Optionele compacte tabelpassages met behoud van bronverband. |
+| `backend/pipeline/research_temporal.py` | Optionele interpretatie van historische cutoffs versus retrospectieve vergelijking. |
+| `backend/pipeline/generation_messages.py` | Exacte berichtopbouw en instructies voor antwoordgeneratie. |
+| `backend/pipeline/source_calculations.py` | Expliciete rekenplannen, bronoperanden valideren, deterministisch rekenen en resultaatcontrole. |
+| `backend/pipeline/answer_review.py` | Laatste modelcontrole, citatie-/reken-/taalvalidatie en gesloten fallback bij ongeldige uitvoer. |
+| `backend/pipeline/source_coverage.py` | Controle op dekking van expliciet genoemde bronnen. |
+| `backend/pipeline/dutch_output.py` | Controle van de Nederlandse antwoordtaal. |
+| `backend/pipeline/evidence_sources.py` | Citaten ontleden, valideren en bronverwijzingen samenstellen. |
+| `backend/pipeline/request_limits.py` | Eén tokenledger over alle modelstappen, ook bij gelijktijdige calls en onbekende kosten. |
+| `backend/pipeline/request_cost.py` | Token-/usageverantwoording voor audit en interface. |
+| `backend/static/source-viewer.html` | Oorspronkelijke PDF-/paginaviewer met passagehighlight; collectieautorisatie blijft op de server. |
 
 De bestanden met `research_` zijn hier **actieve optionele productfuncties**.
 Hun naam alleen was geen reden om ze te verwijderen. Niet-gepromoveerde
@@ -122,7 +127,7 @@ outline-, layout- en proportionprototypes staan alleen in de historische back-up
 | `ui/src/pilotDefaults.ts`, `lib/constants.ts`, `lib/utils.ts` | Gedeelde defaults, constanten en UI-hulpfuncties. |
 | `ui/package.json`, `bun.lock`, `vite.config.ts`, `tsconfig*.json` | Frontendafhankelijkheden, build en typecontrole. |
 | `webui/` | Gegenereerde productiebuild; aanpassen via `ui/`. |
-| `checks/test_*.py`, `test_access_auth.py`, `ui/src/**/*.test.ts` | Collectie-/autorisatie-/ingestion-/pipeline-/UI-regressies. |
+| `checks/test_*.py`, `ui/src/**/*.test.ts` | Collectie-/autorisatie-/ingestion-/pipeline-/UI-regressies. |
 | `checks/fixtures/` | Kleine draagbare bron- en invoerfixtures voor die tests. |
 | `docs/RELEASE_CHECKS.md`, `docs/release-*/` | Functionele en visuele controles per release. Oude private traces blijven uitgesloten. |
 | `docs/PERFORMANCE.md` | Gemeten optimalisaties, reproduceerbare controles en grenzen van de metingen. |

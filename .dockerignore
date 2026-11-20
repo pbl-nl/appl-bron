@@ -8,9 +8,8 @@
 !backend/**
 !vendor/
 !vendor/**
-!source-viewer.html
-!pilot-defaults.json
-!entity_resolution_aliases.json
+!config/
+!config/*.json
 !webui/
 !webui/**
 **/__pycache__

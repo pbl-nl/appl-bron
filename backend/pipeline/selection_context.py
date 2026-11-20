@@ -9,7 +9,7 @@ from collections import Counter
 import math
 import re
 
-from text_matching import terms
+from backend.pipeline.text_matching import terms
 
 VERSION = "selection-context-v1"
 SEPARATOR = "\n[…]\n"

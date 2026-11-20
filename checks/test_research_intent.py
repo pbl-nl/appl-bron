@@ -1,6 +1,6 @@
 """Missing context can require clarification without invented antecedents."""
 import unittest
-from research_intent import validate_ambiguity
+from backend.pipeline.research_intent import validate_ambiguity
 
 
 class ResearchIntentTests(unittest.TestCase):

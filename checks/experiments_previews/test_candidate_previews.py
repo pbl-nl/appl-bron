@@ -5,7 +5,7 @@ import sys
 import unittest
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
-from candidate_previews import source_preview
+from backend.pipeline.candidate_previews import source_preview
 
 class CandidatePreviewRegression(unittest.TestCase):
     def test_table_header_and_count_survive_experimental_window(self):

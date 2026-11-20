@@ -5,8 +5,8 @@ is unchanged by default; alternatives are opt-in until evaluated.
 """
 from __future__ import annotations
 
-from text_matching import terms
-from path_context import normalize
+from backend.pipeline.text_matching import terms
+from backend.pipeline.path_context import normalize
 
 STRATEGIES = {"current", "original", "complementary", "standard"}
 

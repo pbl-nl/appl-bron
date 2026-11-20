@@ -3,9 +3,9 @@ import os
 import unittest
 
 if os.environ.get("BRON_TEMPORAL_TEST_BASELINE"):
-    from temporal_context import interpret_time
+    from backend.pipeline.temporal_context import interpret_time
 else:
-    from research_temporal import interpret_time
+    from backend.pipeline.research_temporal import interpret_time
 
 PUBLICATION = ("Ik moet de stand van kennis uit dit op 17 oktober 2024 verschenen rapport vastleggen. "
     "Kan onze tekst zeggen dat het cijfer voor 2023 al op alle werkelijk betaalde woon- en energielasten berust? "

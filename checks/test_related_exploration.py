@@ -1,6 +1,6 @@
 import unittest
 import networkx as nx
-from related_exploration import concept_paths, source_concepts
+from backend.pipeline.related_exploration import concept_paths, source_concepts
 
 
 class RelatedExplorationTest(unittest.TestCase):

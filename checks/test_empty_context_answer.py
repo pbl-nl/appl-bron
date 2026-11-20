@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 # The installed LightRAG API parses process arguments on import. Isolate that
 # import from unittest's flags without changing the actual service under test.
 with patch.object(sys, "argv", ["test-empty-context"]):
-    from pilot_queries import PilotQueries
+    from backend.pipeline.pilot_queries import PilotQueries
 
 
 class EmptyContextAnswerTests(unittest.IsolatedAsyncioTestCase):

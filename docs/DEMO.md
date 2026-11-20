@@ -1,6 +1,6 @@
 # Windows Cloudflare demo
 
-[Home](../README.md) · [Documentation](README.md) · [Deployment](../DEPLOYMENT.md)
+[Home](../README.md) · [Documentation](README.md) · [Deployment](DEPLOYMENT.md)
 
 The demo runs on a Windows host and reaches users through Cloudflare Access → existing Worker → Quick Tunnel → BRON 4 on loopback port 9635. The app independently verifies the signed Access identity. The database stays local. Preserve the existing allowed audience; this launcher does not change Access policies.
 

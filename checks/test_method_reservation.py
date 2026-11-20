@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from checks import test_retrieval_scope as fixtures
-from research_method_reservation import VERSION, reserve_methods
+from backend.pipeline.research_method_reservation import VERSION, reserve_methods
 
 
 class ReservationRules(unittest.TestCase):
@@ -65,7 +65,7 @@ class ReservationIntegration(unittest.IsolatedAsyncioTestCase):
         original = copy.deepcopy(base)
         request = f.request(query='Welke onderzoeksmethoden?', document_ids=None,
                             retrieval_strategy='reranked')
-        with patch('evidence_retrieval.json_call', new_callable=AsyncMock) as model:
+        with patch('backend.pipeline.evidence_retrieval.json_call', new_callable=AsyncMock) as model:
             control = await f.retriever.retrieve(request, base=base)
             f.retriever.method_reservation_policy = VERSION
             candidate = await f.retriever.retrieve(request, base=base)
@@ -107,7 +107,7 @@ class ReservationIntegration(unittest.IsolatedAsyncioTestCase):
         request = f.request(query='Welke onderzoeksmethoden en beperkingen?', document_ids=None,
             retrieval_strategy='reranked', context_strategy='structured', temporal_cutoff='2021')
         plan = {'resolved_query':request.query,'queries':[],'aspects':['methoden'], 'needs':{'methods':True}}
-        with patch('evidence_retrieval.json_call', new_callable=AsyncMock,
+        with patch('backend.pipeline.evidence_retrieval.json_call', new_callable=AsyncMock,
                    side_effect=[plan,{'text_ids':['c1'], 'media_ids':[]} ]):
             result = await f.retriever.retrieve(request)
         self.assertEqual(result['method_reservation']['version'], VERSION)

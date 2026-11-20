@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from answer_review import REVIEW_RESPONSE_FORMAT, arithmetic_violations, review_answer
+from backend.pipeline.answer_review import REVIEW_RESPONSE_FORMAT, arithmetic_violations, review_answer
 
 
 class AnswerReviewTests(unittest.IsolatedAsyncioTestCase):
@@ -101,7 +101,7 @@ class AnswerReviewTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("[99]", answer)
 
     async def test_calculation_exception_is_request_local_and_guard_still_applies(self):
-        from source_calculations import validate_calculation
+        from backend.pipeline.source_calculations import validate_calculation
         from checks.test_source_calculations import plan,EVIDENCE
         ledger=validate_calculation('Calculate the difference.',plan(),EVIDENCE)
         self.case['calculation_audit']={'plan':plan()}

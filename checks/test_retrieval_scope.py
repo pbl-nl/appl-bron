@@ -12,7 +12,7 @@ import networkx as nx
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from evidence_retrieval import EvidenceRetriever, detect_needs
+from backend.pipeline.evidence_retrieval import EvidenceRetriever, detect_needs
 
 
 class VectorStore:
@@ -80,7 +80,7 @@ class ScopeTest(unittest.IsolatedAsyncioTestCase):
         catalog = SimpleNamespace(by_id={i:doc for i,doc in enumerate(docs,1)},
             by_file_path={doc['pdf_url']:(i,doc) for i,doc in enumerate(docs,1)},
             chunk_documents={cid:2 if cid=='c2' else 1 for cid in self.chunks}, version='fixture')
-        with patch("evidence_retrieval.PassageIndex", Passages):
+        with patch("backend.pipeline.evidence_retrieval.PassageIndex", Passages):
             self.retriever = EvidenceRetriever(self.rag, self.root, self.chunks, self.graph,
                                               SimpleNamespace(records=lambda: self.records), catalog=catalog)
 
@@ -104,7 +104,7 @@ class ScopeTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_empty_selection_does_not_search_or_call_model(self):
         progress = AsyncMock()
-        with patch("evidence_retrieval.json_call", new_callable=AsyncMock) as model:
+        with patch("backend.pipeline.evidence_retrieval.json_call", new_callable=AsyncMock) as model:
             result = await self.retriever.retrieve(self.request(document_ids=[], retrieval_strategy="iterative"), progress=progress)
         self.assertEqual(result["evidence"], [])
         self.assertEqual(result["document_ids"], [])
@@ -152,7 +152,7 @@ class ScopeTest(unittest.IsolatedAsyncioTestCase):
         planner = {"resolved_query": "Hoe groot is de groep en hoe is die onderzocht?",
                    "queries": ["groep"], "needs": {}, "aspects": ["omvang", "methode"], "context": "Verwijzing naar de genoemde groep"}
         progress = AsyncMock()
-        with patch("evidence_retrieval.json_call", new_callable=AsyncMock,
+        with patch("backend.pipeline.evidence_retrieval.json_call", new_callable=AsyncMock,
                    side_effect=[planner, {"text_ids": ["c1"], "media_ids": ["m1"]}]) as model:
             result = await self.retriever.retrieve(self.request(query="Hoe zit dat bij die groep?", retrieval_strategy="reranked", conversation_history=history), progress=progress)
         self.assertEqual(model.call_args_list[0].args[2]["history"], history)
@@ -167,7 +167,7 @@ class ScopeTest(unittest.IsolatedAsyncioTestCase):
     async def test_graph_admission_uses_parent_ids_after_passage_splitting(self):
         self.graph.add_edge("Groep Alpha", "Groep Beta", source_id="c1<SEP>c3", weight=1)
         request = self.request(query="Groep Alpha en Groep Beta", retrieval_strategy="graph", use_paths=True)
-        with patch("evidence_retrieval.json_call", new_callable=AsyncMock, return_value={"queries": []}):
+        with patch("backend.pipeline.evidence_retrieval.json_call", new_callable=AsyncMock, return_value={"queries": []}):
             result = await self.retriever.retrieve(request)
         self.assertTrue(result["graph"]["supported_paths"])
         self.assertTrue(set(result["graph"]["admitted_graph_sources"]) <= {"c1", "c3"})
@@ -203,7 +203,7 @@ class ScopeTest(unittest.IsolatedAsyncioTestCase):
         base = {"document_ids": [1], "queries": ["groep"], "plan": {},
                 "search_scores": {"text": {"c1": 1}, "media": {}},
                 "selection": {"text_ids": ["c4"], "media_ids": []}, "graph_enabled": False}
-        with patch("evidence_retrieval.json_call", new_callable=AsyncMock,
+        with patch("backend.pipeline.evidence_retrieval.json_call", new_callable=AsyncMock,
                    return_value={"text_ids": ["c1"], "media_ids": []}) as model:
             result = await self.retriever.retrieve(self.request(query="groep", retrieval_strategy="reranked",
                 use_paths=True, graph_traversal="neighbors"), base)
@@ -250,7 +250,7 @@ class ScopeTest(unittest.IsolatedAsyncioTestCase):
                 "plan": {"needs": {"methods": True}},
                 "search_scores": {"text": {"c4": 2, "c1": 1}, "media": {"m1": 1}},
                 "selection": {"text_ids": ["c4"], "media_ids": ["m1"]}}
-        with patch("evidence_retrieval.json_call", new_callable=AsyncMock) as model:
+        with patch("backend.pipeline.evidence_retrieval.json_call", new_callable=AsyncMock) as model:
             result = await self.retriever.retrieve(self.request(query=base["queries"][0],
                 retrieval_strategy="reranked", evidence_budget=180), base=base)
         self.assertEqual(result["admitted_parent_chunk_ids"], ["c3", "c4"])

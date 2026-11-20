@@ -11,6 +11,8 @@ from openai import AsyncOpenAI
 from backend.ingestion import Ingestion
 from backend.ingestion_checkpoint import IngestionCheckpoint, RecoveryRequired
 from backend.provider_gateway import ProviderDeferred
+from backend.provider_gateway import PostgresCapacity
+from backend.provider import Provider, ProviderDispatchStopped
 from backend.store import uid
 from checks.test_ingestion_execution import IngestionDatabaseCase
 
@@ -37,12 +39,15 @@ class RecoveryTest(IngestionDatabaseCase):
         self.transport_error = None
         self.forbid_requests = False
         self.malformed = False
+        self.response_delay = None
 
         async def response(request):
             if self.forbid_requests:
                 raise AssertionError('A completed provider request was sent again.')
             body = json.loads(request.content)
             self.calls.append((request.url.path, body))
+            if self.response_delay:
+                await self.response_delay(request)
             if self.transport_error:
                 raise self.transport_error(request)
             if request.url.path.endswith('/embeddings'):
@@ -124,6 +129,88 @@ class RecoveryTest(IngestionDatabaseCase):
         self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM usage_events'), before)
         self.assertGreater(await self.store.pool.fetchval('SELECT count(*) FROM chunks'), 0)
         self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM graph_records'), 3)
+
+    async def test_capacity_deferral_preserves_other_inflight_chunk_and_resumes_without_resending(self):
+        uploaded = await self.upload()
+        service = Ingestion(self.store)
+        dispatched = asyncio.Event()
+        admitted = False
+        reserve = PostgresCapacity.reserve
+
+        async def capacity(controller, identifier, budgets, purpose, tokens, headroom, fairness):
+            nonlocal admitted
+            if budgets[0].bucket == llm_bucket:
+                if admitted:
+                    await dispatched.wait()
+                    return 3.
+                admitted = True
+            return await reserve(controller, identifier, budgets, purpose, tokens, headroom, fairness)
+
+        async def delayed(request):
+            if request.url.path.endswith('/chat/completions'):
+                dispatched.set()
+                # Longer than upstream's five-second disposal timeout: a sibling
+                # capacity deferral must not cancel this already dispatched call.
+                await asyncio.sleep(6)
+
+        from backend.provider_gateway import ProviderGateway
+        llm_bucket = ProviderGateway(self.store).budgets(self.settings.api_base, self.settings.model)[0].bucket
+        self.response_delay = delayed
+        text = '\n'.join(f'Onderzoek {i}: Linde onderzoekt de bibliotheek in de buurt.' for i in range(220))
+        with patch('backend.ingestion.extract', return_value=(text, [])), patch.object(PostgresCapacity, 'reserve', capacity):
+            await asyncio.wait_for(service.process(await service.claim()), 25)
+        self.assertTrue(dispatched.is_set())
+        self.assertEqual(await self.store.pool.fetchval('SELECT status FROM jobs'), 'pending')
+        self.assertEqual(await self.store.pool.fetchval("SELECT count(*) FROM ingestion_requests WHERE status IN ('sending','uncertain')"), 0)
+        self.assertEqual(await self.store.pool.fetchval("SELECT count(*) FROM ingestion_requests WHERE endpoint='/chat/completions' AND status='complete'"), 1)
+        first_call = next(call for call in self.calls if call[0].endswith('/chat/completions'))
+        self.response_delay = None
+        await self.store.pool.execute('UPDATE jobs SET next_run_at=now()')
+        await asyncio.wait_for(service.process(await service.claim()), 30)
+        self.assertEqual(await self.store.pool.fetchval('SELECT status FROM jobs'), 'complete')
+        self.assertEqual(self.calls.count(first_call), 1, 'The completed paid request was sent again.')
+        self.assertGreater(await self.store.pool.fetchval('SELECT count(*) FROM chunks'), 1)
+
+    async def test_interrupted_embedding_batches_keep_completed_results_and_resume_only_unsent_work(self):
+        uploaded = await self.upload()
+        checkpoint, job, _, connection = await self.checkpoint(uploaded)
+        interrupted = False
+
+        def guard():
+            if interrupted:
+                raise ProviderDispatchStopped('Sibling request deferred.')
+
+        async def after_dispatch(request):
+            nonlocal interrupted
+            if request.url.path.endswith('/embeddings'):
+                interrupted = True
+
+        provider = Provider(self.store, job['user_id'], job['collection_id'], connection['key'],
+                            connection['source'], job['id'], purpose='ingestion',
+                            connection=connection, dispatch_guard=guard)
+        provider.request_adapter = checkpoint.request
+        texts = [' woord' * 1200] * 64
+        self.response_delay = after_dispatch
+        try:
+            with self.assertRaises(ProviderDispatchStopped):
+                await provider.embedding_func(texts)
+            self.assertEqual(len(self.calls), 1, 'A later embedding batch was dispatched after interruption.')
+            self.assertEqual(await self.store.pool.fetchval("SELECT count(*) FROM ingestion_requests WHERE status='complete'"), 1)
+            self.assertEqual(await self.store.pool.fetchval("SELECT count(*) FROM ingestion_requests WHERE status='pending'"), 1)
+            self.assertEqual(await self.store.pool.fetchval("SELECT count(*) FROM ingestion_requests WHERE status IN ('sending','uncertain')"), 0)
+            self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM usage_events'), 1)
+            first_batch = self.calls[0][1]['input']
+            # Even with dispatch disabled, an exact completed checkpoint replays.
+            await provider.embedding_func(first_batch)
+            self.assertEqual(len(self.calls), 1)
+            self.response_delay = None
+            interrupted = False
+            vectors = await provider.embedding_func(texts)
+            self.assertEqual(vectors.shape, (64, 1536))
+            self.assertEqual(len(self.calls), 2)
+            self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM usage_events'), 2)
+        finally:
+            await provider.close()
 
     async def test_ambiguous_transport_is_retained_and_never_automatically_resent(self):
         uploaded = await self.upload()

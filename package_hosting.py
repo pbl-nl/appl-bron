@@ -1,4 +1,5 @@
 """Build a source-and-web release without workstation data or credentials."""
+import argparse
 import hashlib
 import json
 import os
@@ -11,13 +12,12 @@ from backend.version import VERSION
 ROOT = Path(__file__).resolve().parent
 ROOT_FILES = {
     'Dockerfile', '.dockerignore', 'compose.yaml', '.env.example', '.gitignore',
-    '.gitattributes', 'access.example.json', 'requirements.txt', 'source-viewer.html',
-    'pilot-defaults.json', 'entity_resolution_aliases.json',
+    '.gitattributes', 'access.example.json', 'requirements.txt',
 }
-SOURCE_TREES = {'backend', 'vendor', 'ui', 'checks', 'scripts', 'docs'}
+SOURCE_TREES = {'backend', 'vendor', 'ui', 'checks', 'scripts', 'docs', 'config'}
 DENY_PARTS = {
     'node_modules', '__pycache__', '.git', 'runtime', 'var', 'secrets', 'dist',
-    'backups', 'logs', 'tmp', 'refactor-v3.5',
+    'backups', 'logs', 'tmp', 'refactor-v3.5', 'archive', 'local-tools', '.codex-remote-attachments',
 }
 DENY_SUFFIXES = {'.pyc', '.log', '.pid', '.dpapi', '.pem', '.key', '.sqlite', '.db', '.dump', '.zip'}
 
@@ -45,10 +45,15 @@ def walk_files(folder):
                 yield path
 
 
-def source_files(root=ROOT):
+def source_files(root=ROOT, *, working_tree=False):
     if (root / '.git').exists():
-        names = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().split('\0')
-        files = [root / name for name in names if name]
+        command = ['git', 'ls-files', '-z']
+        if working_tree:
+            # Explicit local handoffs may include new source before it is staged.
+            # Git's ignore rules and the package denylist still protect private data.
+            command.extend(['--cached', '--others', '--exclude-standard'])
+        names = subprocess.check_output(command, cwd=root).decode().split('\0')
+        files = [root / name for name in names if name and (not working_tree or (root / name).is_file())]
     else:
         # A GitHub source ZIP has no .git. Include the same source/documentation
         # areas and desktop launchers, never sibling runtime or archive folders.
@@ -90,7 +95,11 @@ def package(files, root=ROOT):
 
 
 def main():
-    print(json.dumps(package(source_files()), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--working-tree', action='store_true',
+                        help='Include new, non-ignored source for a local handoff without changing the Git index.')
+    arguments = parser.parse_args()
+    print(json.dumps(package(source_files(working_tree=arguments.working_tree)), indent=2))
 
 
 if __name__ == '__main__':

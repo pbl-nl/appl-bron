@@ -9,6 +9,7 @@ import re
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from backend.config import ROOT
 
 from langdetect import DetectorFactory, detect_langs
 
@@ -43,7 +44,7 @@ async def ensure_dutch(text, rag):
     if sorted(original_refs) != sorted(translated_refs) or numbers(text) != numbers(translated) or needs_translation(translated):
         raise ValueError("Het antwoord kon niet betrouwbaar naar het Nederlands worden vertaald.")
     if getattr(rag, "llm_model_name", None) == "gpt-6-luna":
-        directory = Path(getattr(rag, "language_audit_dir", Path(__file__).resolve().parent / "logs"))
+        directory = Path(getattr(rag, "language_audit_dir", ROOT / "var/logs"))
         directory.mkdir(parents=True, exist_ok=True)
         audit = directory / "language-repairs.jsonl"
         with audit.open("a", encoding="utf-8") as handle:

@@ -2,7 +2,7 @@ import json
 import unittest
 import tiktoken
 
-from research_planning_context import planning_source_scope
+from backend.pipeline.research_planning_context import planning_source_scope
 
 
 class PlanningScopeTests(unittest.TestCase):

@@ -12,9 +12,7 @@ from fastapi import FastAPI, HTTPException
 
 from checks import test_retrieval_scope as scope_fixture
 with patch.object(sys, 'argv', [sys.argv[0]]):
-    import pilot_queries as pq
-
-
+    from backend.pipeline import pilot_queries as pq
 def clarification():
     return {'resolved_query': 'Welke andere groep?', 'queries': [], 'aspects': [],
             'ambiguity': {'status': 'clarification_needed', 'reason': 'missing_referent',
@@ -55,8 +53,8 @@ class IntentActionTests(unittest.IsolatedAsyncioTestCase):
         for mode in ['none', 'structured', 'adaptive']:
             with self.subTest(mode=mode):
                 self.model.reset_mock(); self.fixture.rag.embedding_func.reset_mock()
-                with patch('pilot_queries.prepare_calculation', AsyncMock(side_effect=AssertionError('No calculation'))), \
-                     patch('pilot_queries.review_answer', AsyncMock(side_effect=AssertionError('No review'))):
+                with patch('backend.pipeline.pilot_queries.prepare_calculation', AsyncMock(side_effect=AssertionError('No calculation'))), \
+                     patch('backend.pipeline.pilot_queries.review_answer', AsyncMock(side_effect=AssertionError('No review'))):
                     case = await self.service.prepare_evidence(self.request(context_strategy=mode), time.monotonic(), 'hash', {})
                     draft = await self.service.answer(case, 'baseline')
                     answer = await self.service.review(case, 'baseline', draft)

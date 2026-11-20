@@ -38,7 +38,7 @@ test framework, production dependency or broad snapshot suite is needed.
 | Check | Result |
 | --- | --- |
 | Backend discovery (`python -B -m unittest discover -s checks -p 'test_*.py'`) | 333 run: 332 passed, 1 pgvector skip; 240 seconds |
-| Authentication (`python -B -m unittest test_access_auth`) | 9 passed |
+| Authentication (`python -B -m unittest checks.test_access_auth`) | 9 passed |
 | Interface (`bun test` from `ui`) | 63 passed |
 | TypeScript (`bun --bun node_modules/typescript/bin/tsc --noEmit`) | Passed |
 | Interface production build (`bun run build`) | Passed |

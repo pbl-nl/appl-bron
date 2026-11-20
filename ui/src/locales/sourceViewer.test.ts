@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
-const html = readFileSync(new URL('../../../source-viewer.html', import.meta.url), 'utf8')
+const html = readFileSync(new URL('../../../backend/static/source-viewer.html', import.meta.url), 'utf8')
 const script = html.match(/<script>([\s\S]*?)<\/script>/)![1]
 
 class Element {

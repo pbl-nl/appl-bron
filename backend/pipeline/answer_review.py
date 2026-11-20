@@ -11,11 +11,11 @@ import re
 import unicodedata
 from decimal import Decimal,InvalidOperation
 
-from conversation_context import OUTPUT_RESERVE, RequestUsage, estimate_usage
-from dutch_output import needs_translation
-from evidence_sources import CITATIONS, citation_ids, citation_problems
-from source_intervals import normalize_source_intervals
-from source_calculations import calculation_instruction,validate_calculation
+from backend.pipeline.conversation_context import OUTPUT_RESERVE, RequestUsage, estimate_usage
+from backend.pipeline.dutch_output import needs_translation
+from backend.pipeline.evidence_sources import CITATIONS, citation_ids, citation_problems
+from backend.pipeline.source_intervals import normalize_source_intervals
+from backend.pipeline.source_calculations import calculation_instruction,validate_calculation
 
 SUPPORTS_SOURCE_CALCULATIONS = True
 
@@ -211,7 +211,7 @@ async def review_answer(rag, case, arm, draft):
             pass  # No calculation exception if the evidence or plan no longer matches.
     draft_violations = arithmetic_violations(draft, evidence, calculations)
     plan = (case.get("retrieval") or {}).get("plan", {})
-    from research_intent import conditional_answer_context, CONDITIONAL_ANSWER_INSTRUCTIONS
+    from backend.pipeline.research_intent import conditional_answer_context, CONDITIONAL_ANSWER_INSTRUCTIONS
     intent_context = conditional_answer_context(case)
     payload = {"original_question": case["query"],
         "resolved_question": case["query"] if intent_context else plan.get("resolved_query") or case["query"],
@@ -224,7 +224,7 @@ async def review_answer(rag, case, arm, draft):
     if intent_context:
         payload['conditional_scope'] = intent_context
         instructions += CONDITIONAL_ANSWER_INSTRUCTIONS
-        from research_intent import conditional_review_history, CONDITIONAL_HISTORY_INSTRUCTIONS
+        from backend.pipeline.research_intent import conditional_review_history, CONDITIONAL_HISTORY_INSTRUCTIONS
         payload['conditional_user_history'] = conditional_review_history(case, rag.tokenizer, intent_context)
         instructions += CONDITIONAL_HISTORY_INSTRUCTIONS
     body = json.dumps(payload, ensure_ascii=False)

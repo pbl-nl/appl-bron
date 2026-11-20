@@ -17,7 +17,7 @@ import networkx as nx
 from fastapi import HTTPException
 from lightrag import LightRAG
 from lightrag.utils import EmbeddingFunc
-from .provider import Provider
+from .provider import Provider,ProviderDispatchStopped
 from .ingestion_progress import IngestionProgress,note_activity
 from .ingestion_vectors import DeferredGraphVectors
 from .ingestion_checkpoint import IngestionCheckpoint,RecoveryRequired
@@ -215,6 +215,7 @@ class Ingestion:
 
     async def _process(self,job):
         provider=None;rag=None;graph_vectors=None;batch=None;interrupted=[]
+        active_provider_calls=set()
         progress=IngestionProgress(self.store,job);progress_entered=False
         async def heartbeat():
             while True:
@@ -233,7 +234,10 @@ class Ingestion:
             checkpoint=self.checkpoint_factory(self.store,job)
             await checkpoint.prepare(connection,doc)
             key,source=connection['key'],connection['source']
-            provider=Provider(self.store,job['user_id'],job['collection_id'],key,source,job['id'],purpose='ingestion',connection=connection)
+            def check_dispatch():
+                if interrupted and batch is None:
+                    raise ProviderDispatchStopped('This ingestion attempt is already interrupted.') from interrupted[0]
+            provider=Provider(self.store,job['user_id'],job['collection_id'],key,source,job['id'],purpose='ingestion',connection=connection,dispatch_guard=check_dispatch)
             provider.request_adapter=checkpoint.request
             text,pages=await checkpoint.extraction(path,doc['title'],extract)
             note_activity()
@@ -247,21 +251,28 @@ class Ingestion:
             # LightRAG calls dataclasses.asdict(), which deep-copies bound
             # methods and their owner. Plain closures keep the live per-job
             # provider and database pool out of that copy operation.
+            async def invoke_provider(function,*args,**kwargs):
+                # Once this attempt is interrupted, queued callbacks must not
+                # start more paid work while its existing calls finish.
+                if interrupted and batch is None: raise interrupted[0]
+                finished=asyncio.get_running_loop().create_future()
+                active_provider_calls.add(finished)
+                try: response=await function(*args,**kwargs)
+                except Exception as exc:
+                    if not interrupted: interrupted.append(exc)
+                    raise
+                finally:
+                    finished.set_result(None)
+                    active_provider_calls.discard(finished)
+                note_activity()
+                return response
+
             async def llm(*args,**kwargs):
                 kwargs.setdefault('request_stage',progress.data.get('phase','extracting'))
-                try: response=await provider.llm_model_func(*args,**kwargs)
-                except Exception as exc:
-                    if not interrupted: interrupted.append(exc)
-                    raise
-                note_activity()
-                return response
+                return await invoke_provider(provider.llm_model_func,*args,**kwargs)
+
             async def embed(texts):
-                try: response=await provider.embedding_func(texts)
-                except Exception as exc:
-                    if not interrupted: interrupted.append(exc)
-                    raise
-                note_activity()
-                return response
+                return await invoke_provider(provider.embedding_func,texts)
             with tempfile.TemporaryDirectory(dir=scratch,prefix='ingest-') as directory:
                 try:
                     # Each claim/retry owns a new namespace; deleted temporary
@@ -300,7 +311,17 @@ class Ingestion:
                 finally:
                     if rag:
                         try:
-                            await release_ingestion_rag(rag)
+                            try:
+                                # LightRAG stops sibling chunk consumers on the
+                                # first error, then shutdown cancels their provider
+                                # workers after five seconds. Let already dispatched
+                                # calls save their results before a routine retry.
+                                # Actual application cancellation still stops work
+                                # and retains ambiguous requests for explicit retry.
+                                if active_provider_calls and not asyncio.current_task().cancelling():
+                                    await asyncio.wait(tuple(active_provider_calls))
+                            finally:
+                                await release_ingestion_rag(rag)
                         except Exception as exc:
                             # A disposal failure must not turn a committed index
                             # into a failed document or hide the original error.

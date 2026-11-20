@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import AsyncMock,patch
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-from source_calculations import validate_calculation,parse_literal,requested_calculation,displayed_calculations
+from backend.pipeline.source_calculations import validate_calculation,parse_literal,requested_calculation,displayed_calculations
 
 def plan(operation='difference'):
     return {'operation':operation,'published_result':False,'comparable':True,'quantity_type':'count','unit':'users',
@@ -72,14 +72,14 @@ class CalculationTest(unittest.TestCase):
 class CalculationPlanningTest(unittest.IsolatedAsyncioTestCase):
     async def test_json_mode_and_bounded_malformed_json_retry(self):
         import json
-        from source_calculations import prepare_calculation
+        from backend.pipeline.source_calculations import prepare_calculation
         error=json.JSONDecodeError('Malformed model response','',0)
-        with patch('evidence_retrieval.json_call',AsyncMock(side_effect=[error,plan()])) as call:
+        with patch('backend.pipeline.evidence_retrieval.json_call',AsyncMock(side_effect=[error,plan()])) as call:
             result=await prepare_calculation(None,'Calculate the difference.',EVIDENCE)
             self.assertEqual(result['calculations'][0]['result'],'75832')
             self.assertEqual(call.await_count,2)
             self.assertEqual(call.call_args.kwargs['response_format'],{'type':'json_object'})
-        with patch('evidence_retrieval.json_call',AsyncMock(side_effect=[error,error])) as call:
+        with patch('backend.pipeline.evidence_retrieval.json_call',AsyncMock(side_effect=[error,error])) as call:
             result=await prepare_calculation(None,'Calculate the difference.',EVIDENCE)
             self.assertEqual(result['status'],'unavailable');self.assertEqual(result['calculations'],[])
             self.assertEqual(call.await_count,2)

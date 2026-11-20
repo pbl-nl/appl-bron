@@ -13,20 +13,20 @@ from fastapi import HTTPException
 from pydantic import Field, StrictInt, model_validator
 from backend.upstream_request import QueryRequest
 
-from path_context import PathSettings
-from generation_messages import answer_messages
-from source_coverage import source_coverage
-from evidence_retrieval import ANSWER_INSTRUCTIONS
-from evidence_sources import link_citations, citation_ids
-from dutch_output import ensure_dutch, dutch_stream
-from conversation_context import context_info, prepare_history, estimate_usage, RequestUsage, OUTPUT_RESERVE, SAFETY_RESERVE
-from request_limits import new_ledger, limited_rag
-from answer_review import review_answer, _evidence_texts
-from source_calculations import prepare_calculation, calculation_instruction, requested_calculation, displayed_calculations
-from request_cost import request_cost
-from research_intent import ClarificationUsage
+from backend.pipeline.path_context import PathSettings
+from backend.pipeline.generation_messages import answer_messages
+from backend.pipeline.source_coverage import source_coverage
+from backend.pipeline.evidence_retrieval import ANSWER_INSTRUCTIONS
+from backend.pipeline.evidence_sources import link_citations, citation_ids
+from backend.pipeline.dutch_output import ensure_dutch, dutch_stream
+from backend.pipeline.conversation_context import context_info, prepare_history, estimate_usage, RequestUsage, OUTPUT_RESERVE, SAFETY_RESERVE
+from backend.pipeline.request_limits import new_ledger, limited_rag
+from backend.pipeline.answer_review import review_answer, _evidence_texts
+from backend.pipeline.source_calculations import prepare_calculation, calculation_instruction, requested_calculation, displayed_calculations
+from backend.pipeline.request_cost import request_cost
+from backend.pipeline.research_intent import ClarificationUsage
 
-DEFAULTS_PATH = Path(__file__).resolve().parent / "pilot-defaults.json"
+DEFAULTS_PATH = Path(__file__).resolve().parents[2] / "config/pilot-defaults.json"
 PILOT_DEFAULTS = json.loads(DEFAULTS_PATH.read_text(encoding="utf-8")) if DEFAULTS_PATH.exists() else {}
 
 
@@ -65,7 +65,7 @@ class PilotRequest(QueryRequest):
 
     @model_validator(mode="after")
     def validate_temporal_context(self):
-        from temporal_context import interpret_time
+        from backend.pipeline.temporal_context import interpret_time
         if self.intent_policy == 'clarify' and self.retrieval_strategy in {'legacy', 'fused'}:
             raise ValueError('Vraagverduidelijking vereist een zoekroute met planning.')
         if self.retrieval_strategy == 'legacy' and (self.table_passage_policy != 'current'
@@ -147,7 +147,7 @@ class PilotQueries:
         ledger = new_ledger(request.request_token_limit)
         request_rag = limited_rag(self.rag, ledger)
         if request.context_strategy != "none":
-            from contextual_retrieval import prepare_source_context
+            from backend.pipeline.contextual_retrieval import prepare_source_context
             prepare_source_context(self.evidence_retriever)
         retriever = copy.copy(self.evidence_retriever)
         retriever.rag = request_rag
@@ -161,7 +161,7 @@ class PilotQueries:
         if "effective_history" in result:
             request = request.model_copy(update={"conversation_history": result["effective_history"]})
         clarification = result.get('clarification')
-        from research_intent import conditional_answer_context, conditional_answer_instruction
+        from backend.pipeline.research_intent import conditional_answer_context, conditional_answer_instruction
         intent_answer_context = conditional_answer_context({'request': original_request,
             'retrieval': result, 'history': request.conversation_history or []})
         intent_instruction = conditional_answer_instruction(intent_answer_context)
@@ -230,7 +230,7 @@ class PilotQueries:
             raise HTTPException(409, "Deze vraag hoort bij een ander model. Bereid de vergelijking opnieuw voor.")
         clarification = case.get('retrieval', {}).get('clarification')
         if clarification or (case.get("request", {}).get("context_strategy", "none") != "none" and not case.get("retrieval", {}).get("evidence")):
-            from contextual_retrieval import no_evidence_response
+            from backend.pipeline.contextual_retrieval import no_evidence_response
             message = no_evidence_response(case["retrieval"])
             case["deterministic_no_evidence_response"] = True
             # Streaming progress and final persistence still need a tracker when

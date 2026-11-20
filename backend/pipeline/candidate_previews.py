@@ -2,7 +2,7 @@
 from collections import Counter
 import math
 import re
-from text_matching import terms
+from backend.pipeline.text_matching import terms
 
 def source_preview(text,queries,limit=2800):
     if len(text)<=limit:
