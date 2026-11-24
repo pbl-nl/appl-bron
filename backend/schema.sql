@@ -97,3 +97,27 @@ CREATE INDEX IF NOT EXISTS ingestion_batches_job ON ingestion_batches(job_id,sta
 CREATE INDEX IF NOT EXISTS ingestion_batches_capacity ON ingestion_batches(credential_group,model,state);
 ALTER TABLE ingestion_requests ADD COLUMN IF NOT EXISTS retry_count integer NOT NULL DEFAULT 0;
 ALTER TABLE usage_events ADD COLUMN IF NOT EXISTS execution_mode text NOT NULL DEFAULT 'quick' CHECK(execution_mode IN ('quick','batch'));
+
+-- Processing controls retain job identity/checkpoints while fencing old workers.
+DO $$ BEGIN
+IF NOT EXISTS(SELECT 1 FROM schema_migrations WHERE version=7) THEN
+  ALTER TABLE jobs DROP CONSTRAINT jobs_status_check;
+  ALTER TABLE jobs ADD CHECK(status IN ('pending','processing','complete','failed','cancelling','cancelled'));
+  ALTER TABLE documents DROP CONSTRAINT documents_status_check;
+  ALTER TABLE documents ADD CHECK(status IN ('pending','processing','processed','failed','deleted','cancelled'));
+  ALTER TABLE jobs DROP CONSTRAINT jobs_mode_check;
+  ALTER TABLE jobs ADD CHECK(mode IN ('quick','batch','hybrid'));
+  ALTER TABLE documents DROP CONSTRAINT documents_collection_id_sha256_key;
+  CREATE UNIQUE INDEX documents_live_hash ON documents(collection_id,sha256) WHERE status<>'deleted';
+  INSERT INTO schema_migrations(version) VALUES(7);
+END IF; END $$;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS generation integer NOT NULL DEFAULT 0;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS desired_mode text;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS control_lease_until timestamptz;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS control_error text;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS quick_after timestamptz;
+ALTER TABLE ingestion_batches ADD COLUMN IF NOT EXISTS credential_source text NOT NULL DEFAULT 'retained';
+ALTER TABLE ingestion_batches ADD COLUMN IF NOT EXISTS quota_group text NOT NULL DEFAULT 'default';
+CREATE TABLE IF NOT EXISTS document_cleanup(
+ collection_id uuid NOT NULL, document_id integer NOT NULL, storage_path text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(collection_id,document_id));

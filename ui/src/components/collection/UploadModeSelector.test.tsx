@@ -8,12 +8,13 @@ afterEach(async () => { await i18n.changeLanguage('nl') })
 test('unverified Batch is unavailable with an associated explanation; Quick remains usable', () => {
   const html = renderToStaticMarkup(<UploadModeSelector mode="quick" onChange={() => {}} capabilities={null} />)
   const radios = html.match(/<input[^>]+>/g) || []
-  expect(radios).toHaveLength(2)
+  expect(radios).toHaveLength(3)
   const quick = radios.find(input => input.includes('value="quick"'))!
   const batch = radios.find(input => input.includes('value="batch"'))!
   expect(quick).toContain('checked=""')
   expect(quick).not.toContain('disabled')
   expect(batch).toContain('disabled=""')
+  expect(radios.find(input => input.includes('value="hybrid"'))).toContain('disabled=""')
   expect(batch).toContain('aria-describedby=')
   expect(html).toContain('Beschikbaarheid controleren')
 })

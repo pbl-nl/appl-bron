@@ -1,2 +1,2 @@
 """Application release identifier; independent of index and citation versions."""
-VERSION = '4.3.2'
+VERSION = '4.4.0'

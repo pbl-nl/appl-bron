@@ -1,4 +1,5 @@
 """A fresh provider client per user operation; never mutate global credentials."""
+import inspect
 import asyncio
 from collections import OrderedDict
 import hashlib
@@ -90,7 +91,9 @@ class Provider:
                 # Capacity admission may have awaited a sibling's interruption.
                 # Check each real HTTP send, including later embedding batches;
                 # completed journal entries bypass transport and remain reusable.
-                if self.dispatch_guard is not None: self.dispatch_guard()
+                if self.dispatch_guard is not None:
+                    checked=self.dispatch_guard()
+                    if inspect.isawaitable(checked): await checked
                 method=client.embeddings if embedding else client.chat.completions
                 raw=await method.with_raw_response.create(**body)
                 try: result=raw.parse().model_dump(mode='json')

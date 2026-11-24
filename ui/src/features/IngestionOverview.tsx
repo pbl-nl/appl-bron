@@ -5,14 +5,16 @@ import { AlertCircle, ArrowRight, Check, Clock3, LoaderCircle } from 'lucide-rea
 import Button from '@/components/ui/Button'
 import type { IngestionCollection, IngestionJob, IngestionStatus } from '@/api/ingestion'
 import { ingestionLabel, ingestionTotals, isWaiting } from '@/components/collection/ingestion'
+import ProcessingActions from '@/components/collection/ProcessingActions'
 import IngestionProgress from '@/components/collection/IngestionProgress'
 
-function JobRow({ job, canWrite, retrying, onRetry, now }: {
+function JobRow({ job, canWrite, now, onRefresh, selected, onSelect }: {
   job: IngestionJob
   canWrite: boolean
-  retrying: string
-  onRetry: (collection: string, job: string) => void
   now: number
+  onRefresh: () => void
+  selected: boolean
+  onSelect: () => void
 }) {
   useTranslation('collections')
   const failed = job.status === 'failed'
@@ -20,6 +22,7 @@ function JobRow({ job, canWrite, retrying, onRetry, now }: {
   return (
     <li className="border-t px-5 py-3">
       <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
+        {canWrite && <input type="checkbox" checked={selected} onChange={onSelect} aria-label={tr('Selecteer {{title}}', { title:job.title || job.filename })} className="mt-1.5 size-4 accent-sky-700" />}
         {waiting ? <Clock3 aria-hidden="true" className="mt-1 size-4 shrink-0 text-amber-800" />
           : job.status === 'processing' ? <LoaderCircle aria-hidden="true" className="mt-1 size-4 shrink-0 animate-spin text-sky-700" />
           : failed ? <AlertCircle aria-hidden="true" className="mt-1 size-4 shrink-0 text-red-700" />
@@ -36,28 +39,29 @@ function JobRow({ job, canWrite, retrying, onRetry, now }: {
         </div>
         <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
           <span className={`rounded-full px-2.5 py-1 text-xs ${failed ? 'bg-red-50 text-red-800' : job.status === 'complete' ? 'bg-emerald-50 text-emerald-800' : waiting ? 'bg-amber-50 text-amber-900' : 'bg-sky-50 text-sky-800'}`}>{ingestionLabel(job.status, job.wait_reason)}</span>
-          {job.mode === 'batch' && <span className="text-muted-foreground text-[11px]">{tr('Kan wachten')}</span>}
-          {failed && canWrite && <Button size="sm" variant="outline" disabled={!!retrying} onClick={() => onRetry(job.collection_id, job.id)}>
-            {retrying === job.id && <LoaderCircle aria-hidden="true" className="size-3 animate-spin" />}{tr("Opnieuw proberen")}{" "}</Button>}
+          {job.mode !== 'quick' && <span className="text-muted-foreground text-[11px]">{tr(job.mode === 'hybrid' ? 'Hybride' : 'Kan wachten')}</span>}
+          {canWrite && <ProcessingActions collectionId={job.collection_id} jobs={[job]} onDone={onRefresh} />}
+
         </div>
       </div>
     </li>
   )
 }
 
-export default function IngestionOverview({ status, error, transferCount, blocked, retrying, onRetry, onRefresh, onCollection, onQuery }: {
+export default function IngestionOverview({ status, error, transferCount, blocked, onRefresh, onCollection, onQuery }: {
   status: IngestionStatus | null
   error: string
   transferCount: number
   blocked: boolean
-  retrying: string
-  onRetry: (collection: string, job: string) => void
   onRefresh: () => void
   onCollection: (id: string) => void
   onQuery: (id: string) => void
 }) {
   useTranslation('collections')
-  const [filter, setFilter] = useState<'all' | 'active' | 'failed' | 'ready'>('all')
+  const [filter, setFilter] = useState<'all' | 'active' | 'failed' | 'ready' | 'cancelled'>('all')
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [expandedIds, setExpandedIds] = useState<string[]>([])
+  const toggle = (id: string) => setSelectedIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : ids.length < 100 ? [...ids,id] : ids)
   const [now, setNow] = useState(Date.now)
   const totals = ingestionTotals(status?.collections || [])
   useEffect(() => {
@@ -67,7 +71,7 @@ export default function IngestionOverview({ status, error, transferCount, blocke
     return () => window.clearInterval(timer)
   }, [totals.running, totals.waiting])
   const visible = (collection: IngestionCollection) => collection.total_count > 0 && (
-    filter === 'all' || (filter === 'active' && collection.pending_count > 0)
+    filter === 'all' || (filter === 'cancelled' && !!collection.cancelled_count) || (filter === 'active' && collection.pending_count > 0)
     || (filter === 'failed' && collection.failed_count > 0) || (filter === 'ready' && collection.document_count > 0)
   )
   const collections = status?.collections.filter(visible) || []
@@ -78,14 +82,14 @@ export default function IngestionOverview({ status, error, transferCount, blocke
       {transferCount > 0 && <p role="status" className="mt-4 flex items-center gap-2 rounded-xl bg-sky-50 p-4 text-sm text-sky-900"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />{transferCount}{" "}{tr("bestand(en) worden overgedragen. Houd dit browservenster open.")}</p>}
       {error && <div role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950"><p>{translateApiMessage(error)}</p><button className="mt-2 underline" onClick={onRefresh}>{tr("Opnieuw laden")}</button></div>}
       {!status ? <p role="status" className="mt-8 text-sm">{tr("Verwerking laden…")}</p> : <>
-        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label={tr("Verwerkingsstatus")}>
-          {([[tr("Wachtrij"), totals.queued], [tr("Bezig"), totals.running], [tr("Wachten"), totals.waiting], [tr("Beschikbaar"), totals.ready], [tr("Actie nodig"), totals.failed]] as const).map(([label, count]) => (
+        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label={tr("Verwerkingsstatus")}>
+          {([[tr("Wachtrij"), totals.queued], [tr("Bezig"), totals.running], [tr("Wachten"), totals.waiting], [tr("Beschikbaar"), totals.ready], [tr("Actie nodig"), totals.failed], [tr("Gestopt"), totals.cancelled]] as const).map(([label, count]) => (
             <div key={label} className={`rounded-xl border p-4 ${label === tr("Actie nodig") && count ? 'border-red-200 bg-red-50 text-red-900' : label === tr('Wachten') && count ? 'border-amber-200 bg-amber-50 text-amber-950' : 'bg-background'}`}><dt className="text-xs">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{count}</dd></div>
           ))}
         </dl>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm">{tr("Toon")}{" "}<select aria-label={tr("Filter verwerking")} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} className="bg-background rounded-lg border px-3 py-2">
-              <option value="all">{tr("Alle collecties")}</option><option value="active">{tr("Nog in verwerking")}</option><option value="failed">{tr("Actie nodig")}</option><option value="ready">{tr("Met beschikbare bestanden")}</option>
+          <label className="flex items-center gap-2 text-sm">{tr("Toon")}{" "}<select aria-label={tr("Filter verwerking")} value={filter} onChange={(event) => { setFilter(event.target.value as typeof filter); setSelectedIds([]) }} className="bg-background rounded-lg border px-3 py-2">
+              <option value="all">{tr("Alle collecties")}</option><option value="active">{tr("Nog in verwerking")}</option><option value="failed">{tr("Actie nodig")}</option><option value="cancelled">{tr("Gestopt")}</option><option value="ready">{tr("Met beschikbare bestanden")}</option>
             </select>
           </label>
           <span className="text-muted-foreground text-xs">{tr("Status wordt automatisch bijgewerkt")}</span>
@@ -93,8 +97,10 @@ export default function IngestionOverview({ status, error, transferCount, blocke
         <div className="mt-4 space-y-5">
           {collections.map((collection) => {
             const jobs = status.jobs.filter((job) => job.collection_id === collection.id)
-            const current = jobs.filter((job) => job.status !== 'complete' && (filter !== 'failed' || job.status === 'failed'))
-            const complete = jobs.filter((job) => job.status === 'complete')
+            const current = jobs.filter((job) => filter !== 'ready' && job.status !== 'complete' && (filter !== 'failed' || job.status === 'failed') && (filter !== 'cancelled' || job.status === 'cancelled') && (filter !== 'active' || ['pending','processing','cancelling'].includes(job.status)))
+            const selected = jobs.filter(job => selectedIds.includes(job.id))
+            const complete = ['all','ready'].includes(filter) ? jobs.filter((job) => job.status === 'complete') : []
+            const selectable = [...current, ...(expandedIds.includes(collection.id) ? complete : [])].slice(0, 100)
             return <section key={collection.id} className="overflow-hidden rounded-xl border" aria-label={collection.name}>
               <div className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -104,8 +110,12 @@ export default function IngestionOverview({ status, error, transferCount, blocke
                 <progress aria-label={tr('{{name}}: beschikbare bestanden', { name: collection.name })} value={collection.document_count} max={Math.max(1, collection.total_count)} className="mt-4 h-2 w-full accent-sky-700" />
                 {collection.pending_count > 0 && <p className="mt-2 text-xs text-sky-800">{tr('{{queued}} in wachtrij · {{running}} bezig · {{waiting}} wachten', { queued: collection.queued_count, running: collection.running_count, waiting: collection.waiting_count || 0 })}</p>}
               </div>
-              {current.length > 0 && <ul>{current.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} retrying={retrying} onRetry={onRetry} now={now} />)}</ul>}
-              {complete.length > 0 && <details className="border-t"><summary className="cursor-pointer px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-sky-700">{tr("Beschikbare bestanden (")}{complete.length})</summary><ul>{complete.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} retrying={retrying} onRetry={onRetry} now={now} />)}</ul></details>}
+              {collection.can_write && <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/30 px-5 py-2 text-xs">
+                <label className="flex items-center gap-2"><input type="checkbox" disabled={blocked || !selectable.length} checked={selectable.length > 0 && selectable.every(job => selectedIds.includes(job.id))} onChange={event => setSelectedIds(ids => event.target.checked ? [...new Set([...ids,...selectable.map(j=>j.id)])].slice(0,100) : ids.filter(id => !selectable.some(j=>j.id===id)))} />{tr('Selecteer zichtbare taken (max. 100)')}</label>
+                {!!selected.length && <div className="flex items-center gap-3"><span>{tr('{{count}} geselecteerd', {count:selected.length})}</span><ProcessingActions bulk collectionId={collection.id} jobs={selected} onDone={() => {setSelectedIds([]);onRefresh()}} disabled={blocked} /></div>}
+              </div>}
+              {current.length > 0 && <ul>{current.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} now={now} onRefresh={onRefresh} selected={selectedIds.includes(job.id)} onSelect={() => toggle(job.id)} />)}</ul>}
+              {complete.length > 0 && <details className="border-t" open={expandedIds.includes(collection.id)} onToggle={event => { const open = event.currentTarget.open; setExpandedIds(ids => open ? ids.includes(collection.id) ? ids : [...ids, collection.id] : ids.filter(id => id !== collection.id)) }}><summary className="cursor-pointer px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-sky-700">{tr("Beschikbare bestanden (")}{complete.length})</summary><ul>{complete.map((job) => <JobRow key={job.id} job={job} canWrite={collection.can_write} now={now} onRefresh={onRefresh} selected={selectedIds.includes(job.id)} onSelect={() => toggle(job.id)} />)}</ul></details>}
             </section>
           })}
           {!collections.length && <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">{totals.total ? tr("Geen collecties met deze status.") : tr("Nog geen bestanden toegevoegd. Voeg bestanden toe via Collecties.")}</p>}

@@ -34,6 +34,9 @@ class Settings:
     max_batch_files: int = 500
     max_batch_bytes: int = 500*1024*1024
     ingestion_workers: int = field(default_factory=lambda: int(os.getenv('BRON_INGESTION_WORKERS','2')))
+    ingestion_llm_concurrency: int = field(default_factory=lambda: int(os.getenv('BRON_INGESTION_LLM_CONCURRENCY','4')))
+    ingestion_embedding_concurrency: int = field(default_factory=lambda: int(os.getenv('BRON_INGESTION_EMBEDDING_CONCURRENCY','4')))
+    batch_quota_group: str = field(default_factory=lambda: os.getenv('BRON_BATCH_QUOTA_GROUP','default'))
     batch_enabled: bool = field(default_factory=lambda: os.getenv('BRON_BATCH_ENABLED','1') == '1')
     batch_queue_tokens: int = field(default_factory=lambda: int(os.getenv('BRON_BATCH_QUEUE_TOKENS','100000')))
     provider_quota_rules: list = field(default_factory=list)
@@ -50,6 +53,10 @@ class Settings:
         Fernet(self.encryption_key.encode())
         if not 1<=self.max_concurrent<=100 or not 1<=self.per_user_concurrent<=self.max_concurrent or not 1<=self.ingestion_workers<=8:
             raise ValueError('Invalid concurrency limits.')
+        if not (1 <= self.ingestion_llm_concurrency <= 16 and 1 <= self.ingestion_embedding_concurrency <= 16):
+            raise ValueError('Ingestion concurrency must be between 1 and 16.')
+        if not self.batch_quota_group.strip() or len(self.batch_quota_group) > 160:
+            raise ValueError('Invalid Batch quota group.')
         if not self.provider_quota_rules:
             self.provider_quota_rules = json.loads(os.getenv('BRON_PROVIDER_QUOTA_RULES','[]'))
         if (self.batch_queue_tokens < 1 or not isinstance(self.provider_quota_rules, list) or self.provider_default_rpm < 1

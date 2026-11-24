@@ -71,7 +71,7 @@ test('processing labels, counts and retained safe errors switch while source tit
       { id: 'f', collection_id: 'c', document_id: 2, title: 'Andere bron', filename: 'andere.pdf', folder: '', status: 'failed', stage: 'Mislukt', error: 'Dit document bevat geen leesbare tekst.', updated_at: '', mine: true }
     ], truncated: false
   }
-  const render = () => renderToStaticMarkup(<IngestionOverview status={status} transferCount={0} error="" blocked={false} retrying="" onRetry={noop} onRefresh={noop} onCollection={noop} onQuery={noop} />)
+  const render = () => renderToStaticMarkup(<IngestionOverview status={status} transferCount={0} error="" blocked={false} onRefresh={noop} onCollection={noop} onQuery={noop} />)
   useSettingsStore.getState().setLanguage('en')
   const english = render()
   expect(english).toContain('Processing</h1>')
@@ -96,7 +96,7 @@ test('uncertain completed API work asks for action and exposes retry cost in eit
     jobs: [{ id: 'j', collection_id: 'c', document_id: 1, title: 'Nederlandse bron', filename: 'bron.pdf', folder: '', status: 'failed', mode: 'quick', wait_reason: 'uncertain', stage: 'Mislukt', error: 'Een eerdere API-aanvraag is mogelijk uitgevoerd. Opnieuw proberen kan extra API-kosten geven.', updated_at: '', mine: true }],
     truncated: false
   }
-  const render = () => renderToStaticMarkup(<IngestionOverview status={status} transferCount={0} error="" blocked={false} retrying="" onRetry={noop} onRefresh={noop} onCollection={noop} onQuery={noop} />)
+  const render = () => renderToStaticMarkup(<IngestionOverview status={status} transferCount={0} error="" blocked={false} onRefresh={noop} onCollection={noop} onQuery={noop} />)
   await i18n.changeLanguage('en')
   const english = render()
   expect(english).toContain('Action needed')

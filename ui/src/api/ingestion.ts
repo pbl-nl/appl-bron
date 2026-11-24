@@ -1,8 +1,15 @@
 import type { Collection } from './collections'
 
-export type IngestionMode = 'quick' | 'batch'
+export type IngestionMode = 'quick' | 'batch' | 'hybrid'
 export type IngestionSchedule = {
   mode?: IngestionMode
+  desired_mode?: IngestionMode | null
+  control_error?: string | null
+  batch_rounds?: number
+  batch_completed?: number
+  batch_wait_since?: string | null
+  created_at?: string
+  quick_after?: string | null
   wait_reason?: string | null
   next_run_at?: string | null
 }
@@ -38,6 +45,7 @@ export type IngestionCollection = Collection & {
   running_count: number
   waiting_count?: number
   failed_count: number
+  cancelled_count?: number
   total_count: number
 }
 
@@ -48,7 +56,7 @@ export type IngestionJob = IngestionSchedule & {
   title: string
   filename: string
   folder: string
-  status: 'pending' | 'processing' | 'complete' | 'failed'
+  status: 'pending' | 'processing' | 'complete' | 'failed' | 'cancelled' | 'cancelling'
   stage: string
   error: string | null
   updated_at: string

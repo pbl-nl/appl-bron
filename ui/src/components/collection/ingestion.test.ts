@@ -28,7 +28,7 @@ test('an own import becomes selectable after background processing without chang
 test('partial success becomes available and keeps failures visible', () => {
   const done = collection('mixed', { document_count: 2, pending_count: 0, running_count: 0, failed_count: 1, total_count: 3 })
   expect(advanceIngestionWatch({ mixed: { ready: 0, failed: 0 } }, snapshot([done])).ready[0].failed_count).toBe(1)
-  expect(ingestionTotals([done])).toEqual({ queued: 0, running: 0, waiting: 0, failed: 1, ready: 2, total: 3 })
+  expect(ingestionTotals([done])).toEqual({ cancelled: 0, queued: 0, running: 0, waiting: 0, failed: 1, ready: 2, total: 3 })
 })
 
 test('failed-only imports, another user jobs and revoked collections do not announce success', () => {
@@ -46,7 +46,7 @@ test('an older response received just after enqueue cannot erase a completion wa
 
 test('summary counts remain complete when job details are truncated', () => {
   const many = collection('many', { queued_count: 500, waiting_count: 90, running_count: 2, pending_count: 592, failed_count: 8, document_count: 100, total_count: 700 })
-  expect(ingestionTotals([many])).toEqual({ queued: 500, running: 2, waiting: 90, failed: 8, ready: 100, total: 700 })
+  expect(ingestionTotals([many])).toEqual({ cancelled: 0, queued: 500, running: 2, waiting: 90, failed: 8, ready: 100, total: 700 })
 })
 
 test('a saved batch waiting on the provider remains watched until publication', () => {

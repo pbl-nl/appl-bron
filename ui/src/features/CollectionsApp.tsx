@@ -33,6 +33,7 @@ import type { ProviderStatus } from './ProviderSettings'
 const ProviderSettings = lazy(() => import('./ProviderSettings'))
 const CollectionGraph = lazy(() => import('./CollectionGraph'))
 import IngestionOverview from './IngestionOverview'
+import ProcessingActions from '@/components/collection/ProcessingActions'
 import IngestionProgress from '@/components/collection/IngestionProgress'
 import UploadModeSelector from '@/components/collection/UploadModeSelector'
 import Modal from '@/components/collection/Modal'
@@ -230,8 +231,9 @@ function CollectionLibrary({
     [results, setResults] = useState<UploadResult[]>([])
   const [pollError, setPollError] = useState('')
   const [mode, setMode] = useState<IngestionMode>('quick')
+  const [switchAfterHours, setSwitchAfterHours] = useState('')
   const [capabilities, setCapabilities] = useState<IngestionCapabilities | null>(null)
-  const uploadBlocked = busy || (mode === 'batch' && !capabilities?.batch.available)
+  const uploadBlocked = busy || (mode !== 'quick' && !capabilities?.batch.available)
   useEffect(() => {
     if (!selected?.can_write || settingsOpen) return
     const controller = new AbortController()
@@ -362,7 +364,7 @@ function CollectionLibrary({
       if (!files.length) return
       setUploadCount(files.length)
       setUploadDestination(destination.name)
-      const form = uploadForm(files, mode)
+      const form = uploadForm(files, mode, switchAfterHours)
       const value = await api<{ files: UploadResult[] }>(collectionPath(destination.id, '/uploads'), {
         method: 'POST',
         body: form,
@@ -409,7 +411,7 @@ function CollectionLibrary({
     try {
       const value = await api<{ files: UploadResult[] }>(
         collectionPath(destination.id, '/import-folder'),
-        { method: 'POST', body: JSON.stringify({ location, path: folderPath, mode }) }
+        { method: 'POST', body: JSON.stringify({ location, path: folderPath, mode, switch_after_hours: mode === 'quick' ? null : switchAfterHours || null }) }
       )
       if (requestScope.accepts(request)) setResults(value.files)
       if (value.files.some((file) => file.status === 'pending')) onQueued(destination.id)
@@ -478,7 +480,7 @@ function CollectionLibrary({
             >
               <h2 className="text-sm font-semibold">{tr("Kennis toevoegen")}</h2>
               <p className="text-muted-foreground mt-1 text-xs leading-5">{tr("Sleep bestanden hierheen of kies een bestand of map. Maximaal 50 MB per bestand.")}{" "}</p>
-              <UploadModeSelector mode={mode} onChange={setMode} capabilities={capabilities} disabled={busy} />
+              <UploadModeSelector mode={mode} onChange={setMode} switchAfterHours={switchAfterHours} onSwitchAfterHours={setSwitchAfterHours} capabilities={capabilities} disabled={busy} />
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button
                   variant="outline"
@@ -595,27 +597,8 @@ function CollectionLibrary({
                       )}
                       {ingestionLabel(doc.status, job?.wait_reason)}
                     </span>
-                    {job?.status === 'failed' && selected.can_write && (
-                      <button
-                        className="mt-2 block w-full text-xs text-sky-800 underline"
-                        disabled={busy}
-                        onClick={() => {
-                          const request = requestScope.capture(selected.id)
-                          setBusy(true)
-                          setError('')
-                          void api(collectionPath(selected.id, `/jobs/${job.id}/retry`), {
-                            method: 'POST',
-                            body: '{}'
-                          })
-                            .then(load)
-                            .catch((e) => {
-                              if (requestScope.accepts(request)) setError(message(e))
-                              else onBackgroundError(message(e))
-                            })
-                            .finally(() => setBusy(false))
-                        }}
-                      >{tr("Opnieuw proberen")}{" "}</button>
-                    )}
+                    {job && selected.can_write && <ProcessingActions collectionId={selected.id} jobs={[{...job,title:doc.title,filename:doc.filename}]} disabled={busy} onDone={() => Promise.all([load(),refresh()])} />}
+
                   </div>
                 </div>
               )
@@ -785,7 +768,7 @@ function CollectionLibrary({
                 placeholder={tr("Leeg laten voor de hele locatie")}
               />
               <p className="text-muted-foreground mt-3 text-xs leading-5">{tr("Alle ondersteunde documenten in deze map en de submappen worden toegevoegd.")}{" "}</p>
-              <UploadModeSelector mode={mode} onChange={setMode} capabilities={capabilities} disabled={busy} />
+              <UploadModeSelector mode={mode} onChange={setMode} switchAfterHours={switchAfterHours} onSwitchAfterHours={setSwitchAfterHours} capabilities={capabilities} disabled={busy} />
               {error && (
                 <p className="mt-3 text-sm text-red-800" role="alert">
                   {translateApiMessage(error)}
@@ -823,7 +806,6 @@ export default function CollectionsApp() {
   const [importError, setImportError] = useState('')
   const [readyCollection, setReadyCollection] = useState<IngestionCollection | null>(null)
   const [libraryRequest, setLibraryRequest] = useState<{ id: string; sequence: number } | null>(null)
-  const [retrying, setRetrying] = useState('')
   const ingestionWatch = useRef<IngestionWatch>({})
   const chatRef = useRef<CollectionChat | null>(null),
     pending = useRef<Record<string, unknown> | null>(null)
@@ -1024,16 +1006,6 @@ export default function CollectionsApp() {
     if (blocked) return
     setLibraryRequest((current) => ({ id, sequence: (current?.sequence || 0) + 1 }))
     navigate('library')
-  }
-  const retryJob = async (collection: string, job: string) => {
-    setRetrying(job)
-    setImportError('')
-    try {
-      await api(collectionPath(collection, `/jobs/${job}/retry`), { method: 'POST', body: '{}' })
-      queued(collection)
-      await ingestion.refresh()
-    } catch (e) { setImportError(message(e)) }
-    finally { setRetrying('') }
   }
   const active = collections.find((c) => c.id === chat?.collection_id)
   return (
@@ -1242,8 +1214,6 @@ export default function CollectionsApp() {
                   error={translateApiMessage(ingestion.error)}
                   transferCount={transferCount}
                   blocked={blocked}
-                  retrying={retrying}
-                  onRetry={(collection, job) => void retryJob(collection, job)}
                   onRefresh={() => void ingestion.refresh()}
                   onCollection={showCollection}
                   onQuery={(id) => void start(id)}
