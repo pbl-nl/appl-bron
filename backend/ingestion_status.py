@@ -40,7 +40,7 @@ def public_job(row):
     from .ingestion_progress import public_progress
     result = serial(row)
     fallback = {'pending': 'In wachtrij', 'processing': 'Bezig met verwerken',
-                'complete': 'Beschikbaar voor vragen', 'failed': 'Mislukt'}
+                'complete': 'Beschikbaar voor vragen', 'failed': 'Mislukt', 'cancelled':'Gestopt', 'cancelling':'Wacht op stoppen'}
     if result.get('stage') not in STAGES:
         result['stage'] = fallback.get(result['status'], 'Verwerking')
     if result['status']=='failed' and result.get('wait_reason') in RECOVERY_ERRORS:
@@ -49,7 +49,23 @@ def public_job(row):
         result['error'] = 'Verwerking mislukt. Controleer het bestand en je API-instellingen en probeer opnieuw.'
     reason = result.get('wait_reason')
     if reason == 'provider_retry': reason = 'retry'
-    result['wait_reason'] = reason if reason in {'capacity','batch','retry',*RECOVERY_ERRORS} else None
-    result['mode'] = 'batch' if result.get('mode') == 'batch' else 'quick'
+    result['wait_reason'] = reason if reason in {'capacity','batch','retry','cancellation',*RECOVERY_ERRORS} else None
+    result['mode'] = result.get('mode') if result.get('mode') in {'batch','hybrid'} else 'quick'
+    result['control_error'] = 'cleanup_retry' if result.get('control_error') else None
     result['progress'] = public_progress(result.get('progress')) if result['status'] != 'pending' or result['wait_reason'] else {}
+    return result
+
+
+async def public_jobs(db, rows):
+    identifiers = [row['id'] for row in rows]
+    metrics = await db.fetch("""SELECT job_id,count(*) AS batch_rounds,
+        count(*) FILTER(WHERE state IN ('complete','cleaned')) AS batch_completed,
+        min(created_at) FILTER(WHERE state NOT IN ('complete','cleaned','failed')) AS batch_wait_since
+        FROM ingestion_batches WHERE job_id=ANY($1::uuid[]) GROUP BY job_id""", identifiers)
+    by_id = {row['job_id']: dict(row) for row in metrics}
+    result = []
+    for row in rows:
+        detail = by_id.get(row['id'], {})
+        detail.pop('job_id', None)
+        result.append(public_job({**dict(row), **detail}))
     return result

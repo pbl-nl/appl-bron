@@ -1,7 +1,8 @@
 """Durable OpenAI Batch frontiers over the unchanged LightRAG pipeline.
 
-Discovery only replays known responses or records exact missing requests. It
-never calls the regular API. An external batch owns no worker or transaction.
+Batch discovery replays known responses or records exact missing requests.
+Hybrid uses regular capacity for dependent work and embeddings. An external
+batch owns no worker or transaction.
 """
 import asyncio
 from collections import defaultdict
@@ -54,8 +55,10 @@ def _headers(error):
 
 
 class BatchExecution:
-    def __init__(self, store, job, provider, checkpoint):
+    def __init__(self, store, job, provider, checkpoint, *, control=False):
         self.store, self.job, self.provider, self.checkpoint = store, job, provider, checkpoint
+        self.control = control
+        self.regular_gate = asyncio.Semaphore(getattr(getattr(store, "settings", None), "ingestion_llm_concurrency", 4))
         self.pending = {}
         self.clients = {}
 
@@ -66,12 +69,16 @@ class BatchExecution:
         existing = self.checkpoint.records.get(key)
         if existing and existing['status'] == 'complete':
             return deepcopy(existing['response'])
+        initial_extraction = endpoint == '/chat/completions' and len(body.get('messages', [])) > 1 and not any(m.get('role') == 'assistant' for m in body.get('messages', []))
+        if self.job.get('mode') == 'hybrid' and not initial_extraction:
+            async with self.regular_gate:
+                return await self.checkpoint.request(endpoint, body, send, record)
         self.pending[key] = (endpoint, deepcopy(body))
         raise BatchPending('Waiting for an asynchronous provider result.')
 
     async def configure_discovery(self, rag, llm, embed):
-        # These callbacks perform local replay only. Upstream's network worker
-        # queues would otherwise expose two requests per 24-hour batch window.
+        # Expose all independent extraction requests. Hybrid regular calls use
+        # regular_gate and the shared admission controller instead of these queues.
         rag.llm_model_func = llm
         rag.llm_model_max_async = 50000
         async def collect_all(operations):
@@ -120,7 +127,12 @@ class BatchExecution:
     async def _owned_update(self, row, allowed, **values):
         """Fence each new remote side effect, without holding a lock over it."""
         async with self.store.pool.acquire() as db, db.transaction():
-            await self.checkpoint._owner(db)
+            if self.control:
+                if not await db.fetchval("SELECT id FROM jobs WHERE id=$1 AND status='cancelling' AND generation=$2 FOR UPDATE", self.job['id'], self.job['generation']):
+                    from .ingestion_checkpoint import RecoveryRequired
+                    raise RecoveryRequired('ownership')
+            else:
+                await self.checkpoint._owner(db)
             current = await db.fetchrow('SELECT * FROM ingestion_batches WHERE id=$1 FOR UPDATE', row['id'])
             if current is None or current['job_id'] != self.job['id']:
                 raise BatchRecoveryRequired('batch_incomplete')
@@ -184,32 +196,38 @@ class BatchExecution:
             await self.checkpoint.put_pending(endpoint, body)
             groups[(endpoint, body['model'])].append((key, self._tokens(endpoint, body)))
         limit = getattr(self.store.settings, 'batch_queue_tokens', 100000)
+        quota = getattr(self.store.settings, 'batch_quota_group', 'default')
         submitted = False
         for (endpoint, model), requests in groups.items():
-            # A separate ledger; Batch does not consume regular RPM/TPM. The
-            # local cap conservatively combines all OpenAI keys for this model.
-            selected, tokens, embedding_inputs = [], 0, 0
-            for key, count in sorted(requests):
-                if count > limit:
-                    raise BatchRecoveryRequired('batch_too_large')
-                inputs = len(self.checkpoint.records[key]['body']['input']) if endpoint == '/embeddings' else 0
-                if selected and (tokens + count > limit or len(selected) >= 50000 or embedding_inputs + inputs > 50000):
-                    break
-                selected.append(key)
-                tokens += count
-                embedding_inputs += inputs
             group, encrypted = self._credential(endpoint)
             async with self.store.pool.acquire() as db, db.transaction():
                 await self.checkpoint._owner(db)
-                await db.execute('SELECT pg_advisory_xact_lock(hashtextextended($1,71280338))', model)
+                await db.execute('SELECT pg_advisory_xact_lock(hashtextextended($1,71280338))', quota + ':' + model)
                 used = await db.fetchval('SELECT coalesce(sum(input_tokens),0) FROM ingestion_batches '
-                    'WHERE model=$1 AND state=ANY($2::text[])', model, list(ACTIVE))
-                if used + tokens > limit:
-                    continue
-                row = dict(await db.fetchrow('''INSERT INTO ingestion_batches
-                    (id,job_id,user_id,credential_group,credential_ciphertext,endpoint,model,request_ids,input_tokens)
-                    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *''', uuid4(), self.job['id'],
-                    self.job['user_id'], group, encrypted, endpoint, model, selected, tokens))
+                    'WHERE model=$1 AND quota_group=$2 AND state=ANY($3::text[])', model, quota, list(ACTIVE))
+                available = max(0, limit - used)
+                selected, tokens, embedding_inputs, size = [], 0, 0, 0
+                for key, count in sorted(requests):
+                    if count > limit:
+                        raise BatchRecoveryRequired('batch_too_large')
+                    body = self.checkpoint.records[key]['body']
+                    inputs = len(body['input']) if endpoint == '/embeddings' else 0
+                    encoded = len(json.dumps({'custom_id': key, 'method': 'POST', 'url': '/v1' + endpoint,
+                        'body': body}, ensure_ascii=False, separators=(',', ':')).encode()) + 1
+                    if encoded > 200 * 1024 * 1024 or inputs > 50000:
+                        raise BatchRecoveryRequired('batch_too_large')
+                    if tokens + count > available or size + encoded > 200 * 1024 * 1024 or embedding_inputs + inputs > 50000:
+                        continue
+                    selected.append(key)
+                    tokens += count
+                    size += encoded
+                    embedding_inputs += inputs
+                    if len(selected) == 50000: break
+                if not selected: continue
+                row = dict(await db.fetchrow("""INSERT INTO ingestion_batches
+                    (id,job_id,user_id,credential_group,credential_ciphertext,endpoint,model,request_ids,input_tokens,quota_group,credential_source)
+                    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *""", uuid4(), self.job['id'],
+                    self.job['user_id'], group, encrypted, endpoint, model, selected, tokens, quota, self.provider.source))
             await self._submit(row)
             submitted = True
         raise ProviderDeferred(60 if submitted else 30, reason='batch')
@@ -412,7 +430,8 @@ async def cleanup_deleted_batches(store):
                             raise
                         batch = {'status': 'cancelled'}
                     if batch['status'] not in TERMINAL:
-                        await client.batches.cancel(row['provider_batch_id'])
+                        if batch['status'] != 'cancelling':
+                            await client.batches.cancel(row['provider_batch_id'])
                         await store.pool.execute("UPDATE ingestion_batches SET next_poll_at=now()+interval '60 seconds' WHERE id=$1", row['id'])
                         continue
                     for field in ('output_file_id', 'error_file_id'):

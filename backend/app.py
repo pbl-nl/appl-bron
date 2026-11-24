@@ -71,9 +71,14 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         await initialize_pipeline_status()
         from .ingestion_worker import IngestionWorkers
         workers=IngestionWorkers(settings) if start_workers else None
+        from .ingestion_control import maintenance_loop
+        maintenance=asyncio.create_task(maintenance_loop(store)) if start_workers else None
         if workers: workers.start()
         try: yield
         finally:
+            if maintenance:
+                maintenance.cancel()
+                await asyncio.gather(maintenance,return_exceptions=True)
             if workers: await workers.close()
             await ingestion.close();await store.close()
     app=FastAPI(title='BRON collecties',version=VERSION,lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
@@ -210,10 +215,10 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         return scope_links({'publications':snap.catalog.publications(),'counts':snap.catalog.counts,'version':str(snap.revision)},collection)
     @app.get('/api/collections/{collection}/documents')
     async def documents(collection:str,request:Request):
-        from .ingestion_status import public_job
+        from .ingestion_status import public_jobs
         p=await principal(request);rows=await store.document_rows(p.user_id,collection)
         return {'documents':[{k:v for k,v in r.items() if k not in {'storage_path','uploaded_by','metadata'}} for r in rows],
-          'jobs':[public_job(r) for r in await store.pool.fetch('SELECT id,document_id,status,stage,error,attempt,updated_at,progress,mode,phase,wait_reason,next_run_at FROM jobs WHERE collection_id=$1 ORDER BY created_at DESC LIMIT 500',uid(collection))]}
+          'jobs':await public_jobs(store.pool,await store.pool.fetch('SELECT id,document_id,status,stage,error,attempt,updated_at,progress,mode,phase,wait_reason,next_run_at,desired_mode,control_error,created_at,quick_after FROM jobs WHERE collection_id=$1 ORDER BY created_at DESC LIMIT 500',uid(collection)))}
 
     @app.post('/api/collections/{collection}/uploads',status_code=202)
     async def uploads(collection:str,request:Request):
@@ -239,7 +244,7 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
                     if not size: results.append({'filename':str(name),'status':'skipped','reason':'Leeg bestand'});continue
                     files.append((str(name),path,digest.hexdigest()))
                 if not files and not results: raise HTTPException(422,'Selecteer minstens één bestand.')
-                results+=await enqueue(store,p.user_id,collection,files,mode=mode)
+                results+=await enqueue(store,p.user_id,collection,files,mode=mode,switch_after_hours=form.get('switch_after_hours'))
         return {'files':results}
 
     @app.get('/api/import-locations')
@@ -261,7 +266,13 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         selected=(base/raw).resolve()
         if not selected.is_relative_to(base) or not selected.is_dir(): raise HTTPException(422,'Kies een bestaande map binnen de toegestane importlocatie.')
         files,skipped=await asyncio.to_thread(scan_import_folder,selected,base,settings)
-        return {'files':await enqueue(store,p.user_id,collection,files,mode=mode)+skipped}
+        return {'files':await enqueue(store,p.user_id,collection,files,mode=mode,switch_after_hours=body.get('switch_after_hours'))+skipped}
+
+    @app.post('/api/collections/{collection}/processing-control',status_code=202)
+    async def processing_control(collection:str,request:Request):
+        from .ingestion_control import control_jobs
+        p=await principal(request);body=await data(request)
+        return await control_jobs(store,p.user_id,collection,body.get('jobs'),body.get('action'))
 
     @app.post('/api/collections/{collection}/jobs/{job_id}/retry',status_code=202)
     async def retry(collection:str,job_id:str,request:Request):
@@ -282,7 +293,7 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
             # Failed intents keep their remote cleanup identity; successful
             # request responses remain reusable in the retried job.
             await c.execute("UPDATE ingestion_batches SET job_id=NULL WHERE job_id=$1 AND state='failed'",row['id'])
-            if row['mode']=='quick' and row['wait_reason']=='uncertain':
+            if row['mode'] in {'quick','hybrid'} and row['wait_reason']=='uncertain':
                 await c.execute("UPDATE ingestion_requests SET status='pending',worker_id=NULL,updated_at=now() WHERE job_id=$1 AND status IN ('sending','uncertain')",row['id'])
             await c.execute("UPDATE ingestion_requests SET retry_count=0 WHERE job_id=$1 AND status='pending'",row['id'])
             await c.execute("UPDATE jobs SET status='pending',phase='queued',stage='In wachtrij',error=NULL,wait_reason=NULL,next_run_at=NULL,lease_until=NULL,worker_id=NULL,attempt=0,user_id=$2,updated_at=now() WHERE id=$1",row['id'],p.user_id)

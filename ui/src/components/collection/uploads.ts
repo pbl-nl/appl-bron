@@ -2,9 +2,10 @@ import { collectionText as tr } from '@/lib/interfaceLanguage'
 import type { UploadResult } from '@/api/collections'
 import type { IngestionMode } from '@/api/ingestion'
 
-export function uploadForm(files: File[], mode: IngestionMode) {
+export function uploadForm(files: File[], mode: IngestionMode, switchAfterHours = '') {
   const form = new FormData()
   form.append('mode', mode)
+  if (mode !== 'quick' && switchAfterHours) form.append('switch_after_hours', switchAfterHours)
   for (const file of files) form.append('files', file, file.webkitRelativePath || file.name)
   return form
 }

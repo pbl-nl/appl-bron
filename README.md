@@ -2,11 +2,11 @@
 
 BRON searches a document collection, writes a Dutch answer, and links its claims to the original source passages. It combines word search, meaning search and graph connections, then selects evidence and reviews the answer.
 
-**Current version: 4.3.2.** This repository is the source of truth for new releases. Future versions use Git commits and tags; do not create another copied version folder. The interface supports Dutch and English.
+**Current version: 4.4.0.** This repository is the source of truth for new releases. Future versions use Git commits and tags; do not create another copied version folder. The interface supports Dutch and English.
 
 [Open the BRON demo](https://bron.knwittenberg.workers.dev/webui/) — verified SCP, PBL or UU sign-in, subject to the configured Cloudflare Access policy. The demo depends on its Windows host staying awake and online.
 
-Choose **Snel / Quick** or **Kan wachten / Can wait** when adding files or folders. Quick uses the regular API; Can wait uses supported OpenAI Batch models at Batch pricing. Each Batch round has a 24-hour window and a report can require several rounds. Both start uploading immediately. Open **Verwerking** to follow real progress, capacity waits and the next status check. Two isolated workers share provider capacity while completed work survives restarts. Existing indexes remain available. See [ingestion and recovery](docs/INGESTION.md).
+Choose **Snel / Quick**, **Hybride / Hybrid** or **Kan wachten / Can wait** when adding files or folders. Quick uses the regular API; Can wait uses supported OpenAI Batch models at Batch pricing. Hybrid batches the initial extraction and uses regular requests for dependent work. Each Batch round has a 24-hour window and a report can require several rounds. Upload starts immediately. Open **Verwerking** to follow progress or stop, resume, continue with Quick and delete reports, individually or in a selection. Two isolated workers share provider capacity while completed work survives restarts. Existing indexes remain available. See [ingestion and recovery](docs/INGESTION.md).
 
 ## Start here
 
@@ -76,7 +76,7 @@ docker compose build
 docker compose up -d
 ```
 
-The app listens on the host's loopback port **9635**. `/health` reports `4.3.2` and checks the database. Publish it only through the authenticated proxy described in the deployment guide. For a direct Python setup, configure the database URL, encryption key and identity settings before `python -B run.py`. [Local setup and checks](CONTRIBUTING.md#local-setup-and-checks) lists the commands.
+The app listens on the host's loopback port **9635**. `/health` reports `4.4.0` and checks the database. Publish it only through the authenticated proxy described in the deployment guide. For a direct Python setup, configure the database URL, encryption key and identity settings before `python -B run.py`. [Local setup and checks](CONTRIBUTING.md#local-setup-and-checks) lists the commands.
 
 ## What the answer pipeline does
 

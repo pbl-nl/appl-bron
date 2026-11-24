@@ -134,9 +134,17 @@ def read_vectors(path):
     matrix=np.frombuffer(base64.b64decode(raw['matrix']),dtype=np.float32).reshape(-1,raw['embedding_dim'])
     return [(row,vector.tolist()) for row,vector in zip(raw['data'],matrix)]
 
-async def enqueue(store,user,collection,files,mode='quick'):
+async def enqueue(store,user,collection,files,mode='quick',switch_after_hours=None):
     """files are already validated (relative name, temporary path, digest)."""
-    if mode not in {'quick','batch'}: raise HTTPException(422,'Kies een geldige verwerkingswijze.')
+    if mode not in {'quick','batch','hybrid'}: raise HTTPException(422,'Kies een geldige verwerkingswijze.')
+    if switch_after_hours not in (None, ''):
+        try:
+            if isinstance(switch_after_hours, bool): raise ValueError
+            hours = int(switch_after_hours)
+            if str(hours) != str(switch_after_hours) or not 1 <= hours <= 168 or mode == 'quick': raise ValueError
+        except (ValueError, TypeError):
+            raise HTTPException(422,'Kies een wachttijd van 1 tot 168 uur bij Batch of Hybride.') from None
+    else: hours = None
     await store.collection(user,collection,write=True)
     root=store.settings.data_dir/'collections'/str(uid(collection))
     (root/'files').mkdir(parents=True,exist_ok=True)
@@ -147,7 +155,7 @@ async def enqueue(store,user,collection,files,mode='quick'):
         next_id=(await c.fetchval('SELECT coalesce(max(id),0)+1 FROM documents WHERE collection_id=$1',uid(collection)))
         for name,temp,digest in files:
             rel=relative_name(name)
-            duplicate=await c.fetchrow('SELECT id,status FROM documents WHERE collection_id=$1 AND sha256=$2',uid(collection),digest)
+            duplicate=await c.fetchrow("SELECT id,status FROM documents WHERE collection_id=$1 AND sha256=$2 AND status<>'deleted'",uid(collection),digest)
             if duplicate:
                 results.append({'filename':name,'status':'duplicate','document_id':duplicate['id']});continue
             number=next_id;next_id+=1
@@ -159,7 +167,7 @@ async def enqueue(store,user,collection,files,mode='quick'):
               'coverage_note':'Tekstextractie; visuele tabellen en grafieken zijn niet afzonderlijk geïndexeerd.','media_extraction_status':'not_processed'}
             await c.execute("INSERT INTO documents(collection_id,id,title,filename,folder,sha256,storage_path,status,uploaded_by,metadata) VALUES($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9)",uid(collection),number,title,rel.name,folder,digest,storage,user,metadata)
             job=uuid4()
-            await c.execute("INSERT INTO jobs(id,collection_id,document_id,user_id,status,mode) VALUES($1,$2,$3,$4,'pending',$5)",job,uid(collection),number,user,mode)
+            await c.execute("INSERT INTO jobs(id,collection_id,document_id,user_id,status,mode,quick_after) VALUES($1,$2,$3,$4,'pending',$5,now()+$6::int*interval '1 hour')",job,uid(collection),number,user,mode,hours)
             results.append({'filename':name,'status':'pending','document_id':number,'job_id':str(job)})
         await c.execute('UPDATE collections SET revision=revision+1 WHERE id=$1',uid(collection))
     return results
@@ -167,7 +175,6 @@ async def enqueue(store,user,collection,files,mode='quick'):
 class Ingestion:
     def __init__(self,store,*,checkpoint_factory=IngestionCheckpoint):
         self.store=store;self.tasks=[];self.stop=asyncio.Event();self.checkpoint_factory=checkpoint_factory
-        self.cleanup_at=None
     def start(self,*,workers=None):
         count=self.store.settings.ingestion_workers if workers is None else workers
         self.tasks=[asyncio.create_task(self.loop()) for _ in range(count)]
@@ -193,12 +200,6 @@ class Ingestion:
     async def loop(self):
         while not self.stop.is_set():
             try:
-                now=asyncio.get_running_loop().time()
-                if self.cleanup_at is None: self.cleanup_at=now+60
-                if now>=self.cleanup_at:
-                    self.cleanup_at=now+60
-                    from .ingestion_batch import cleanup_deleted_batches
-                    await cleanup_deleted_batches(self.store)
                 async with pipeline_slot():
                     if self.stop.is_set(): return
                     job=await self.claim()
@@ -234,19 +235,21 @@ class Ingestion:
             checkpoint=self.checkpoint_factory(self.store,job)
             await checkpoint.prepare(connection,doc)
             key,source=connection['key'],connection['source']
-            def check_dispatch():
-                if interrupted and batch is None:
+            async def check_dispatch():
+                if not await self.store.pool.fetchval("SELECT EXISTS(SELECT 1 FROM jobs WHERE id=$1 AND worker_id=$2 AND status='processing' AND generation=$3)", job['id'],job['worker_id'],job.get('generation',0)):
+                    raise ProviderDispatchStopped('Processing stopped by the user.')
+                if interrupted:
                     raise ProviderDispatchStopped('This ingestion attempt is already interrupted.') from interrupted[0]
             provider=Provider(self.store,job['user_id'],job['collection_id'],key,source,job['id'],purpose='ingestion',connection=connection,dispatch_guard=check_dispatch)
             provider.request_adapter=checkpoint.request
             text,pages=await checkpoint.extraction(path,doc['title'],extract)
             note_activity()
-            if job.get('mode','quick')=='batch':
-                from .ingestion_batch import BatchExecution
+            if job.get('mode','quick') in {'batch','hybrid'}:
+                from .ingestion_batch import BatchExecution,BatchPending
                 batch=BatchExecution(self.store,job,provider,checkpoint)
                 await batch.prepare()
                 provider.request_adapter=batch.request
-            await self.store.pool.execute("UPDATE jobs SET stage='Zoekindex en kennisnetwerk opbouwen',updated_at=now() WHERE id=$1",job['id'])
+            await self.store.pool.execute("UPDATE jobs SET stage='Zoekindex en kennisnetwerk opbouwen',updated_at=now() WHERE id=$1 AND worker_id=$2",job['id'],job['worker_id'])
             scratch=self.store.settings.data_dir/'scratch';scratch.mkdir(exist_ok=True)
             # LightRAG calls dataclasses.asdict(), which deep-copies bound
             # methods and their owner. Plain closures keep the live per-job
@@ -254,12 +257,16 @@ class Ingestion:
             async def invoke_provider(function,*args,**kwargs):
                 # Once this attempt is interrupted, queued callbacks must not
                 # start more paid work while its existing calls finish.
+                # Discovery must reach its local miss without awaiting the DB;
+                # upstream cancels siblings at the first exception. Ownership is
+                # checked in the journal and again at the actual HTTP boundary.
                 if interrupted and batch is None: raise interrupted[0]
                 finished=asyncio.get_running_loop().create_future()
                 active_provider_calls.add(finished)
                 try: response=await function(*args,**kwargs)
                 except Exception as exc:
-                    if not interrupted: interrupted.append(exc)
+                    if not interrupted and not (batch is not None and isinstance(exc,BatchPending)):
+                        interrupted.append(exc)
                     raise
                 finally:
                     finished.set_result(None)
@@ -280,7 +287,7 @@ class Ingestion:
                     rag=LightRAG(working_dir=directory,workspace=f"{job['id']}-{uuid4().hex}",llm_model_name=provider.llm_model_name,
                       llm_model_func=llm,embedding_func=EmbeddingFunc(embedding_dim=1536,max_token_size=8192,func=embed),
                       chunk_token_size=1200,chunk_overlap_token_size=150,enable_llm_cache=False,enable_llm_cache_for_entity_extract=False,
-                      llm_model_max_async=2,embedding_func_max_async=2,embedding_batch_num=64,addon_params={'language':'Dutch'})
+                      llm_model_max_async=self.store.settings.ingestion_llm_concurrency,embedding_func_max_async=self.store.settings.ingestion_embedding_concurrency,embedding_batch_num=64,addon_params={'language':'Dutch'})
                     await rag.initialize_storages()
                     from .ingestion_stages import install_stage_checkpoint
                     await install_stage_checkpoint(rag,checkpoint)
@@ -288,8 +295,8 @@ class Ingestion:
                     graph_vectors=DeferredGraphVectors(rag.entities_vdb,rag.relationships_vdb)
                     progress.set_phase('extracting')
                     await rag.ainsert(text,file_paths=f"document:{doc['id']}")
-                    if batch: await batch.finish_discovery()
                     if interrupted: raise interrupted[0]
+                    if batch: await batch.finish_discovery()
                     locations=list(Path(directory).rglob('kv_store_doc_status.json'))
                     if not locations: raise ValueError('Er is geen verwerkingsresultaat ontvangen.')
                     index=locations[0].parent
@@ -298,7 +305,7 @@ class Ingestion:
                     try:
                         await graph_vectors.flush(lambda current,total: progress.set_phase('embedding',current,total),collect_all=batch is not None)
                     finally:
-                        if batch: await batch.finish_discovery()
+                        if batch and not interrupted: await batch.finish_discovery()
                     if interrupted: raise interrupted[0]
                     progress.set_phase('saving')
                     await graph_vectors.persist()

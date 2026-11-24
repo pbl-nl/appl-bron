@@ -4,6 +4,15 @@ import { setDemoMode } from '@/lib/demoSession'
 import { INPUT_SECURITY_MESSAGE } from '@/lib/inputSecurity'
 
 test('both transports show the exact server rejection without status, JSON or URL wrappers', async () => {
+  // The client is created at module load. Other UI tests can import it first;
+  // isolate this transport fixture so its adapter is installed before creation.
+  if (!process.env.BRON_INPUT_SECURITY_CHILD) {
+    const child = Bun.spawnSync([process.execPath, 'test', import.meta.path], {
+      env: { ...process.env, BRON_INPUT_SECURITY_CHILD: '1' }
+    })
+    if (child.exitCode !== 0) throw new Error(child.stderr.toString() || child.stdout.toString())
+    return
+  }
   const originalFetch = globalThis.fetch
   const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {

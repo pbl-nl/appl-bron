@@ -2,6 +2,17 @@
 
 [Home](README.md) · [Release process](CONTRIBUTING.md)
 
+## 4.4.0 - processing controls and Hybrid uploads, 24 November 2026
+
+- Stop, resume, continue with Quick, retry or delete individual reports from collections and processing. Select up to 100 reports for compatible bulk actions, with Dutch/English confirmation and cost explanations.
+- Save control intent before acknowledging it, block old workers from sending new requests or publishing, and reconcile outstanding batches independently of ingestion workers. Preserve completed results for continuation and retry remote cleanup without repeatedly cancelling an already cancelling batch.
+- Delete the document and its search index, clean up original/provider files in the background, and allow the same file to be uploaded again with a new source ID.
+- Add Hybrid: initial independent extraction uses Batch; embeddings and dependent follow-ups use regular requests. Keep existing prompts, chunking, model settings and atomic publication. An optional waiting limit explicitly authorizes continuation at regular pricing; it is off by default.
+- Pack batches into remaining configured queue capacity, accounting for encoded size and embedding-input limits. Make per-document concurrency and the installation's Batch quota group configurable; retain the shared regular-API admission controller.
+- Show stopped work, completed Batch submissions, oldest outstanding Batch time and an optional switching deadline. Correct select-all for expanded completed reports and preserve uncertain Batch outcomes on retry.
+
+Startup applies an additive processing-control migration, including a replacement uniqueness rule that permits re-upload after deletion. Existing indexes require no rebuilding. Back up the database, originals and encryption key before upgrading. Functional checks use deterministic providers; no live latency or cost improvement is claimed. See [operation and recovery](docs/INGESTION.md) and [release checks](docs/RELEASE_CHECKS.md).
+
 ## 4.3.2 - Python startup, project layout and ingestion recovery, 20 November 2026
 
 - Run `start_bron.py` and `stop_bron.py` directly from Python or an approved IDE. `Start-BRON.cmd`, `Start-BRON.ps1` and the existing Windows icon use the same local setup, database and port 9636. Python 3.12/3.13 and PostgreSQL 17 remain prerequisites; the release ZIP includes the compiled interface.

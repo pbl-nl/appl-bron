@@ -14,7 +14,7 @@ const status: IngestionStatus = {
 }
 const noop = () => {}
 function render(value: IngestionStatus, transferCount = 0) {
-  return renderToStaticMarkup(<IngestionOverview status={value} transferCount={transferCount} error="" blocked={false} retrying="" onRetry={noop} onRefresh={noop} onCollection={noop} onQuery={noop} />)
+  return renderToStaticMarkup(<IngestionOverview status={value} transferCount={transferCount} error="" blocked={false} onRefresh={noop} onCollection={noop} onQuery={noop} />)
 }
 
 test('regular collection overview renders queue, work, failures and truthful progress', () => {

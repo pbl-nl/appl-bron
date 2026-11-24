@@ -81,7 +81,7 @@ class Store:
 
     async def ingestion_overview(self, user):
         """One consistent, authorized view; totals never depend on the row cap."""
-        from .ingestion_status import public_job
+        from .ingestion_status import public_jobs
         async with self.pool.acquire() as db, db.transaction(isolation='repeatable_read', readonly=True):
             collections = await db.fetch(self.access.permitted_sql + """,
                 counts AS (
@@ -92,7 +92,9 @@ class Store:
                         AND j.status='pending' AND j.wait_reason IS NOT NULL)) AS queued_count,
                     count(*) FILTER(WHERE d.status='pending' AND EXISTS(
                       SELECT 1 FROM jobs j WHERE j.collection_id=d.collection_id AND j.document_id=d.id
-                        AND j.status='pending' AND j.wait_reason IS NOT NULL)) AS waiting_count,
+                        AND j.status='pending' AND j.wait_reason IS NOT NULL)) +
+                    count(*) FILTER(WHERE EXISTS(SELECT 1 FROM jobs j WHERE j.collection_id=d.collection_id AND j.document_id=d.id AND j.status='cancelling')) AS waiting_count,
+                    count(*) FILTER(WHERE d.status='cancelled' AND NOT EXISTS(SELECT 1 FROM jobs j WHERE j.collection_id=d.collection_id AND j.document_id=d.id AND j.status='cancelling')) AS cancelled_count,
                     count(*) FILTER(WHERE d.status='processing') AS running_count,
                     count(*) FILTER(WHERE d.status='failed') AS failed_count
                   FROM documents d JOIN permitted p ON p.id=d.collection_id AND p.can_read
@@ -104,6 +106,7 @@ class Store:
                   COALESCE(c.waiting_count,0) AS waiting_count,
                   COALESCE(c.running_count,0) AS running_count,
                   COALESCE(c.failed_count,0) AS failed_count,
+                  COALESCE(c.cancelled_count,0) AS cancelled_count,
                   COALESCE(c.queued_count+c.running_count+c.waiting_count,0) AS pending_count
                 FROM permitted p LEFT JOIN counts c ON c.collection_id=p.id
                 WHERE p.can_read ORDER BY p.kind,p.name,p.id
@@ -112,7 +115,7 @@ class Store:
                 latest AS (
                   SELECT DISTINCT ON (j.collection_id,j.document_id)
                     j.id,j.collection_id,j.document_id,j.status,j.stage,j.error,j.updated_at,j.progress,
-                    j.mode,j.phase,j.wait_reason,j.next_run_at,
+                    j.mode,j.phase,j.wait_reason,j.next_run_at,j.desired_mode,j.control_error,j.created_at,j.quick_after,
                     d.title,d.filename,d.folder,(j.user_id=$1) AS mine
                   FROM jobs j JOIN permitted p ON p.id=j.collection_id AND p.can_read
                     JOIN documents d ON d.collection_id=j.collection_id AND d.id=j.document_id
@@ -120,11 +123,12 @@ class Store:
                   ORDER BY j.collection_id,j.document_id,j.created_at DESC,j.id DESC
                 )
                 SELECT * FROM latest ORDER BY
-                  CASE status WHEN 'processing' THEN 0 WHEN 'pending' THEN 1 WHEN 'failed' THEN 2 ELSE 3 END,
+                  CASE status WHEN 'cancelling' THEN 0 WHEN 'processing' THEN 0 WHEN 'pending' THEN 1 WHEN 'failed' THEN 2 ELSE 3 END,
                   updated_at DESC,id LIMIT 501
             """, user, DEFAULT_ORG)
+            public = await public_jobs(db,jobs[:500])
         return {'collections': [serial(row) for row in collections],
-                'jobs': [public_job(row) for row in jobs[:500]], 'truncated': len(jobs)>500}
+                'jobs': public, 'truncated': len(jobs)>500}
 
     async def create_collection(self,user,name,kind,description=''):
         if not isinstance(name,str) or not isinstance(description,str) or not isinstance(kind,str):

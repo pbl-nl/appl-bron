@@ -35,6 +35,12 @@ export default function IngestionProgress({ job, title, now = Date.now(), detail
   const nextRun = waiting ? timestamp(job.next_run_at) : null
   const events = progress?.events?.slice(-12).filter((event) => eventText(event) && timestamp(event.at) !== null) || []
   return <div className="mt-1 min-w-0 text-xs">
+    {job.status === 'cancelling' && <p className="text-amber-900 dark:text-amber-300">{tr(job.desired_mode ? 'Lopende aanvragen afhandelen; daarna automatisch verder.' : 'Lopende aanvragen afhandelen. Nieuwe aanvragen zijn gestopt.')}</p>}
+    {job.status === 'cancelled' && <p className="text-muted-foreground">{tr('Gestopt. Het bestand en voltooide stappen zijn bewaard.')}</p>}
+    {job.control_error && <p role="alert" className="mt-2 text-amber-900 dark:text-amber-300">{tr('De providerafhandeling is nog niet gelukt. BRON probeert opnieuw; controleer de API-toegang als dit aanhoudt.')}</p>}
+    {!!job.batch_rounds && <p className="mt-1 text-muted-foreground">{tr('Batch: {{done}} van {{total}} batches afgehandeld', { done: job.batch_completed || 0, total: job.batch_rounds })}</p>}
+    {job.batch_wait_since && <p className="mt-1 text-muted-foreground">{tr('Wachten sinds:')} {new Date(job.batch_wait_since).toLocaleString(interfaceLocale())}</p>}
+    {job.quick_after && ['pending','processing'].includes(job.status) && <p className="mt-1 text-muted-foreground">{tr('Overstap naar Snel vanaf:')} {new Date(job.quick_after).toLocaleString(interfaceLocale())}</p>}
     {(active || queued) && <p className={waiting ? 'font-medium text-amber-900 dark:text-amber-300' : active ? 'text-sky-800 dark:text-sky-300' : 'text-muted-foreground'}>{waiting ? waitLabel(job.wait_reason) : label || translateApiMessage(job.stage) || tr("In wachtrij")}</p>}
     {waiting && label && <p className="text-muted-foreground mt-1">{label}</p>}
     {nextRun !== null && <p className="text-muted-foreground mt-1">
@@ -59,7 +65,8 @@ export default function IngestionProgress({ job, title, now = Date.now(), detail
     {details && progress && <details className="text-muted-foreground mt-2">
       <summary className="w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-sky-700">{tr("Verwerkingsdetails")}</summary>
       <div className="mt-2 border-l-2 border-sky-100 pl-3 dark:border-sky-900">
-        <p>{tr('Verwerking:')}{' '}{tr(job.mode === 'batch' ? 'Kan wachten' : 'Snel')}</p>
+        <p>{tr('Verwerking:')}{' '}{tr(job.mode === 'batch' ? 'Kan wachten' : job.mode === 'hybrid' ? 'Hybride' : 'Snel')}</p>
+        {job.created_at && <p>{tr('Toegevoegd:')} {new Date(job.created_at).toLocaleString(interfaceLocale())}</p>}
         {timestamp(progress.started_at) !== null && <p>{tr("Gestart:")}{" "}{new Date(progress.started_at!).toLocaleString(interfaceLocale())}</p>}
         {events.length > 0 && <ol aria-label={tr('Verwerkingsstappen van {{title}}', { title })} className="mt-2 space-y-1.5">
           {events.map((event, index) => <li key={`${event.at}-${index}`} className="flex flex-wrap gap-x-2">

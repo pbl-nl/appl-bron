@@ -44,9 +44,9 @@ async def capabilities(store, user):
 
 
 async def validate_mode(store, user, value):
-    if value not in ('quick', 'batch'):
+    if value not in ('quick', 'batch', 'hybrid'):
         raise HTTPException(422, 'Kies Snel of Kan wachten voor deze upload.')
-    if value == 'batch':
+    if value in ('batch', 'hybrid'):
         capability = (await capabilities(store, user))['batch']
         if not capability['available']:
             raise HTTPException(422, capability['reason'])

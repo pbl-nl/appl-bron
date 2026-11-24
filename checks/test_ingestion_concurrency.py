@@ -25,7 +25,7 @@ class _Context(AbstractAsyncContextManager):
 
 class _MemoryStore:
     def __init__(self, root):
-        self.settings = SimpleNamespace(data_dir=root)
+        self.settings = SimpleNamespace(data_dir=root,ingestion_llm_concurrency=4,ingestion_embedding_concurrency=4)
         self.pool = self
         self.documents = {}
         self.results = {}
@@ -47,6 +47,8 @@ class _MemoryStore:
         self.updates.append((sql, args))
 
     async def fetchval(self, sql, jobid, worker, message=None, *extra):
+        if sql.startswith('SELECT EXISTS(SELECT 1 FROM jobs'):
+            return True  # Ownership races are exercised against PostgreSQL.
         if sql.startswith('SELECT payload FROM ingestion_checkpoints'):
             return self.checkpoints.get((jobid, worker))
         if sql.startswith('INSERT INTO ingestion_checkpoints'):

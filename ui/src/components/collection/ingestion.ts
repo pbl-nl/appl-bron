@@ -43,10 +43,11 @@ export function ingestionTotals(collections: IngestionCollection[]) {
     queued: total.queued + collection.queued_count,
     running: total.running + collection.running_count,
     waiting: total.waiting + (collection.waiting_count || 0),
+    cancelled: total.cancelled + (collection.cancelled_count || 0),
     failed: total.failed + collection.failed_count,
     ready: total.ready + collection.document_count,
     total: total.total + collection.total_count
-  }), { queued: 0, running: 0, waiting: 0, failed: 0, ready: 0, total: 0 })
+  }), { queued: 0, running: 0, waiting: 0, cancelled: 0, failed: 0, ready: 0, total: 0 })
 }
 
 export function isWaiting(job: IngestionSchedule & { status: string }) {
@@ -54,7 +55,7 @@ export function isWaiting(job: IngestionSchedule & { status: string }) {
 }
 
 export function ingestionLabel(status: string, waitReason?: string | null) {
-  return status === 'processed' || status === 'complete' ? tr("Beschikbaar")
+  return status === 'cancelled' ? tr('Gestopt') : status === 'cancelling' ? tr('Bezig met stoppen') : status === 'processed' || status === 'complete' ? tr("Beschikbaar")
     : status === 'failed' ? tr("Actie nodig")
       : waitReason ? tr("Wachten") : status === 'processing' ? tr("Bezig") : tr("Wachtrij")
 }
