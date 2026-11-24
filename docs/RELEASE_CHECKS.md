@@ -16,6 +16,8 @@
 | Responsive interface | Desktop and 390-pixel view checked, including the bulk confirmation. Document width equals viewport width. Expanded completed files participate in select-all; empty visible selections are disabled. No browser console errors observed after restart |
 | Release contents | 307 staged source files, zero scanner findings; 427 packaged files with verified manifest hashes. Private plans, UX notes, runtime data and credentials are excluded; staged diff passes whitespace checks |
 
+The first PR run passed the source scan but exposed import-order dependence in the existing HTTP security-message test: another UI test could create the Axios client before its adapter spy was installed. That regression now runs its unchanged transport assertions in an isolated Bun test process. This changes test isolation only; production HTTP behavior is unchanged. CI validates this follow-up and builds the published archive.
+
 Browser checks use a separate disposable database, synthetic reports and a deterministic provider. No live-provider speed/cost benchmark or hosted-demo deployment is claimed. Startup migration preserves existing indexes and supports new control states and re-upload after deletion. CI validates the PR and merged source before creating the immutable release tag and ZIP.
 
 ## BRON 4.3.2 - Python startup, layout and ingestion recovery, 20 November 2026
