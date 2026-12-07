@@ -1,0 +1,52 @@
+{
+  "public_all_planned": {
+    "current": 1611181,
+    "structured": 1671504,
+    "research": 827395
+  },
+  "review_policy_totals": {
+    "review-focus-v1": {
+      "none": {
+        "n": 6,
+        "tokens": 52000
+      },
+      "qualifiers": {
+        "n": 6,
+        "tokens": 56036
+      }
+    },
+    "review-depth-v1": {
+      "medium": {
+        "n": 6,
+        "tokens": 59003
+      },
+      "none": {
+        "n": 6,
+        "tokens": 52537
+      },
+      "qualifiers": {
+        "n": 6,
+        "tokens": 55640
+      },
+      "qualifiers_medium": {
+        "n": 6,
+        "tokens": 58260
+      }
+    },
+    "review-focus-v2": {
+      "none": {
+        "n": 6,
+        "tokens": 51702
+      },
+      "qualifiers": {
+        "n": 6,
+        "tokens": 57534
+      }
+    }
+  },
+  "review_work": {
+    "all_request_tokens": 4965248,
+    "review_tokens": 1061591,
+    "before_review_tokens": 3903657
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "curation": "Manual bibliography from original PDFs, independent of questions; not an extraction-quality trial.",
+  "documents": [
+    {
+      "id": 1,
+      "title": "Bestaansonzekerheid vanuit de beleving van mensen",
+      "title_aliases": [
+        "Bestaansonzekerheid vanuit de beleving van mensen"
+      ],
+      "filename": "scp-bestaansonzekerheid-vanuit-de-beleving-van-mensen.pdf",
+      "pdf_url": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/12/bestaansonzekerheid-vanuit-de-beleving-van-mensen/scp-bestaansonzekerheid-vanuit-de-beleving-van-mensen.pdf",
+      "sha256": "7258b0e1aeb3c8882c8a9ebe540c1f87fd43c864ffe9504ae7349d2b5a48c590",
+      "pages": 106,
+      "author_page": 2,
+      "authors": [
+        "Vincent Walstra",
+        "Pauline van Romondt Vis",
+        "Thomas van der Molen",
+        "Wieke Blijleven",
+        "Anne Roeters"
+      ],
+      "corporate_authors": [],
+      "authorship_basis": "own title page",
+      "author_page_text_sha256": "712ae882db9bd9796ec5f3c503a27e194c676450313102d3940bfe2cee5f8eca"
+    },
+    {
+      "id": 2,
+      "title": "Mantelzorg versterken met het oog op de toekomst",
+      "title_aliases": [
+        "Mantelzorg versterken met het oog op de toekomst"
+      ],
+      "filename": "mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+      "pdf_url": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+      "sha256": "8ebe11b58f0b6db9735e9499b54523ad607200e51ae766b10d7b6cdb2b8ecbed",
+      "pages": 74,
+      "author_page": 2,
+      "authors": [
+        "Sarah Hardus",
+        "Franziska de Koning",
+        "Roelof Schellingerhout"
+      ],
+      "corporate_authors": [],
+      "authorship_basis": "own title page",
+      "author_page_text_sha256": "7532842456cf60722fa98249dd1b698d159861a4a0c7dc3cc0560db6daac30b6"
+    },
+    {
+      "id": 3,
+      "title": "Belangrijkste bevindingen: De dagelijkse realiteit en (gewenste) ondersteuning van mantelzorgers met een grote zorgtaak",
+      "title_aliases": [
+        "Belangrijkste bevindingen: De dagelijkse realiteit en (gewenste) ondersteuning van mantelzorgers met een grote zorgtaak"
+      ],
+      "filename": "samenvatting-dagelijkse-realiteit-van-mantelzorgers.pdf",
+      "pdf_url": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/06/belangrijkste-bevindingen-de-dagelijkse-realiteit-en-gewenste-ondersteuning-van-mantelzorgers-met-een-grote-zorgtaak/samenvatting-dagelijkse-realiteit-van-mantelzorgers.pdf",
+      "sha256": "ccea48e4c31e41c3c82a48715e664cf7867034537a0855ab7fd5d09d3c1b0e63",
+      "pages": 14,
+      "author_page": 1,
+      "authors": [
+        "Alice de Boer",
+        "Inger Plaisier",
+        "Mirjam de Klerk",
+        "Evelien Eggink",
+        "Franziska de Koning",
+        "Anne Kuschel"
+      ],
+      "corporate_authors": [],
+      "authorship_basis": "own title page",
+      "author_page_text_sha256": "76975e7f9a19f5bb2c2ab93d0903123fe7ef320609249a0e2f12994d802d8da2"
+    },
+    {
+      "id": 4,
+      "title": "Het heft in eigen handen",
+      "title_aliases": [
+        "Het heft in eigen handen"
+      ],
+      "filename": "rapport-het-heft-in-eigen-handen.pdf",
+      "pdf_url": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/09/29/het-heft-in-eigen-handen/rapport-het-heft-in-eigen-handen.pdf",
+      "sha256": "1d8b25901c3162a8114d03e5dc90085be153df88c5e08b0dc129289a3d9a24a4",
+      "pages": 58,
+      "author_page": 2,
+      "authors": [
+        "Crétien van Campen",
+        "Andries van den Broek",
+        "Jos de Haan",
+        "Kevin Wittenberg",
+        "Jurjen Iedema",
+        "Michiel Ras"
+      ],
+      "corporate_authors": [],
+      "authorship_basis": "own title page",
+      "author_page_text_sha256": "a417bb494236cf0acd8b21ca42cf429f786675f2cd09d40c5837043ca896d5ce"
+    },
+    {
+      "id": 5,
+      "title": "Zet de mens centraal in de crisisaanpak",
+      "title_aliases": [
+        "Zet de mens centraal in de crisisaanpak"
+      ],
+      "filename": "essay-zet-mens-centraal-in-de-crisisaanpak.pdf",
+      "pdf_url": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/09/23/zet-de-mens-centraal-in-crisisaanpak/essay-zet-mens-centraal-in-de-crisisaanpak.pdf",
+      "sha256": "017289f2cef8e6fb9e7ea5ad6ee8b36dff2eca131ca0ce5cdc38c789902224d5",
+      "pages": 22,
+      "author_page": 1,
+      "authors": [
+        "Karen van Oudenhoven-van der Zee",
+        "Kees Boersma"
+      ],
+      "corporate_authors": [],
+      "authorship_basis": "own title page",
+      "author_page_text_sha256": "75f676a149a20276da6acb817141e936b79e76cf2cbb6715aace488df3b85f32"
+    },
+    {
+      "id": 6,
+      "title": "Reflectie brede welvaart: Prinsjesdag 2026",
+      "title_aliases": [
+        "Reflectie brede welvaart: Prinsjesdag 2026"
+      ],
+      "filename": "reflectie-brede-welvaart-prinsjesdag-2026.pdf",
+      "pdf_url": "https://www.pbl.nl/downloads/cpb-pbl-scp-reflectie-brede-welvaart-prinsjesdag-2026-6079pdf",
+      "sha256": "7725c3c378c3db57841701369570f82a6f969f356883507e693862a2c1e484ca",
+      "pages": 47,
+      "author_page": 2,
+      "authors": [],
+      "corporate_authors": [
+        "CPB",
+        "PBL",
+        "SCP"
+      ],
+      "authorship_basis": "explicit analysis attribution",
+      "author_page_text_sha256": "66ae39a87da19ea91e2b4895b1250156619f82fde623d64db3bbee61bcbbc9e2"
+    },
+    {
+      "id": 7,
+      "title": "Als we het opnieuw mochten ontwerpen",
+      "title_aliases": [
+        "Als we het opnieuw mochten ontwerpen"
+      ],
+      "filename": "rapport-als-we-het-opnieuw-mochten-ontwerpen-kleuren.pdf",
+      "pdf_url": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/09/10/als-we-het-opnieuw-mochten-ontwerpen/rapport-als-we-het-opnieuw-mochten-ontwerpen-kleuren.pdf",
+      "sha256": "ce8eb707b760db316966a605401d44f9541c828d3974edaafea7206d735648e5",
+      "pages": 78,
+      "author_page": 78,
+      "authors": [
+        "Mark Reijnders",
+        "Femke de Boer",
+        "Iris Korthagen",
+        "Peggy Schyns",
+        "Meike Huisman",
+        "Patricia van Echtelt"
+      ],
+      "corporate_authors": [],
+      "authorship_basis": "own Auteurs colophon",
+      "author_page_text_sha256": "4b52ec0bc451f9181e2992386d3692cb2246855aa8a3944b186525ba9cd95dd2"
+    },
+    {
+      "id": 8,
+      "title": "Maatschappelijke organisaties en de herziening van de Participatiewet",
+      "title_aliases": [
+        "Maatschappelijke organisaties en de herziening van de Participatiewet",
+        "De Participatiewet en de ruimte voor het maatschappelijk middenveld"
+      ],
+      "filename": "de-participatiewet-en-de-ruimte-voor-het-maatschappelijk-midden.pdf",
+      "pdf_url": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/08/28/maatschappelijke-organisaties-en-de-herziening-van-de-participatiewet/de-participatiewet-en-de-ruimte-voor-het-maatschappelijk-midden.pdf",
+      "sha256": "5ff8c19daa1bac95faa004dec7fcb3ff7a170dab146d1248fdde325c768b54bb",
+      "pages": 75,
+      "author_page": 2,
+      "authors": [
+        "Leonard van ’t Hul",
+        "Sarah Hardus",
+        "Dirk Postma"
+      ],
+      "corporate_authors": [],
+      "authorship_basis": "own title page",
+      "author_page_text_sha256": "376c59d1a6638e00daa93b8168546fafbdd7a6c174ece26fa813b87e9facd6ed"
+    },
+    {
+      "id": 9,
+      "title": "De Wtmo en de ruimte voor het maatschappelijk middenveld",
+      "title_aliases": [
+        "De Wtmo en de ruimte voor het maatschappelijk middenveld"
+      ],
+      "filename": "wtmo-en-de-ruimte-voor-het-maatschappelijk-middenveld.pdf",
+      "pdf_url": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/08/27/de-wtmo-en-de-ruimte-voor-het-maatschappelijk-middenveld/wtmo-en-de-ruimte-voor-het-maatschappelijk-middenveld.pdf",
+      "sha256": "26d88ae3d318983fc8516d2f0de4c9748af7ac64216bd1064b9fd9a712a2807d",
+      "pages": 95,
+      "author_page": 2,
+      "authors": [
+        "Leonard van ’t Hul",
+        "Fouzia Outmany",
+        "Henrike Hoogenraad",
+        "Maria Vliek"
+      ],
+      "corporate_authors": [],
+      "authorship_basis": "own title page",
+      "author_page_text_sha256": "e7a22b1d928568ebf765461bbc0ea26eb15307b482daa4a328d365c468fb428b"
+    },
+    {
+      "id": 10,
+      "title": "Op zoek naar verbinding: perspectieven op het combineren van betaald werk en mantelzorg",
+      "title_aliases": [
+        "Op zoek naar verbinding: perspectieven op het combineren van betaald werk en mantelzorg",
+        "Op zoek naar verbinding"
+      ],
+      "filename": "op-zoek-naar-verbinding-perspectieven-op-het-combineren-van-betaald-werk-en-mantelzorg.pdf",
+      "pdf_url": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/06/30/op-zoek-naar-verbinding-perspectieven-op-het-combineren-van-betaald-werk-en-mantelzorg/op-zoek-naar-verbinding-perspectieven-op-het-combineren-van-betaald-werk-en-mantelzorg.pdf",
+      "sha256": "ec5bc21921fad076b68c4dd4a1bea24709baad970174cc00bbeccc3d865f3e44",
+      "pages": 81,
+      "author_page": 2,
+      "authors": [
+        "Alice de Boer",
+        "Amber Daniëlle Zegers",
+        "Marjolein Broese van Groenou"
+      ],
+      "corporate_authors": [],
+      "authorship_basis": "own title page",
+      "author_page_text_sha256": "6795686807a406f557fb740031d704026145e5f61f29fab5d6ab661707ed026a"
+    }
+  ]
+}

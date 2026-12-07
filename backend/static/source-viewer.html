@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bronpassage · SCP</title><style>
+:root{font:16px/1.55 system-ui;color:#173646;background:#eef3f5}*{box-sizing:border-box}body{margin:0}
+header{background:#fff;border-bottom:1px solid #cad9e0;padding:18px 4vw;display:flex;gap:22px;align-items:center}
+.brand{font-weight:800;font-size:26px;color:#0079a8;border-right:1px solid #ddd;padding-right:22px}h1{font-size:18px;margin:0}a{color:#006b97}
+main{max-width:1500px;margin:24px auto;padding:0 3vw;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px}
+aside{position:sticky;top:20px;align-self:start}nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}button,a.pdf{border:1px solid #a9bfcb;border-radius:6px;padding:7px 12px;background:white;color:#173646;cursor:pointer}button[aria-current=true]{background:#006b97;color:white}
+.note{background:#fff8d8;border-left:3px solid #e5b235;padding:12px;font-size:14px}.paper{position:relative;box-shadow:0 3px 20px #153b4d20;background:white}.paper img{display:block;width:100%}.mark{position:absolute;background:#ffdc3155;mix-blend-mode:multiply;pointer-events:none}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 system-ui;max-height:420px;overflow:auto}summary{cursor:pointer;font-weight:600}details{margin-top:22px}#status{font-size:14px;color:#526773}.links{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #0079a8;outline-offset:3px}
+.embedded header{position:sticky;top:0;z-index:3;padding:10px 14px;gap:10px}.embedded .brand{display:none}.embedded h1{font-size:15px;line-height:1.35}.embedded #status{font-size:12px}.embedded main{display:block;padding:0 12px;margin:12px auto;max-width:none}.embedded aside{position:static;margin-bottom:12px}.embedded .note{font-size:12px;padding:9px}.embedded nav{margin:10px 0;gap:5px}.embedded button{font-size:12px;padding:5px 9px}.embedded .links{font-size:12px;gap:10px}.embedded details{margin-top:10px;font-size:12px}.embedded pre{max-height:180px}.embedded .paper{box-shadow:0 2px 8px #153b4d15}
+@media(max-width:800px){main{grid-template-columns:1fr}aside{position:static}header{align-items:start}.brand{font-size:22px}pre{max-height:200px}}
+</style></head><body><header><div class="brand">SCP</div><div><h1 id="title">Bronpassage laden…</h1><div id="status">Oorspronkelijke publicatie</div></div></header>
+<main><aside><div class="note" id="note">De markering laat zien welke originele tekst als context is meegegeven. Controleer zelf of die de conclusie ondersteunt.</div><nav id="pages" aria-label="Bronpagina's"></nav><div class="links"><a id="pdf" target="_blank" rel="noopener">Volledige PDF</a><a id="original" target="_blank" rel="noopener">Publicatie bij SCP</a></div><details><summary>Gebruikt bronfragment</summary><pre id="quote"></pre></details></aside><section><div class="paper" id="paper"><img id="image" alt="Oorspronkelijke PDF-pagina"><div id="marks"></div></div></section></main>
+<script>
+const params = new URLSearchParams(location.search);
+let evidence;
+const embedded = params.get('embedded') === '1';
+const language = params.get('lang') === 'en' ? 'en' : 'nl';
+const messages = {
+  nl: {
+    title: 'Bronpassage · SCP', loading: 'Bronpassage laden…', original: 'Oorspronkelijke publicatie',
+    note: 'De markering laat zien welke originele tekst als context is meegegeven. Controleer zelf of die de conclusie ondersteunt.',
+    pages: "Bronpagina's", pdf: 'Volledige PDF', publication: 'Publicatie bij SCP', quote: 'Gebruikt bronfragment',
+    pageAlt: 'Oorspronkelijke PDF-pagina', page: 'Pagina {{page}}', pdfPage: 'PDF-pagina {{page}}',
+    matched: '{{count}} woorden teruggevonden', originalPage: 'originele pagina',
+    mediaNote: 'Oorspronkelijke tabel of figuur. Lees ook koppen, legenda en voetnoten. De tabel blijft intact; er is geen celmarkering.',
+    unmatchedNote: 'Deze passage is niet exact op de pagina teruggevonden. De oorspronkelijke pagina blijft beschikbaar, zonder markering.',
+    passageNote: 'De gemarkeerde woorden horen bij deze korte bronpassage. Controleer of de passage de uitspraak ondersteunt.',
+    fragmentNote: 'De gemarkeerde woorden horen bij het gebruikte bronfragment. Controleer of de passage de uitspraak ondersteunt.',
+    unavailable: 'Deze bronpassage is niet beschikbaar.', download: 'Oorspronkelijk bestand downloaden',
+    unlocatedNote: 'De tekst is niet betrouwbaar op een PDF-pagina gelokaliseerd. Raadpleeg het volledige origineel.',
+    textNote: 'Dit is de gebruikte tekstpassage uit je document. Je kunt het oorspronkelijke bestand downloaden.'
+  },
+  en: {
+    title: 'Source passage · SCP', loading: 'Loading source passage…', original: 'Original publication',
+    note: 'The highlight shows which original text was provided as context. Check whether it supports the conclusion.',
+    pages: 'Source pages', pdf: 'Full PDF', publication: 'Publication at SCP', quote: 'Source excerpt used',
+    pageAlt: 'Original PDF page', page: 'Page {{page}}', pdfPage: 'PDF page {{page}}',
+    matched: '{{count}} words located', originalPage: 'original page',
+    mediaNote: 'Original table or figure. Read the headings, legend and footnotes too. The table remains intact; individual cells are not highlighted.',
+    unmatchedNote: 'This passage could not be located exactly on the page. The original page remains available without highlighting.',
+    passageNote: 'The highlighted words belong to this short source passage. Check whether the passage supports the claim.',
+    fragmentNote: 'The highlighted words belong to the source excerpt used. Check whether the passage supports the claim.',
+    unavailable: 'This source passage is unavailable.', download: 'Download original file',
+    unlocatedNote: 'The text could not be reliably located on a PDF page. Consult the full original document.',
+    textNote: 'This is the text passage used from your document. You can download the original file.'
+  }
+};
+const t = (key, values = {}) => messages[language][key].replace(/\{\{(\w+)\}\}/g, (_, name) => String(values[name] ?? ''));
+document.documentElement.lang = language;
+document.documentElement.classList.toggle('embedded', embedded);
+document.title = t('title');
+for (const [id, key] of Object.entries({title: 'loading', status: 'original', note: 'note', pdf: 'pdf', original: 'publication'})) {
+  document.getElementById(id).textContent = t(key);
+}
+document.getElementById('pages').setAttribute('aria-label', t('pages'));
+document.getElementById('image').alt = t('pageAlt');
+document.querySelector('summary').textContent = t('quote');
+
+function noteFor(p) {
+  if (evidence.kind === 'media') return t('mediaNote');
+  if (!p.rectangles?.length) return t('unmatchedNote');
+  return t(evidence.granularity === 'passage' ? 'passageNote' : 'fragmentNote');
+}
+function show(p) {
+  const img = document.getElementById('image');
+  img.src = `/bronpagina/${evidence.document}/${p.page}`;
+  img.alt = `${evidence.title}, ${t('pdfPage', {page: p.page})}`;
+  document.getElementById('status').textContent = `${t('pdfPage', {page: p.page})} · ${p.matched_words ? t('matched', {count: p.matched_words}) : t('originalPage')}`;
+  document.getElementById('note').textContent = noteFor(p);
+  document.getElementById('pdf').hidden = !evidence.pdf_url;
+  if (evidence.pdf_url) document.getElementById('pdf').href = evidence.pdf_url + `#page=${p.page}`;
+  const marks = document.getElementById('marks');
+  marks.replaceChildren();
+  for (const r of p.rectangles || []) {
+    const el = document.createElement('div');
+    el.className = 'mark';
+    Object.assign(el.style, {left: `${100*r[0]/p.width}%`, top: `${100*r[1]/p.height}%`, width: `${100*(r[2]-r[0])/p.width}%`, height: `${100*(r[3]-r[1])/p.height}%`});
+    marks.append(el);
+  }
+  function reveal() {
+    if (!embedded || !p.rectangles?.length) return;
+    const top = Math.min(...p.rectangles.map(r => r[1]));
+    const offset = img.getBoundingClientRect().top + window.scrollY + img.clientHeight * top / p.height;
+    const header = document.querySelector('header').offsetHeight;
+    window.scrollTo({top: Math.max(0, offset-header-24), behavior: 'instant'});
+  }
+  img.onload = reveal;
+  if (img.complete && img.naturalHeight) requestAnimationFrame(reveal);
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', String(Number(b.dataset.page) === p.page));
+}
+(async () => {
+  try {
+    const r = await fetch('/bewijs/' + encodeURIComponent(params.get('bewijs') || ''));
+    if (!r.ok) throw Error(t('unavailable'));
+    evidence = await r.json();
+    document.title = evidence.title + ' · SCP';
+    document.getElementById('title').textContent = evidence.title;
+    document.getElementById('quote').textContent = evidence.text;
+    document.getElementById('original').hidden = !evidence.original_url;
+    if (evidence.original_url) {
+      document.getElementById('original').href = evidence.original_url;
+      const label = evidence.original_label;
+      document.getElementById('original').textContent = label === 'Oorspronkelijk bestand downloaden' ? t('download') : !label || label === 'Publicatie bij SCP' ? t('publication') : label;
+    }
+    document.getElementById('pdf').hidden = !evidence.pdf_url;
+    for (const p of evidence.pages) {
+      const b = document.createElement('button');
+      b.textContent = t('page', {page: p.page});
+      b.dataset.page = p.page;
+      b.onclick = () => show(p);
+      document.getElementById('pages').append(b);
+    }
+    if (evidence.pages.length) show(evidence.pages.find(p => p.page === Number(params.get('p'))) || evidence.pages[0]);
+    else {
+      document.getElementById('note').textContent = t(evidence.pdf_url ? 'unlocatedNote' : 'textNote');
+      if (evidence.pdf_url) document.getElementById('pdf').href = evidence.pdf_url;
+      document.getElementById('paper').hidden = true;
+      document.querySelector('details').open = true;
+    }
+  } catch {
+    document.getElementById('title').textContent = t('unavailable');
+    document.getElementById('paper').hidden = true;
+  }
+})();
+</script></body></html>

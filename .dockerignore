@@ -1,0 +1,16 @@
+# Explicit allowlist: corpus, local credentials and development runtime never
+# enter the container build context.
+**
+!Dockerfile
+!requirements.txt
+!*.py
+!backend/
+!backend/**
+!vendor/
+!vendor/**
+!config/
+!config/*.json
+!webui/
+!webui/**
+**/__pycache__
+**/*.pyc
