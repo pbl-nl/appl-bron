@@ -1,0 +1,1786 @@
+{
+  "case": {
+    "query": "Bereken het verschil in procentpunten tussen het aandeel mantelzorgers dat de partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft. Gebruik dezelfde populatie en periode en citeer de oorspronkelijke tabel.",
+    "generation_query": "Bereken het verschil in procentpunten tussen het aandeel mantelzorgers dat de partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft. Gebruik dezelfde populatie en periode en citeer de oorspronkelijke tabel.",
+    "retrieval": {
+      "evidence": [
+        {
+          "evidence_id": "2:tabel 3 1",
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "document": 2,
+          "pages": [
+            33
+          ],
+          "labels": [
+            "Tabel 3.1"
+          ],
+          "context_chunk_ids": [
+            "chunk-424f2760327f59918060e05209c9258c",
+            "chunk-26b2aa14f646c863b48d124d95d2ce4a"
+          ],
+          "reference_id": "1",
+          "kind": "media"
+        },
+        {
+          "evidence_id": "passage-5e14727047c27e7ff5e1f54c65f5",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            31,
+            32
+          ],
+          "reference_id": "2",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-8fdef7aaebaa99d99240612be92e",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "3",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-c95420ded427730b18563d5b1aff",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "4",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-a056b991660f578f463e73792ac7",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "5",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-e137dfad71e1fefad4bca4a0e6a6",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "6",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-4255b1a947e7009d9bceb19d722e",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "7",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-1dc2b0e4a6f95e777ce01ea2a2e7",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "8",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-974be67e70e16c7e6ea78b4af0cc",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "9",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-69a7758277981ccae4ea5760afca",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "10",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-f93a3e80d6c64f969c74866dacbb",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "11",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-769916d7659b5c6183ce89214dc5",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            35
+          ],
+          "reference_id": "12",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-8c71ccaf766eec862d0c3e4da08c",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            35
+          ],
+          "reference_id": "13",
+          "kind": "text"
+        }
+      ],
+      "context": "\nBEWIJS [1] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [33]\n{\"bronnotitie\": null, \"fragments\": [{\"pdf_page\": 33, \"item\": {\"kind\": \"table\", \"label\": \"Tabel 3.1\", \"title\": \"Typen hulp die mantelzorgers al geven en typen hulp die mantelzorgers zouden willen geven, naar relatie met de hulpbehoevende, mantelzorgers van 18-plus¹⁹, 2024 (n = 197–2.802, in procenten)\", \"continuation\": false, \"columns\": [\"partner\", \"ouder*\", \"kind\", \"andere familie\", \"vriend/kennis\", \"buur\", \"anders\", \"totaal\"], \"rows\": [{\"label\": \"gezelschap\", \"group\": \"geeft al\", \"cells\": [\"70\", \"84\", \"84\", \"85\", \"88\", \"83\", \"80\", \"82\"]}, {\"label\": \"gezelschap\", \"group\": \"wil geven\", \"cells\": [\"18\", \"10\", \"10\", \"8\", \"6\", \"10\", \"10\", \"10\"]}, {\"label\": \"vervoer\", \"group\": \"geeft al\", \"cells\": [\"57\", \"60\", \"61\", \"47\", \"37\", \"37\", \"31\", \"53\"]}, {\"label\": \"vervoer\", \"group\": \"wil geven\", \"cells\": [\"24\", \"24\", \"22\", \"29\", \"32\", \"31\", \"33\", \"27\"]}, {\"label\": \"begeleiding artsenbezoek\", \"group\": \"geeft al\", \"cells\": [\"67\", \"59\", \"62\", \"33\", \"24\", \"18\", \"19\", \"49\"]}, {\"label\": \"begeleiding artsenbezoek\", \"group\": \"wil geven\", \"cells\": [\"22\", \"29\", \"21\", \"39\", \"39\", \"36\", \"39\", \"31\"]}, {\"label\": \"administratie\", \"group\": \"geeft al\", \"cells\": [\"32\", \"51\", \"43\", \"27\", \"17\", \"18\", \"17\", \"37\"]}, {\"label\": \"administratie\", \"group\": \"wil geven\", \"cells\": [\"30\", \"29\", \"26\", \"34\", \"27\", \"19\", \"29\", \"29\"]}, {\"label\": \"huishoudelijke hulp\", \"group\": \"geeft al\", \"cells\": [\"71\", \"49\", \"45\", \"40\", \"29\", \"23\", \"36\", \"47\"]}, {\"label\": \"huishoudelijke hulp\", \"group\": \"wil geven\", \"cells\": [\"13\", \"24\", \"23\", \"25\", \"24\", \"20\", \"21\", \"22\"]}, {\"label\": \"persoonlijke verzorging\", \"group\": \"geeft al\", \"cells\": [\"28\", \"10\", \"29\", \"9\", \"6\", \"3\", \"7\", \"13\"]}, {\"label\": \"persoonlijke verzorging\", \"group\": \"wil geven\", \"cells\": [\"46\", \"25\", \"26\", \"20\", \"15\", \"8\", \"17\", \"25\"]}, {\"label\": \"verpleegkundige hulp\", \"group\": \"geeft al\", \"cells\": [\"24\", \"7\", \"24\", \"5\", \"2\", \"4\", \"5\", \"10\"]}, {\"label\": \"verpleegkundige hulp\", \"group\": \"wil geven\", \"cells\": [\"40\", \"30\", \"29\", \"22\", \"17\", \"11\", \"16\", \"27\"]}, {\"label\": \"coördinatie\", \"group\": \"geeft al\", \"cells\": [\"35\", \"43\", \"50\", \"23\", \"17\", \"13\", \"24\", \"34\"]}, {\"label\": \"coördinatie\", \"group\": \"wil geven\", \"cells\": [\"35\", \"38\", \"23\", \"38\", \"30\", \"23\", \"26\", \"35\"]}], \"points\": [], \"axes\": [], \"population\": \"Mantelzorgers van 18-plus; n = 197–2.802\", \"year\": \"2024\", \"unit\": \"procenten\", \"footnotes\": [\"* Inclusief schoon- en stiefouders.\", \"¹⁹ Doordat meer vragen in de analyse zijn meegenomen, namelijk ook de vragen naar het willen geven van extra hulp, is de selectie van respondenten net anders dan in De Klerk et al. (2026). Hierdoor wijken de percentages van de typen hulp die mantelzorgers al geven iets af, maar de patronen zijn hetzelfde.\", \"Bron: SCP/CBS (IHO’24).\"], \"description\": \"\", \"caveats\": []}}]}\n\n\nBEWIJS [2] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [31, 32]\natie: Mantelzorg versterken met het oog op de toekomst | PDF-pagina 32]\n32  M ANTE l ZORGERS  OVER  BEREIDHEID  TOT  HET  GEVEN  VAN E x TRA  HU l P \nFiguur 3.7 Aantal extra typen hulp dat men bereid is te geven naar aantal uur werk, mantelzorgers \nvan 18-67 jaar, 2024 (n = 964-2.629, in gemiddeld aantal typen extra hulp dat men bereid \nis om te geven) \nscp.nl\n10 32\ngeen werk\n1-31 uur\n≥32 uur\nBron: SCP/CBS (IHO’24)\n3.3 Typen hulp die mantelzorgers extra willen geven\nHet type hulp dat mantelzorgers geven, hangt sterk samen met de sociale relatie tussen de mantelzorger \nen de hulpbehoevende (De Klerk et al. 2026). Deze relatie staat centraal in onze analyse. Tabel 3.1 geeft \neen overzicht van de verschillende typen hulp en toont welk percentage van de mantelzorgers dit type \nhulp al geeft (dit is blauw aangegeven). Daarnaast laat de tabel het percentage mantelzorgers zien dat \ndeze hulp zou willen geven (dit is in gewone zwarte tekst weergegeven).\n\n\n\n\n\nBEWIJS [3] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [33]\n[Publicatie: Mantelzorg versterken met het oog op de toekomst | PDF-pagina 33]\n33  M ANTE l ZORGERS  OVER  BEREIDHEID  TOT  HET  GEVEN  VAN E x TRA  HU l P \nTabel 3.1 Typen hulp die mantelzorgers al geven en typen hulp die mantelzorgers zouden \nwillen geven, naar relatie met de hulpbehoevende, mantelzorgers van 18-plus19, \n2024 (n = 197-2.802, in procenten)\npartner ouder* kind\nandere \nfamilie\nvriend/\nkennis buur anders totaal\ngezelschap geeft al 70 84 84 85 88 83 80 82\nwil geven 18 10 10 8 6 10 10 10\nvervoer geeft al 57 60 61 47 37 37 31 53\nwil geven 24 24 22 29 32 31 33 27\nbegeleiding \nartsenbezoek\ngeeft al 67 59 62 33 24 18 19 49\nwil geven 22 29 21 39 39 36 39 31\nadministratie geeft al 32 51 43 27 17 18 17 37\nwil geven 30 29 26 34 27 19 29 29\nhuishoudelijke hulp geeft al 71 49 45 40 29 23 36 47\nwil geven 13 24 23 25 24 20 21 22\npersoonlijke \nverzorging\ngeeft al \n\n\nBEWIJS [4] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [33]\n28 10 29 9 6 3 7 13\nwil geven 46 25 26 20 15 8 17 25\nverpleegkundige \nhulp\ngeeft al 24 7 24 5 2 4 5 10\nwil geven 40 30 29 22 17 11 16 27\ncoördinatie geeft al 35 43 50 23 17 13 24 34\nwil geven 35 38 23 38 30 23 26 35\n*inclusief schoon- en stiefouders\nBron: SCP/CBS (IHO’24)\nVan de verschillende typen hulp, is iemand gezelschap houden de meest voorkomende. Samen komt \nhet percentage ‘geeft al’ en ‘wil geven’ tot boven de 90%, wat betekent dat bijna iedere mantelzorger \ndit type hulp al geeft of zou willen geven. Er zijn dus weinig mantelzorgers die kunnen aangeven dat zij \ndit extra willen doen. \n\n\nBEWIJS [5] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [33]\nVeel mantelzorgers verzorgen al vervoer en begeleiding bij bezoek aan artsen voor \npartners, ouders en kinderen. Dit zijn ook typen hulp die een deel van de mantelzorgers best meer zou \nwillen geven aan andere familie, vrienden, kennissen en buren. Hetzelfde geldt (in mindere mate) voor \nadministratie en coördinatie van de hulp. Bij deze laatste twee typen hulp is de bereidheid om dit extra \nte doen iets lager voor buren dan voor andere familieleden, vrienden of kennissen. Bijna de helft van de \nmantelzorgers geeft al huishoudelijke hulp, maar de bereidheid om dit als extra hulp te geven is over de \nhele linie (voor alle relaties) relatief laag. \nPersoonlijke verzorging en verpleging nemen een bijzondere plaats in. \n\n\nBEWIJS [6] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [33]\nDeze hulp geven de mantelzorgers \nmet name aan partners en kinderen. Er is ook bereidheid om dit voor hen extra te doen. Daarnaast is \ner ook bereidheid om dit extra te doen voor ouders en in iets mindere mate voor andere familie. Voor \nvrienden/kennissen en buren is de bereidheid het laagst.\n19 Doordat we meer vragen in de analyse meenemen (namelijk ook de vragen naar het willen geven van extra hulp) is de \nselectie van respondenten net anders dan in De Klerk et al. (2026). Hierdoor wijken de percentages van de typen hulp die \nmantelzorgers al geven iets af, maar de patronen zijn hetzelfde. \n\n\n\n\n\nBEWIJS [7] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [34]\n[Publicatie: Mantelzorg versterken met het oog op de toekomst | PDF-pagina 34]\n34  M ANTE l ZORGERS  OVER  BEREID\n\n\nBEWIJS [8] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [33]\ner ook bereidheid om dit extra te doen voor ouders en in iets mindere mate voor andere familie. Voor \nvrienden/kennissen en buren is de bereidheid het laagst.\n19 Doordat we meer vragen in de analyse meenemen (namelijk ook de vragen naar het willen geven van extra hulp) is de \nselectie van respondenten net anders dan in De Klerk et al. (2026). Hierdoor wijken de percentages van de typen hulp die \nmantelzorgers al geven iets af, maar de patronen zijn hetzelfde. \n\n\n\n\n\nBEWIJS [9] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [34]\n[Publicatie: Mantelzorg versterken met het oog op de toekomst | PDF-pagina 34]\n34  M ANTE l ZORGERS  OVER  BEREIDHEID  TOT  HET  GEVEN  VAN E x TRA  HU l P \n3.4 Conclusies \nOnder mantelzorgers is er een grote bereidheid om meer hulp te geven (42%). De bereidheid onder \nmannen is iets hoger (45%) dan bij vrouwen (39%). Net als bij de niet-mantelzorgers zien we een relatie \ntussen de bereidheid tot het geven van hulp, opvattingen over zorg en verantwoordelijkheidsverdeling \nen werkflexibiliteit. De grote bereidheid van mantelzorgers om meer hulp te geven, gaat gepaard met \neen risico op overbelasting: mantelzorgers die zeggen dat ze deels uit een gevoel van noodzaak hulp \ngeven, zijn sneller bereid om meer te helpen. \n\n\nBEWIJS [10] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [34]\nOm overbelasting te voorkomen, heeft deze groep dan ook \nvoldoende ondersteuning nodig (in deel B van dit rapport en in het rapport ‘De dagelijkse realiteit en (gewenste) \nondersteuning van mantelzorgers met een grote zorgtaak’ (De Boer et al. 2026, te verschijnen) doen we hiervoor \naanbevelingen). \nVerder is er onder mantelzorgers grote bereidheid om meer typen hulp te bieden dan zij al geven: 72% \nis bereid om minstens één type hulp extra te geven. Ook hier is om vergelijkbare redenen een risico op \noverbelasting. We zien dit op een meer directe manier terug in de uitkomsten: mantelzorgers die ernstig \nbelast zijn, willen het minste aantal extra typen hulp geven. Wat betreft het type hulp dat mantelzorgers \nextra willen geven, zien we een grote invloed van de relatie met de hulpbehoevende. \n\n\nBEWIJS [11] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [34]\nIemand gezelschap \nhouden is een hulptype dat vrijwel altijd tot ‘het pakket’ behoort: vrijwel alle mantelzorgers doen dit al \nof zouden dit willen doen. Typen hulp als vervoer en begeleiding bij artsenbezoek, wil men ook geven \naan mensen die wat verder weg staan dan gezins- of familieleden. Maar intieme zorg, zoals verpleging en \npersoonlijke verzorging, zijn en blijven voorbehouden aan mensen die heel dichtbij staan.\nDe factoren die de bereidheid en mogelijkheden voor het geven van mantelzorg beïnvloeden, bieden een \ningang voor politici en beleidsmakers om mantelzorg te versterken. In deel B van dit rapport presenteren \nwe hiervoor kansrijke beleidsopties. Deze zijn uitgedacht door de deelnemers aan een cocreatietraject en \nvervolgens getoetst aan bestaand beleid en onderzoek. \n\n\n\n\n\nBEWIJS [12] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [35]\n[Publicatie: Mantelzorg versterken met het oog op de toekomst | PDF-pagina 35]\n35  DEE l  B\nDEEL B VIJF BELEIDSOPTIES VOOR \nTOEKOMSTBESTENDIGE MANTELZORG\nIn deel A van dit rapport hebben we antwoord gegeven op onze eerste onderzoeksvraag. Zoals besproken \nzijn veel Nederlanders die op dit moment geen mantelzorg geven, bereid om een ander te helpen. \nTegelijkertijd beschikt een deel van hen over onvoldoende tijd en/of gezondheid om daadwerkelijk hulp te \nbieden. Onder mensen die al mantelzorger zijn, is er grote bereidheid om extra hulp te geven, maar hier is \nhet risico op overbelasting een aandachtspunt. \nTegen deze achtergrond hebben mantelzorgers en beroepsexperts (beleidsmedewerkers, onderzoekers \nen vertegenwoordigers van maatschappelijke organisaties) in twee cocreatieworkshops nagedacht over \nkansrijk beleid om: a) ondersteuning voor mantelzorgers beter te organiseren (onderzoeksvraag 2) en \nb) mensen die bereid zijn om hulp te geven, maar dat op dit moment nog niet doen, hierin te faciliteren \n(onderzoeksvraag 3). \n\n\n\nBEWIJS [13] Mantelzorg versterken met het oog op de toekomst | PDF-pagina's [35]\nIn dit deel van het rapport, deel B, zetten we hun ideeën uiteen en reflecteren we hierop vanuit bestaand \nbeleid en literatuur. Ideeën die zowel draagvlak hebben onder de deelnemers aan de cocreatie als \nworden onderschreven door (wetenschappelijke) literatuur, zien we als kansrijk beleid. Daarmee komen \nwe tot vijf beleidsopties: \n1 een wettelijk kader voor een solide basisaanbod aan mantelzorgondersteuning (hoofdstuk 4);\n2 een verplicht zorgplangesprek met een duidelijke positie voor de mantelzorger (hoofdstuk 5);\n3 een uitbreiding van betaald mantelzorgverlof met aandacht voor gender- en inkomensongelijkheid \n(hoofdstuk 6);\n4 versterking van informele hulp via investeringen in ‘buurtverbinders’ (hoofdstuk 7); en\n5 campagnes voor bewustwording en uitbreiding van maatschappelijke diensttijd (MDT) (hoofdstuk 8).\nDe eerste drie beleidsopties zijn vooral gericht op het ondersteunen van mensen die al mantelzorg geven. \nDe laatste twee zijn meer gericht op mensen die (nog) geen hulp geven. \nIn de vijf beleidsopties vallen twee dingen op. Ten eerste leggen alle beleidsopties de verantwoordelijkheid \nvoor toekomstbestendige mantelzorg niet bij de individuele mantelzorger, maar bij de\n",
+      "queries": [
+        "Bereken het verschil in procentpunten tussen het aandeel mantelzorgers dat de partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft. Gebruik dezelfde populatie en periode en citeer de oorspronkelijke tabel.",
+        "Wat is, binnen dezelfde populatie en periode, het verschil in procentpunten tussen het aandeel mantelzorgers dat hun partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft? Vermeld de bron en citeer de oorspronkelijke tabel.",
+        "Welk percentage mantelzorgers geeft hun partner persoonlijke verzorging en welk percentage geeft verpleegkundige hulp, uitgesplitst naar dezelfde populatie en periode?",
+        "Tabel mantelzorg partner persoonlijke verzorging verpleegkundige hulp percentage populatie periode",
+        "Wat is, binnen dezelfde populatie en periode, het verschil in procentpunten tussen het aandeel mantelzorgers dat hun partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft? Vermeld de bron en citeer de oorspronkelijke tabel. gepubliceerde cijfers populatie eenheid oorspronkelijke tabel of figuur toelichting"
+      ],
+      "plan": {
+        "resolved_query": "Wat is, binnen dezelfde populatie en periode, het verschil in procentpunten tussen het aandeel mantelzorgers dat hun partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft? Vermeld de bron en citeer de oorspronkelijke tabel.",
+        "needs": {
+          "quantitative": true,
+          "methods": false,
+          "comparison": true
+        },
+        "queries": [
+          "Bereken het verschil in procentpunten tussen het aandeel mantelzorgers dat de partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft. Gebruik dezelfde populatie en periode en citeer de oorspronkelijke tabel.",
+          "Wat is, binnen dezelfde populatie en periode, het verschil in procentpunten tussen het aandeel mantelzorgers dat hun partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft? Vermeld de bron en citeer de oorspronkelijke tabel.",
+          "Welk percentage mantelzorgers geeft hun partner persoonlijke verzorging en welk percentage geeft verpleegkundige hulp, uitgesplitst naar dezelfde populatie en periode?",
+          "Tabel mantelzorg partner persoonlijke verzorging verpleegkundige hulp percentage populatie periode",
+          "Wat is, binnen dezelfde populatie en periode, het verschil in procentpunten tussen het aandeel mantelzorgers dat hun partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft? Vermeld de bron en citeer de oorspronkelijke tabel. gepubliceerde cijfers populatie eenheid oorspronkelijke tabel of figuur toelichting"
+        ],
+        "aspects": [
+          "Afbakening en definitie van persoonlijke verzorging en verpleegkundige hulp",
+          "Dezelfde populatie en periode voor beide percentages",
+          "De oorspronkelijke tabel en bronvermelding",
+          "De procentpunten berekenen als verschil tussen de twee percentages"
+        ],
+        "context": "Geen eerdere gesprekshistorie.",
+        "planning_strategy": "current",
+        "removed_near_duplicates": [],
+        "query_diversity": {
+          "query_count": 5,
+          "mean_pairwise_term_jaccard": 0.5054727789373098,
+          "near_duplicate_pairs": 0,
+          "method": "stopwoordgefilterde term-Jaccard met beperkte vormnormalisatie; geen semantisch kwaliteitsoordeel"
+        }
+      },
+      "entity_resolution_strategy": "none",
+      "graph_enabled": true,
+      "graph_traversal": "paths",
+      "graph_max_hops": 3,
+      "exploration": {
+        "related": [
+          {
+            "concepts": [
+              "Partner",
+              "Persoonlijke Verzorging"
+            ],
+            "sources": [
+              {
+                "evidence_id": "passage-5e14727047c27e7ff5e1f54c65f5",
+                "title": "Mantelzorg versterken met het oog op de toekomst",
+                "pages": [
+                  31,
+                  32
+                ],
+                "reference_id": "2"
+              }
+            ]
+          },
+          {
+            "concepts": [
+              "Partner",
+              "Verpleegkundige Hulp"
+            ],
+            "sources": [
+              {
+                "evidence_id": "passage-5e14727047c27e7ff5e1f54c65f5",
+                "title": "Mantelzorg versterken met het oog op de toekomst",
+                "pages": [
+                  31,
+                  32
+                ],
+                "reference_id": "2"
+              }
+            ]
+          },
+          {
+            "concepts": [
+              "Bereidheid Tot Extra Hulp",
+              "Ernstig Belaste Mantelzorgers"
+            ],
+            "sources": [
+              {
+                "evidence_id": "passage-1dc2b0e4a6f95e777ce01ea2a2e7",
+                "title": "Mantelzorg versterken met het oog op de toekomst",
+                "pages": [
+                  33
+                ],
+                "reference_id": "8"
+              }
+            ]
+          },
+          {
+            "concepts": [
+              "Andere Familie",
+              "Persoonlijke Verzorging"
+            ],
+            "sources": [
+              {
+                "evidence_id": "passage-5e14727047c27e7ff5e1f54c65f5",
+                "title": "Mantelzorg versterken met het oog op de toekomst",
+                "pages": [
+                  31,
+                  32
+                ],
+                "reference_id": "2"
+              }
+            ]
+          }
+        ],
+        "omitted_tables": [],
+        "uncovered": []
+      },
+      "media_decisions": [
+        {
+          "id": "2:tabel 3 1",
+          "status": "admitted",
+          "required_tokens": 3411
+        },
+        {
+          "id": "2:figuur 3 1",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 3 4",
+          "status": "not_selected"
+        },
+        {
+          "id": "10:tabel 4 2",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 2 4",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 3 7",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 3 6",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 2 1",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 2 5",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 3 5",
+          "status": "not_selected"
+        },
+        {
+          "id": "10:figuur 2 1",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 3 2",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 2 3",
+          "status": "not_selected"
+        },
+        {
+          "id": "10:tabel 3 1",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 2 6",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 3 3",
+          "status": "not_selected"
+        },
+        {
+          "id": "10:tabel 4 1",
+          "status": "not_selected"
+        },
+        {
+          "id": "2:figuur 2 2",
+          "status": "not_selected"
+        },
+        {
+          "id": "10:tabel 7 4",
+          "status": "not_selected"
+        },
+        {
+          "id": "4:figuur 2 3",
+          "status": "not_selected"
+        }
+      ],
+      "search_scores": {
+        "text": {
+          "chunk-540042584f679844c978b8aabdc81d01": 0.10127592564732127,
+          "chunk-bbc3b7e02fee1e33f8ceed0a49a4bf6d": 0.14204354307889452,
+          "chunk-424f2760327f59918060e05209c9258c": 0.16158791539707723,
+          "chunk-777ef87cd7e382c60091617e47355a85": 0.07619329428128176,
+          "chunk-4d6cb360dff91a6e8317f6492df7a84c": 0.07728232936785162,
+          "chunk-1d780909bd6ff70969d18aa212d49fcc": 0.15187587030593871,
+          "chunk-d11ab24096651ac8692cd4d97fb2fccb": 0.07674205108003856,
+          "chunk-003eb3a6585ec7a74009f15fa688b1a4": 0.0947188200793514,
+          "chunk-ca5b3ab9c01ec1fadf3045821d539019": 0.06788900155613019,
+          "chunk-603770fa68061e3befd1b1921402f902": 0.12083785015815837,
+          "chunk-5f7f5703da711decf3459519c05cc3d4": 0.10003894710933123,
+          "chunk-18b6d7b585967870f053d1bd70a01f5b": 0.06643758525780998,
+          "chunk-df07efe84b625d4d614fa7a069876522": 0.10366568056936858,
+          "chunk-a0aa74268df566d9359241f90a0a3b6c": 0.13759762025459246,
+          "chunk-f96d1af74206d9b658ffd0482148adb3": 0.10812287572377269,
+          "chunk-4d88a463452a803a9746c1ecd77a27e7": 0.0645501961291435,
+          "chunk-6e731fdf301bf3e473da2ce5c52c0af0": 0.10155670348723327,
+          "chunk-68e54389a913fc54f6cf5bb8631bed01": 0.1425208005129367,
+          "chunk-692ab6da5c4f26052667175fdd0a9809": 0.06622893217088724,
+          "chunk-891a66c6f02b126d9c7a943827b8f55b": 0.06540397472207772,
+          "chunk-cbd92ef3d1506afdfdee1c89e1f5325d": 0.06033582108850927,
+          "chunk-604bccf7e5cdac176601eb9117f108f8": 0.14423459980471046,
+          "chunk-a7c19ed92ac235d0c584237ed442a16a": 0.09745685945138749,
+          "chunk-88fe619621ef46900f8d08edcbb5665e": 0.0548153316558197,
+          "chunk-785d3ec7a6fd284df40a14f901a4c0e5": 0.06093062122385183,
+          "chunk-fd7221111cfe6d07c46c2ba21522e4bf": 0.06179196915631024,
+          "chunk-d28608b63da61b9cbe8188538d4de1fb": 0.05633613688450916,
+          "chunk-34958b6cbdf22026118bd4bcb71d7c85": 0.12529051443026418,
+          "chunk-b0ed61e60007fccb9f66ff01b09c0847": 0.08912802219011758,
+          "chunk-e9d7b152272eced7c4e619ff6101aca4": 0.06027702645261,
+          "chunk-7896a4067aee30e2fa80c7a37dc877d2": 0.044263566892877235,
+          "chunk-12aecd28afc7f317a5d74c5f9933dda2": 0.05635554315865323,
+          "chunk-feb8a9d016951e89cfe96d35b6169a70": 0.12214112534978543,
+          "chunk-ee211958b1ed011bad3acf38f035a700": 0.0759610006579035,
+          "chunk-5beba26957070274d728a0ef16061a82": 0.04077607033046534,
+          "chunk-78711ec108e432b8234bedafcb57efee": 0.12181289980447846,
+          "chunk-150bbc9491aafa7d156b6948b2935591": 0.05249403631167094,
+          "chunk-9ab0b88744909c8a1bf8b0ca945f76d1": 0.05588785837069707,
+          "chunk-383c42bc91237cdc90bf82d495f1869b": 0.12397351712115293,
+          "chunk-46759741a04f8672575c4fc1fd2ad7ee": 0.05317128907468647,
+          "chunk-39aaaa156eed70fa413875793bcccf33": 0.02951071806209747,
+          "chunk-826b848bf15ed871a1f42229ea8d4eef": 0.05135577849854316,
+          "chunk-9000f2d7d9d87545205b959a66e0c289": 0.04749049099466801,
+          "chunk-6c0d3d58e5be0212a4a569b73229087e": 0.09768949331654696,
+          "chunk-38f32403f3f9c7f45dddb97455ef811f": 0.03956278474598833,
+          "chunk-0ef24b20a994b91c41dc383ee6af3eac": 0.10841781663762519,
+          "chunk-fe52f0f83a7be04538e2d6fed88a863c": 0.06630046700764396,
+          "chunk-dac20df4c7887a7e16b21f3d37ce4ef0": 0.08274871620137479,
+          "chunk-e258bff5dea59fa5f911c11d2e0b4da9": 0.0599274222679609,
+          "chunk-e66790075d503bdbf1b0fb068838be5b": 0.06511854530841873,
+          "chunk-7e49e8af2369eeaaff4e7497a5f728f7": 0.04214949137549756,
+          "chunk-b4f9fe82255d1e511170919b779da890": 0.038666025332692006,
+          "chunk-26b2aa14f646c863b48d124d95d2ce4a": 0.06332810579855863,
+          "chunk-7e67418a16e540a5b5e1523dd49c909b": 0.03398537809834399,
+          "chunk-4a8811b99cbec0ceb9d66c6192f4e02d": 0.03692039667649424,
+          "chunk-18c8de2331c4f3190687228596df166b": 0.03478057889822596,
+          "chunk-d0c5a3a48e74c4371f6a62f8892656dd": 0.05324487969329093,
+          "chunk-e90ed6bcf6ac0f1bdaed9057d2181ff9": 0.05947856888363099,
+          "chunk-9df5c8b4a2eaed35a9a7c43710a0bf53": 0.03275128183466445,
+          "chunk-c117485b160ae024802998830d712258": 0.04181295482339489,
+          "chunk-08b1f461a1aa14efce356c501ba3cc53": 0.021874252928520202,
+          "chunk-8b908794198fe9b85cfe44f25bdcd5dd": 0.020517676767676768,
+          "chunk-b8bd8b796f2b314d8947a96f3e549d7d": 0.021061966522558477,
+          "chunk-3f14151c0d8ef9a36616c31176057b64": 0.056924742420980355,
+          "chunk-2b05d0d86668f15397068a0c97a0d567": 0.04971433388186331,
+          "chunk-cf2ba54fa5bd3561d4573aa9b888f6a8": 0.02249747219413549,
+          "chunk-07144059c884a1816e4e822cca530df6": 0.04295870404067287,
+          "chunk-27c0e8c5ed63a2080b8abd8b8a1143c1": 0.03253424439570623,
+          "chunk-680beec5d0cf93caca94e7128e59de31": 0.02420289855072464,
+          "chunk-867305ccabe7e512f91e3b1e1a356c2c": 0.03292106696840164,
+          "chunk-05e1f4bc0ae6770e9dfdf48c63c428b8": 0.03275923794911137,
+          "chunk-f641a6bbf8c933ec11970b81e38014c5": 0.01,
+          "chunk-0618022684a390c876fea0151a10b764": 0.02985043826893597,
+          "chunk-54b3f0837aec9940aca2b41850f60f9b": 0.010416666666666666,
+          "chunk-a6a20e6920ee66363f375a107a1c65e1": 0.010101010101010102,
+          "chunk-eae2348962fe16fc33d07b9f116c5399": 0.02458521870286576,
+          "chunk-43301e41c90a1977072d7eab8185370e": 0.011904761904761904,
+          "chunk-ffb1a15c02828852b13e93b4bd1ecea9": 0.01098901098901099,
+          "chunk-c1769b216f2e467ef7888e6157dab66e": 0.021980676328502417,
+          "chunk-689289d6c389b1d4b95e242b10119609": 0.010752688172043012,
+          "chunk-1d33f9b0608d5d6abf3bb5d54ad3ce75": 0.020526315789473684,
+          "chunk-74d06ae5ac8b5be0140c47b6639a0575": 0.02393018018018018,
+          "chunk-5e0904758054423b9fd31ec28e07767f": 0.01,
+          "chunk-b9dad5d52473f297d73d05f19c7720a1": 0.00980392156862745,
+          "chunk-5b10da2d844043eeba408d2f51ef7a86": 0.009615384615384616,
+          "chunk-1f68413609c1b4f12cd6114710ed714f": 0.012987012987012988,
+          "chunk-4fe5dc14dfa52e60195f28bb70c0bc38": 0.01098901098901099,
+          "chunk-02307898d6555ffb6986d5c915b573da": 0.010416666666666666,
+          "chunk-c7bb215f4a19447aad8771c22e0d2f8f": 0.009523809523809525,
+          "chunk-deb04068f2bd9024b458abafd2ec832f": 0.012048192771084338,
+          "chunk-53432228fa81f9dc03f08634014e8519": 0.01020408163265306,
+          "chunk-12e1537ce3c00cd700dc0a87d9fcf26a": 0.01
+        },
+        "media": {
+          "2:figuur 3 1": 0.15751516027661536,
+          "2:tabel 3 1": 0.16213236789651386,
+          "2:figuur 3 2": 0.10593688522381221,
+          "10:tabel 4 2": 0.15056572983532085,
+          "2:figuur 2 5": 0.13472868756410256,
+          "2:figuur 3 5": 0.13401651609949572,
+          "2:figuur 3 4": 0.15443633392138023,
+          "2:figuur 3 6": 0.14255234549063234,
+          "2:figuur 2 4": 0.14815703050331505,
+          "10:tabel 4 1": 0.06762853078642553,
+          "2:figuur 2 3": 0.10019002906326849,
+          "2:figuur 3 7": 0.1433298283591861,
+          "2:figuur 2 1": 0.1398102329840818,
+          "2:figuur 2 6": 0.09745662614669465,
+          "10:figuur 2 1": 0.12906551492152898,
+          "2:figuur 2 2": 0.06729977116704805,
+          "10:tabel 3 1": 0.09942404494917985,
+          "10:tabel 7 4": 0.044143111790170615,
+          "2:figuur 3 3": 0.07064611213039604,
+          "10:tabel 7 2": 0.02649122807017544,
+          "4:figuur 2 3": 0.028577260665441927,
+          "10:tabel 7 1": 0.027402402402402402,
+          "4:figuur 4 2": 0.014925373134328358
+        }
+      },
+      "document_ids": null,
+      "selection": {
+        "text_ids": [
+          "chunk-424f2760327f59918060e05209c9258c"
+        ],
+        "media_ids": [
+          "2:tabel 3 1"
+        ],
+        "missing": [],
+        "followup_queries": []
+      },
+      "graph": {
+        "candidate_paths": [
+          {
+            "nodes": [
+              "Figuur 3.7",
+              "Mantelzorg Versterken Met Het Oog Op De Toekomst",
+              "Tabel 3.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.9
+          },
+          {
+            "nodes": [
+              "Figuur 3.7",
+              "Mantelzorger",
+              "Verpleegkundige Hulp"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.9
+          },
+          {
+            "nodes": [
+              "Partner",
+              "Mantelzorg",
+              "Mantelzorg Versterken Met Het Oog Op De Toekomst",
+              "Tabel 3.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-7e49e8af2369eeaaff4e7497a5f728f7",
+                "chunk-867305ccabe7e512f91e3b1e1a356c2c"
+              ],
+              [
+                "chunk-2b05d0d86668f15397068a0c97a0d567",
+                "chunk-383c42bc91237cdc90bf82d495f1869b",
+                "chunk-6c0d3d58e5be0212a4a569b73229087e",
+                "chunk-b9dad5d52473f297d73d05f19c7720a1",
+                "chunk-dac20df4c7887a7e16b21f3d37ce4ef0"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.5733333333333334
+          },
+          {
+            "nodes": [
+              "Partner",
+              "Mantelzorg",
+              "Sociale Relatie Met De Hulpbehoevende",
+              "Tabel 3.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-7e49e8af2369eeaaff4e7497a5f728f7",
+                "chunk-867305ccabe7e512f91e3b1e1a356c2c"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.5733333333333334
+          },
+          {
+            "nodes": [
+              "Persoonlijke Verzorging",
+              "Mantelzorgers",
+              "Mantelzorg Versterken Met Het Oog Op De Toekomst",
+              "Tabel 3.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-604bccf7e5cdac176601eb9117f108f8",
+                "chunk-68e54389a913fc54f6cf5bb8631bed01"
+              ],
+              [
+                "chunk-b9dad5d52473f297d73d05f19c7720a1",
+                "chunk-feb8a9d016951e89cfe96d35b6169a70"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.5733333333333334
+          },
+          {
+            "nodes": [
+              "Persoonlijke Verzorging",
+              "Vrijwilligers",
+              "Mantelzorg Versterken Met Het Oog Op De Toekomst",
+              "Tabel 3.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-1f68413609c1b4f12cd6114710ed714f"
+              ],
+              [
+                "chunk-db2c8b4c3ff738e37c69177dcc77c1ae"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.5733333333333334
+          },
+          {
+            "nodes": [
+              "Mantelzorg",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-18b6d7b585967870f053d1bd70a01f5b",
+                "chunk-1d780909bd6ff70969d18aa212d49fcc",
+                "chunk-5f1cd554b99c51a0a452fd71bfb512d2",
+                "chunk-6a0cae2433d82ad39a0b5c06a59515c1",
+                "chunk-8697fc786c8bf7b21d7bcc12a0a5f3a0",
+                "chunk-9650c5740a624002bb5bea400d607f68",
+                "chunk-d55db8bd4f5f0129e0a075ca98b756bc",
+                "chunk-f96d1af74206d9b658ffd0482148adb3"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.5333333333333333
+          },
+          {
+            "nodes": [
+              "Figuur 3.7",
+              "Mantelzorger",
+              "Persoonlijke Verzorging"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.45
+          },
+          {
+            "nodes": [
+              "Mantelzorgers",
+              "Betaald Werk",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-663920b23f43ae1da74c798c3cc66d7d",
+                "chunk-68e54389a913fc54f6cf5bb8631bed01",
+                "chunk-8b908794198fe9b85cfe44f25bdcd5dd"
+              ],
+              [
+                "chunk-18b6d7b585967870f053d1bd70a01f5b",
+                "chunk-5f1cd554b99c51a0a452fd71bfb512d2",
+                "chunk-6a0cae2433d82ad39a0b5c06a59515c1"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.4222222222222222
+          },
+          {
+            "nodes": [
+              "Mantelzorgers",
+              "Mantelzorg",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-0ef24b20a994b91c41dc383ee6af3eac",
+                "chunk-7e49e8af2369eeaaff4e7497a5f728f7",
+                "chunk-d0c5a3a48e74c4371f6a62f8892656dd"
+              ],
+              [
+                "chunk-18b6d7b585967870f053d1bd70a01f5b",
+                "chunk-1d780909bd6ff70969d18aa212d49fcc",
+                "chunk-5f1cd554b99c51a0a452fd71bfb512d2",
+                "chunk-6a0cae2433d82ad39a0b5c06a59515c1",
+                "chunk-8697fc786c8bf7b21d7bcc12a0a5f3a0",
+                "chunk-9650c5740a624002bb5bea400d607f68",
+                "chunk-d55db8bd4f5f0129e0a075ca98b756bc",
+                "chunk-f96d1af74206d9b658ffd0482148adb3"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.4222222222222222
+          },
+          {
+            "nodes": [
+              "Mantelzorgers",
+              "Zorgprofessionals",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-18b6d7b585967870f053d1bd70a01f5b",
+                "chunk-81ee3e8eadf2c48fa1734199f80b4a1a",
+                "chunk-9000f2d7d9d87545205b959a66e0c289",
+                "chunk-d70619830d940e2c9e5fdd0021b79c90"
+              ],
+              [
+                "chunk-db01b326eaabd48c3de5b313979afc24"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.4222222222222222
+          },
+          {
+            "nodes": [
+              "Partner",
+              "Mantelzorg",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-7e49e8af2369eeaaff4e7497a5f728f7",
+                "chunk-867305ccabe7e512f91e3b1e1a356c2c"
+              ],
+              [
+                "chunk-18b6d7b585967870f053d1bd70a01f5b",
+                "chunk-1d780909bd6ff70969d18aa212d49fcc",
+                "chunk-5f1cd554b99c51a0a452fd71bfb512d2",
+                "chunk-6a0cae2433d82ad39a0b5c06a59515c1",
+                "chunk-8697fc786c8bf7b21d7bcc12a0a5f3a0",
+                "chunk-9650c5740a624002bb5bea400d607f68",
+                "chunk-d55db8bd4f5f0129e0a075ca98b756bc",
+                "chunk-f96d1af74206d9b658ffd0482148adb3"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.4222222222222222
+          },
+          {
+            "nodes": [
+              "Partner",
+              "Respondenten Profiel 5",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-df07efe84b625d4d614fa7a069876522"
+              ],
+              [
+                "chunk-df07efe84b625d4d614fa7a069876522"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.4222222222222222
+          },
+          {
+            "nodes": [
+              "Partner",
+              "Werkende Mantelzorger",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-dc5d609bdf59f89d6e612f9030ab5d2f"
+              ],
+              [
+                "chunk-02307898d6555ffb6986d5c915b573da",
+                "chunk-a6a20e6920ee66363f375a107a1c65e1",
+                "chunk-dc5d609bdf59f89d6e612f9030ab5d2f"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.4222222222222222
+          },
+          {
+            "nodes": [
+              "Figuur 3.7",
+              "Mantelzorg Versterken Met Het Oog Op De Toekomst",
+              "Mantelzorg",
+              "Partner"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ],
+              [
+                "chunk-2b05d0d86668f15397068a0c97a0d567",
+                "chunk-383c42bc91237cdc90bf82d495f1869b",
+                "chunk-6c0d3d58e5be0212a4a569b73229087e",
+                "chunk-b9dad5d52473f297d73d05f19c7720a1",
+                "chunk-dac20df4c7887a7e16b21f3d37ce4ef0"
+              ],
+              [
+                "chunk-7e49e8af2369eeaaff4e7497a5f728f7",
+                "chunk-867305ccabe7e512f91e3b1e1a356c2c"
+              ]
+            ],
+            "score": 0.40666666666666673
+          },
+          {
+            "nodes": [
+              "Mantelzorg",
+              "Betaald Werk",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-18b6d7b585967870f053d1bd70a01f5b",
+                "chunk-34958b6cbdf22026118bd4bcb71d7c85",
+                "chunk-383c42bc91237cdc90bf82d495f1869b",
+                "chunk-470841aeca07c836808f99fbb91660af",
+                "chunk-54b3f0837aec9940aca2b41850f60f9b",
+                "chunk-8b908794198fe9b85cfe44f25bdcd5dd",
+                "chunk-a1fbf06e4e8adffd8c32075b47e8f6ae",
+                "chunk-b0ed61e60007fccb9f66ff01b09c0847",
+                "chunk-bc8960b97d66878318e690f90e4f9e92",
+                "chunk-c3760b6efbf2de28659838b238f79ea2",
+                "chunk-d0c5a3a48e74c4371f6a62f8892656dd",
+                "chunk-d55db8bd4f5f0129e0a075ca98b756bc",
+                "chunk-f96d1af74206d9b658ffd0482148adb3"
+              ],
+              [
+                "chunk-18b6d7b585967870f053d1bd70a01f5b",
+                "chunk-5f1cd554b99c51a0a452fd71bfb512d2",
+                "chunk-6a0cae2433d82ad39a0b5c06a59515c1"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.35555555555555557
+          },
+          {
+            "nodes": [
+              "Mantelzorg",
+              "Leidinggevende",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-9ce57ec09f85527d7d0a0de93a175b46"
+              ],
+              [
+                "chunk-c3760b6efbf2de28659838b238f79ea2"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.35555555555555557
+          },
+          {
+            "nodes": [
+              "Mantelzorg",
+              "Profiel 1",
+              "Op Zoek Naar Verbinding: Perspectieven Op Het Combineren Van Betaald Werk En Mantelzorg",
+              "Tabel 4.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-a0aa74268df566d9359241f90a0a3b6c"
+              ],
+              [
+                "chunk-777ef87cd7e382c60091617e47355a85"
+              ],
+              [
+                "chunk-540042584f679844c978b8aabdc81d01"
+              ]
+            ],
+            "score": 0.35555555555555557
+          }
+        ],
+        "expansions": 38025,
+        "search_capped": false,
+        "enumerated_paths": 530,
+        "traversal": "paths",
+        "max_hops": 3,
+        "seeds": [
+          "Persoonlijke Verzorging",
+          "Verpleegkundige Hulp",
+          "Mantelzorgers",
+          "Mantelzorg",
+          "Partner",
+          "Tabel 3.1",
+          "Tabel 4.1",
+          "Figuur 3.7"
+        ],
+        "entity_resolution": {
+          "strategy": "none",
+          "input_nodes": 10736,
+          "output_nodes": 10736,
+          "input_edges": 15615,
+          "output_edges": 15615,
+          "merged_groups": [],
+          "node_reduction": 0,
+          "alias_edges_added": 0
+        },
+        "source_candidates": 114,
+        "supported_paths": [
+          {
+            "nodes": [
+              "Figuur 3.7",
+              "Mantelzorg Versterken Met Het Oog Op De Toekomst",
+              "Tabel 3.1"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.9
+          },
+          {
+            "nodes": [
+              "Figuur 3.7",
+              "Mantelzorger",
+              "Verpleegkundige Hulp"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.9
+          },
+          {
+            "nodes": [
+              "Figuur 3.7",
+              "Mantelzorger",
+              "Persoonlijke Verzorging"
+            ],
+            "edge_source_ids": [
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ],
+              [
+                "chunk-424f2760327f59918060e05209c9258c"
+              ]
+            ],
+            "score": 0.45
+          }
+        ],
+        "admitted_graph_sources": [
+          "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "chunk-424f2760327f59918060e05209c9258c"
+        ]
+      },
+      "tokens": 3411,
+      "call_usage": [
+        {
+          "stage": "planning",
+          "seconds": 4.125,
+          "api_usage": {
+            "prompt_tokens": 354,
+            "completion_tokens": 274,
+            "total_tokens": 628
+          },
+          "api_usage_available": true,
+          "input_tokens_estimate": 344,
+          "output_tokens_estimate": 177
+        },
+        {
+          "stage": "selecting",
+          "seconds": 4.235,
+          "api_usage": {
+            "prompt_tokens": 35906,
+            "completion_tokens": 147,
+            "total_tokens": 36053
+          },
+          "api_usage_available": true,
+          "input_tokens_estimate": 35896,
+          "output_tokens_estimate": 44
+        },
+        {
+          "stage": "calculating",
+          "seconds": 8.687,
+          "api_usage": {
+            "prompt_tokens": 4471,
+            "completion_tokens": 643,
+            "total_tokens": 5114
+          },
+          "api_usage_available": true,
+          "input_tokens_estimate": 4461,
+          "output_tokens_estimate": 228
+        }
+      ],
+      "query_searches": [
+        {
+          "query": "Bereken het verschil in procentpunten tussen het aandeel mantelzorgers dat de partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft. Gebruik dezelfde populatie en periode en citeer de oorspronkelijke tabel.",
+          "text_top20": [
+            "chunk-424f2760327f59918060e05209c9258c",
+            "chunk-1d780909bd6ff70969d18aa212d49fcc",
+            "chunk-68e54389a913fc54f6cf5bb8631bed01",
+            "chunk-bbc3b7e02fee1e33f8ceed0a49a4bf6d",
+            "chunk-604bccf7e5cdac176601eb9117f108f8",
+            "chunk-603770fa68061e3befd1b1921402f902",
+            "chunk-a0aa74268df566d9359241f90a0a3b6c",
+            "chunk-34958b6cbdf22026118bd4bcb71d7c85",
+            "chunk-feb8a9d016951e89cfe96d35b6169a70",
+            "chunk-df07efe84b625d4d614fa7a069876522",
+            "chunk-6e731fdf301bf3e473da2ce5c52c0af0",
+            "chunk-003eb3a6585ec7a74009f15fa688b1a4",
+            "chunk-5f7f5703da711decf3459519c05cc3d4",
+            "chunk-78711ec108e432b8234bedafcb57efee",
+            "chunk-6c0d3d58e5be0212a4a569b73229087e",
+            "chunk-383c42bc91237cdc90bf82d495f1869b",
+            "chunk-f96d1af74206d9b658ffd0482148adb3",
+            "chunk-ee211958b1ed011bad3acf38f035a700",
+            "chunk-a7c19ed92ac235d0c584237ed442a16a",
+            "chunk-9000f2d7d9d87545205b959a66e0c289"
+          ],
+          "media_top10": [
+            "2:tabel 3 1",
+            "2:figuur 3 1",
+            "2:figuur 3 4",
+            "10:tabel 4 2",
+            "2:figuur 2 4",
+            "2:figuur 2 5",
+            "2:figuur 3 2",
+            "2:figuur 3 5",
+            "2:figuur 3 6",
+            "2:figuur 3 7"
+          ]
+        },
+        {
+          "query": "Wat is, binnen dezelfde populatie en periode, het verschil in procentpunten tussen het aandeel mantelzorgers dat hun partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft? Vermeld de bron en citeer de oorspronkelijke tabel.",
+          "text_top20": [
+            "chunk-424f2760327f59918060e05209c9258c",
+            "chunk-1d780909bd6ff70969d18aa212d49fcc",
+            "chunk-bbc3b7e02fee1e33f8ceed0a49a4bf6d",
+            "chunk-68e54389a913fc54f6cf5bb8631bed01",
+            "chunk-604bccf7e5cdac176601eb9117f108f8",
+            "chunk-603770fa68061e3befd1b1921402f902",
+            "chunk-a0aa74268df566d9359241f90a0a3b6c",
+            "chunk-feb8a9d016951e89cfe96d35b6169a70",
+            "chunk-0ef24b20a994b91c41dc383ee6af3eac",
+            "chunk-34958b6cbdf22026118bd4bcb71d7c85",
+            "chunk-5f7f5703da711decf3459519c05cc3d4",
+            "chunk-df07efe84b625d4d614fa7a069876522",
+            "chunk-6c0d3d58e5be0212a4a569b73229087e",
+            "chunk-383c42bc91237cdc90bf82d495f1869b",
+            "chunk-78711ec108e432b8234bedafcb57efee",
+            "chunk-f96d1af74206d9b658ffd0482148adb3",
+            "chunk-ee211958b1ed011bad3acf38f035a700",
+            "chunk-540042584f679844c978b8aabdc81d01",
+            "chunk-777ef87cd7e382c60091617e47355a85",
+            "chunk-d11ab24096651ac8692cd4d97fb2fccb"
+          ],
+          "media_top10": [
+            "2:tabel 3 1",
+            "2:figuur 3 1",
+            "10:tabel 4 2",
+            "2:figuur 2 5",
+            "2:figuur 3 4",
+            "2:figuur 2 4",
+            "10:figuur 2 1",
+            "2:figuur 3 7",
+            "2:figuur 3 5",
+            "2:figuur 3 6"
+          ]
+        },
+        {
+          "query": "Welk percentage mantelzorgers geeft hun partner persoonlijke verzorging en welk percentage geeft verpleegkundige hulp, uitgesplitst naar dezelfde populatie en periode?",
+          "text_top20": [
+            "chunk-424f2760327f59918060e05209c9258c",
+            "chunk-604bccf7e5cdac176601eb9117f108f8",
+            "chunk-feb8a9d016951e89cfe96d35b6169a70",
+            "chunk-68e54389a913fc54f6cf5bb8631bed01",
+            "chunk-a7c19ed92ac235d0c584237ed442a16a",
+            "chunk-a0aa74268df566d9359241f90a0a3b6c",
+            "chunk-bbc3b7e02fee1e33f8ceed0a49a4bf6d",
+            "chunk-6e731fdf301bf3e473da2ce5c52c0af0",
+            "chunk-f96d1af74206d9b658ffd0482148adb3",
+            "chunk-1d780909bd6ff70969d18aa212d49fcc",
+            "chunk-383c42bc91237cdc90bf82d495f1869b",
+            "chunk-0ef24b20a994b91c41dc383ee6af3eac",
+            "chunk-34958b6cbdf22026118bd4bcb71d7c85",
+            "chunk-78711ec108e432b8234bedafcb57efee",
+            "chunk-603770fa68061e3befd1b1921402f902",
+            "chunk-d0c5a3a48e74c4371f6a62f8892656dd",
+            "chunk-d11ab24096651ac8692cd4d97fb2fccb",
+            "chunk-4d6cb360dff91a6e8317f6492df7a84c",
+            "chunk-df07efe84b625d4d614fa7a069876522",
+            "chunk-692ab6da5c4f26052667175fdd0a9809"
+          ],
+          "media_top10": [
+            "2:tabel 3 1",
+            "2:figuur 3 1",
+            "2:figuur 3 5",
+            "10:tabel 4 2",
+            "2:figuur 3 4",
+            "2:figuur 2 4",
+            "2:figuur 2 1",
+            "2:figuur 2 5",
+            "2:figuur 3 7",
+            "10:figuur 2 1"
+          ]
+        },
+        {
+          "query": "Tabel mantelzorg partner persoonlijke verzorging verpleegkundige hulp percentage populatie periode",
+          "text_top20": [
+            "chunk-424f2760327f59918060e05209c9258c",
+            "chunk-1d780909bd6ff70969d18aa212d49fcc",
+            "chunk-bbc3b7e02fee1e33f8ceed0a49a4bf6d",
+            "chunk-a0aa74268df566d9359241f90a0a3b6c",
+            "chunk-604bccf7e5cdac176601eb9117f108f8",
+            "chunk-68e54389a913fc54f6cf5bb8631bed01",
+            "chunk-540042584f679844c978b8aabdc81d01",
+            "chunk-0ef24b20a994b91c41dc383ee6af3eac",
+            "chunk-dac20df4c7887a7e16b21f3d37ce4ef0",
+            "chunk-383c42bc91237cdc90bf82d495f1869b",
+            "chunk-a7c19ed92ac235d0c584237ed442a16a",
+            "chunk-78711ec108e432b8234bedafcb57efee",
+            "chunk-6e731fdf301bf3e473da2ce5c52c0af0",
+            "chunk-f96d1af74206d9b658ffd0482148adb3",
+            "chunk-34958b6cbdf22026118bd4bcb71d7c85",
+            "chunk-b0ed61e60007fccb9f66ff01b09c0847",
+            "chunk-4d6cb360dff91a6e8317f6492df7a84c",
+            "chunk-777ef87cd7e382c60091617e47355a85",
+            "chunk-feb8a9d016951e89cfe96d35b6169a70",
+            "chunk-d11ab24096651ac8692cd4d97fb2fccb"
+          ],
+          "media_top10": [
+            "2:tabel 3 1",
+            "2:figuur 3 1",
+            "2:figuur 3 4",
+            "2:figuur 2 3",
+            "2:figuur 3 6",
+            "2:figuur 3 5",
+            "2:figuur 2 6",
+            "2:figuur 3 7",
+            "2:figuur 3 2",
+            "2:figuur 2 1"
+          ]
+        },
+        {
+          "query": "Wat is, binnen dezelfde populatie en periode, het verschil in procentpunten tussen het aandeel mantelzorgers dat hun partner persoonlijke verzorging geeft en het aandeel dat verpleegkundige hulp geeft? Vermeld de bron en citeer de oorspronkelijke tabel. gepubliceerde cijfers populatie eenheid oorspronkelijke tabel of figuur toelichting",
+          "text_top20": [
+            "chunk-424f2760327f59918060e05209c9258c",
+            "chunk-1d780909bd6ff70969d18aa212d49fcc",
+            "chunk-68e54389a913fc54f6cf5bb8631bed01",
+            "chunk-bbc3b7e02fee1e33f8ceed0a49a4bf6d",
+            "chunk-540042584f679844c978b8aabdc81d01",
+            "chunk-604bccf7e5cdac176601eb9117f108f8",
+            "chunk-603770fa68061e3befd1b1921402f902",
+            "chunk-a0aa74268df566d9359241f90a0a3b6c",
+            "chunk-003eb3a6585ec7a74009f15fa688b1a4",
+            "chunk-34958b6cbdf22026118bd4bcb71d7c85",
+            "chunk-6c0d3d58e5be0212a4a569b73229087e",
+            "chunk-feb8a9d016951e89cfe96d35b6169a70",
+            "chunk-78711ec108e432b8234bedafcb57efee",
+            "chunk-5f7f5703da711decf3459519c05cc3d4",
+            "chunk-b0ed61e60007fccb9f66ff01b09c0847",
+            "chunk-383c42bc91237cdc90bf82d495f1869b",
+            "chunk-df07efe84b625d4d614fa7a069876522",
+            "chunk-ee211958b1ed011bad3acf38f035a700",
+            "chunk-0ef24b20a994b91c41dc383ee6af3eac",
+            "chunk-d11ab24096651ac8692cd4d97fb2fccb"
+          ],
+          "media_top10": [
+            "2:tabel 3 1",
+            "2:figuur 3 1",
+            "2:figuur 3 4",
+            "10:tabel 4 2",
+            "2:figuur 2 4",
+            "2:figuur 2 5",
+            "10:figuur 2 1",
+            "2:figuur 3 7",
+            "2:figuur 3 6",
+            "2:figuur 2 1"
+          ]
+        }
+      ],
+      "catalogue_version": "508a15e7cf7c494c12dbc4bdbdc6346859d0b6de22e44bc21c06eeced96e4bc6",
+      "duplicate_source_chunks_excluded": 36,
+      "admitted_parent_chunk_ids": [
+        "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+        "chunk-424f2760327f59918060e05209c9258c"
+      ],
+      "candidate_text_ids": [
+        "chunk-424f2760327f59918060e05209c9258c",
+        "chunk-1d780909bd6ff70969d18aa212d49fcc",
+        "chunk-604bccf7e5cdac176601eb9117f108f8",
+        "chunk-68e54389a913fc54f6cf5bb8631bed01",
+        "chunk-bbc3b7e02fee1e33f8ceed0a49a4bf6d",
+        "chunk-a0aa74268df566d9359241f90a0a3b6c",
+        "chunk-34958b6cbdf22026118bd4bcb71d7c85",
+        "chunk-383c42bc91237cdc90bf82d495f1869b",
+        "chunk-feb8a9d016951e89cfe96d35b6169a70",
+        "chunk-78711ec108e432b8234bedafcb57efee",
+        "chunk-603770fa68061e3befd1b1921402f902",
+        "chunk-0ef24b20a994b91c41dc383ee6af3eac",
+        "chunk-f96d1af74206d9b658ffd0482148adb3",
+        "chunk-df07efe84b625d4d614fa7a069876522",
+        "chunk-540042584f679844c978b8aabdc81d01",
+        "chunk-5f7f5703da711decf3459519c05cc3d4",
+        "chunk-6c0d3d58e5be0212a4a569b73229087e",
+        "chunk-a7c19ed92ac235d0c584237ed442a16a",
+        "chunk-003eb3a6585ec7a74009f15fa688b1a4",
+        "chunk-b0ed61e60007fccb9f66ff01b09c0847",
+        "chunk-dac20df4c7887a7e16b21f3d37ce4ef0",
+        "chunk-6e731fdf301bf3e473da2ce5c52c0af0",
+        "chunk-d11ab24096651ac8692cd4d97fb2fccb",
+        "chunk-777ef87cd7e382c60091617e47355a85",
+        "chunk-ee211958b1ed011bad3acf38f035a700",
+        "chunk-18b6d7b585967870f053d1bd70a01f5b",
+        "chunk-fe52f0f83a7be04538e2d6fed88a863c",
+        "chunk-891a66c6f02b126d9c7a943827b8f55b",
+        "chunk-e66790075d503bdbf1b0fb068838be5b",
+        "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+        "chunk-e90ed6bcf6ac0f1bdaed9057d2181ff9",
+        "chunk-4d6cb360dff91a6e8317f6492df7a84c",
+        "chunk-ca5b3ab9c01ec1fadf3045821d539019",
+        "chunk-692ab6da5c4f26052667175fdd0a9809",
+        "chunk-4d88a463452a803a9746c1ecd77a27e7",
+        "chunk-fd7221111cfe6d07c46c2ba21522e4bf",
+        "chunk-785d3ec7a6fd284df40a14f901a4c0e5",
+        "chunk-cbd92ef3d1506afdfdee1c89e1f5325d",
+        "chunk-e9d7b152272eced7c4e619ff6101aca4",
+        "chunk-e258bff5dea59fa5f911c11d2e0b4da9",
+        "chunk-3f14151c0d8ef9a36616c31176057b64",
+        "chunk-12aecd28afc7f317a5d74c5f9933dda2",
+        "chunk-d28608b63da61b9cbe8188538d4de1fb",
+        "chunk-9ab0b88744909c8a1bf8b0ca945f76d1",
+        "chunk-88fe619621ef46900f8d08edcbb5665e",
+        "chunk-d0c5a3a48e74c4371f6a62f8892656dd",
+        "chunk-46759741a04f8672575c4fc1fd2ad7ee",
+        "chunk-150bbc9491aafa7d156b6948b2935591",
+        "chunk-826b848bf15ed871a1f42229ea8d4eef",
+        "chunk-2b05d0d86668f15397068a0c97a0d567",
+        "chunk-9000f2d7d9d87545205b959a66e0c289",
+        "chunk-7896a4067aee30e2fa80c7a37dc877d2",
+        "chunk-07144059c884a1816e4e822cca530df6",
+        "chunk-7e49e8af2369eeaaff4e7497a5f728f7",
+        "chunk-c117485b160ae024802998830d712258",
+        "chunk-5beba26957070274d728a0ef16061a82",
+        "chunk-38f32403f3f9c7f45dddb97455ef811f",
+        "chunk-b4f9fe82255d1e511170919b779da890",
+        "chunk-4a8811b99cbec0ceb9d66c6192f4e02d",
+        "chunk-18c8de2331c4f3190687228596df166b"
+      ],
+      "candidate_media_ids": [
+        "2:tabel 3 1",
+        "2:figuur 3 1",
+        "2:figuur 3 4",
+        "10:tabel 4 2",
+        "2:figuur 2 4",
+        "2:figuur 3 7",
+        "2:figuur 3 6",
+        "2:figuur 2 1",
+        "2:figuur 2 5",
+        "2:figuur 3 5",
+        "10:figuur 2 1",
+        "2:figuur 3 2",
+        "2:figuur 2 3",
+        "10:tabel 3 1",
+        "2:figuur 2 6",
+        "2:figuur 3 3",
+        "10:tabel 4 1",
+        "2:figuur 2 2",
+        "10:tabel 7 4",
+        "4:figuur 2 3"
+      ]
+    },
+    "references": {
+      "baseline": [
+        {
+          "evidence_id": "2:tabel 3 1",
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "document": 2,
+          "pages": [
+            33
+          ],
+          "labels": [
+            "Tabel 3.1"
+          ],
+          "context_chunk_ids": [
+            "chunk-424f2760327f59918060e05209c9258c",
+            "chunk-26b2aa14f646c863b48d124d95d2ce4a"
+          ],
+          "reference_id": "1",
+          "kind": "media"
+        },
+        {
+          "evidence_id": "passage-5e14727047c27e7ff5e1f54c65f5",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            31,
+            32
+          ],
+          "reference_id": "2",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-8fdef7aaebaa99d99240612be92e",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "3",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-c95420ded427730b18563d5b1aff",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "4",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-a056b991660f578f463e73792ac7",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "5",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-e137dfad71e1fefad4bca4a0e6a6",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "6",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-4255b1a947e7009d9bceb19d722e",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "7",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-1dc2b0e4a6f95e777ce01ea2a2e7",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "8",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-974be67e70e16c7e6ea78b4af0cc",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "9",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-69a7758277981ccae4ea5760afca",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "10",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-f93a3e80d6c64f969c74866dacbb",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "11",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-769916d7659b5c6183ce89214dc5",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            35
+          ],
+          "reference_id": "12",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-8c71ccaf766eec862d0c3e4da08c",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            35
+          ],
+          "reference_id": "13",
+          "kind": "text"
+        }
+      ],
+      "paths": [
+        {
+          "evidence_id": "2:tabel 3 1",
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "document": 2,
+          "pages": [
+            33
+          ],
+          "labels": [
+            "Tabel 3.1"
+          ],
+          "context_chunk_ids": [
+            "chunk-424f2760327f59918060e05209c9258c",
+            "chunk-26b2aa14f646c863b48d124d95d2ce4a"
+          ],
+          "reference_id": "1",
+          "kind": "media"
+        },
+        {
+          "evidence_id": "passage-5e14727047c27e7ff5e1f54c65f5",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            31,
+            32
+          ],
+          "reference_id": "2",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-8fdef7aaebaa99d99240612be92e",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "3",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-c95420ded427730b18563d5b1aff",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "4",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-a056b991660f578f463e73792ac7",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "5",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-e137dfad71e1fefad4bca4a0e6a6",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "6",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-4255b1a947e7009d9bceb19d722e",
+          "parent_chunk_id": "chunk-424f2760327f59918060e05209c9258c",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "7",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-1dc2b0e4a6f95e777ce01ea2a2e7",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            33
+          ],
+          "reference_id": "8",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-974be67e70e16c7e6ea78b4af0cc",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "9",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-69a7758277981ccae4ea5760afca",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "10",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-f93a3e80d6c64f969c74866dacbb",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            34
+          ],
+          "reference_id": "11",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-769916d7659b5c6183ce89214dc5",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            35
+          ],
+          "reference_id": "12",
+          "kind": "text"
+        },
+        {
+          "evidence_id": "passage-8c71ccaf766eec862d0c3e4da08c",
+          "parent_chunk_id": "chunk-26b2aa14f646c863b48d124d95d2ce4a",
+          "document": 2,
+          "title": "Mantelzorg versterken met het oog op de toekomst",
+          "file_path": "https://www.scp.nl/site/binaries/site-content/collections/documents/2026/10/05/mantelzorg-versterken-met-het-oog-op-de-toekomst/mantelzorg-versterken-met-het-oog-op-de-toekomst.pdf",
+          "pages": [
+            35
+          ],
+          "reference_id": "13",
+          "kind": "text"
+        }
+      ]
+    },
+    "calculations": [
+      {
+        "operation": "difference",
+        "operands": [
+          {
+            "reference_id": "1",
+            "quote": "\"label\": \"persoonlijke verzorging\", \"group\": \"geeft al\", \"cells\": [\"28\", \"10\", \"29\", \"9\", \"6\", \"3\", \"7\", \"13\"]",
+            "label": "partner",
+            "literal": "28",
+            "decimal_separator": ".",
+            "unit": "procenten",
+            "value": "28",
+            "label_reference_id": "1"
+          },
+          {
+            "reference_id": "1",
+            "quote": "\"label\": \"verpleegkundige hulp\", \"group\": \"geeft al\", \"cells\": [\"24\", \"7\", \"24\", \"5\", \"2\", \"4\", \"5\", \"10\"]",
+            "label": "partner",
+            "literal": "24",
+            "decimal_separator": ".",
+            "unit": "procenten",
+            "value": "24",
+            "label_reference_id": "1"
+          }
+        ],
+        "result": "4",
+        "unit": "procenten",
+        "approximate": false,
+        "reference_ids": [
+          "1"
+        ],
+        "provenance": "Calculated from cited published inputs; not a published result",
+        "comparability": "Beide percentages betreffen mantelzorgers van 18-plus, in 2024, voor de rij ‘geeft al’ en dezelfde kolom ‘partner’ in Tabel 3.1.",
+        "aggregation_basis": "same_metric_across_groups",
+        "limits": "Literal inputs and arithmetic checked mechanically; row/column meaning and comparability still require source-bound review."
+      }
+    ],
+    "calculation_audit": {
+      "status": "verified_inputs",
+      "calculations": [
+        {
+          "operation": "difference",
+          "operands": [
+            {
+              "reference_id": "1",
+              "quote": "\"label\": \"persoonlijke verzorging\", \"group\": \"geeft al\", \"cells\": [\"28\", \"10\", \"29\", \"9\", \"6\", \"3\", \"7\", \"13\"]",
+              "label": "partner",
+              "literal": "28",
+              "decimal_separator": ".",
+              "unit": "procenten",
+              "value": "28",
+              "label_reference_id": "1"
+            },
+            {
+              "reference_id": "1",
+              "quote": "\"label\": \"verpleegkundige hulp\", \"group\": \"geeft al\", \"cells\": [\"24\", \"7\", \"24\", \"5\", \"2\", \"4\", \"5\", \"10\"]",
+              "label": "partner",
+              "literal": "24",
+              "decimal_separator": ".",
+              "unit": "procenten",
+              "value": "24",
+              "label_reference_id": "1"
+            }
+          ],
+          "result": "4",
+          "unit": "procenten",
+          "approximate": false,
+          "reference_ids": [
+            "1"
+          ],
+          "provenance": "Calculated from cited published inputs; not a published result",
+          "comparability": "Beide percentages betreffen mantelzorgers van 18-plus, in 2024, voor de rij ‘geeft al’ en dezelfde kolom ‘partner’ in Tabel 3.1.",
+          "aggregation_basis": "same_metric_across_groups",
+          "limits": "Literal inputs and arithmetic checked mechanically; row/column meaning and comparability still require source-bound review."
+        }
+      ],
+      "plan": {
+        "operation": "difference",
+        "published_result": false,
+        "comparable": true,
+        "unit": "procenten",
+        "quantity_type": "measure",
+        "aggregation_basis": "same_metric_across_groups",
+        "comparability": "Beide percentages betreffen mantelzorgers van 18-plus, in 2024, voor de rij ‘geeft al’ en dezelfde kolom ‘partner’ in Tabel 3.1.",
+        "operands": [
+          {
+            "reference_id": "1",
+            "quote": "\"label\": \"persoonlijke verzorging\", \"group\": \"geeft al\", \"cells\": [\"28\", \"10\", \"29\", \"9\", \"6\", \"3\", \"7\", \"13\"]",
+            "label": "partner",
+            "literal": "28",
+            "decimal_separator": ".",
+            "unit": "procenten"
+          },
+          {
+            "reference_id": "1",
+            "quote": "\"label\": \"verpleegkundige hulp\", \"group\": \"geeft al\", \"cells\": [\"24\", \"7\", \"24\", \"5\", \"2\", \"4\", \"5\", \"10\"]",
+            "label": "partner",
+            "literal": "24",
+            "decimal_separator": ".",
+            "unit": "procenten"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "plan": {
+            "operation": "difference",
+            "published_result": false,
+            "comparable": true,
+            "unit": "procenten",
+            "quantity_type": "measure",
+            "aggregation_basis": "same_metric_across_groups",
+            "comparability": "Beide percentages betreffen mantelzorgers van 18-plus, in 2024, voor de rij ‘geeft al’ en dezelfde kolom ‘partner’ in Tabel 3.1.",
+            "operands": [
+              {
+                "reference_id": "1",
+                "quote": "\"label\": \"persoonlijke verzorging\", \"group\": \"geeft al\", \"cells\": [\"28\", \"10\", \"29\", \"9\", \"6\", \"3\", \"7\", \"13\"]",
+                "label": "partner",
+                "literal": "28",
+                "decimal_separator": ".",
+                "unit": "procenten"
+              },
+              {
+                "reference_id": "1",
+                "quote": "\"label\": \"verpleegkundige hulp\", \"group\": \"geeft al\", \"cells\": [\"24\", \"7\", \"24\", \"5\", \"2\", \"4\", \"5\", \"10\"]",
+                "label": "partner",
+                "literal": "24",
+                "decimal_separator": ".",
+                "unit": "procenten"
+              }
+            ]
+          },
+          "usage": {
+            "seconds": 8.687,
+            "api_usage": {
+              "prompt_tokens": 4471,
+              "completion_tokens": 643,
+              "total_tokens": 5114
+            },
+            "api_usage_available": true,
+            "input_tokens_estimate": 4461,
+            "output_tokens_estimate": 228
+          }
+        }
+      ]
+    }
+  },
+  "review_answer": "In 2024 gaf 28% van de mantelzorgers van 18-plus persoonlijke verzorging aan een partner en 24% gaf verpleegkundige hulp aan een partner. Het verschil is **berekend: 4 procentpunten**, op basis van deze gepubliceerde percentages; het verschil zelf is geen gepubliceerde tabelwaarde. Beide cijfers staan in Tabel 3.1, bij ‘geeft al’ en in de kolom ‘partner’. De tabel vermeldt n = 197–2.802 en de eenheid is procenten. [1]"
+}

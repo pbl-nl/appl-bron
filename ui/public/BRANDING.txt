@@ -1,0 +1,5 @@
+SCP-pilot: officiële beeldmerken overgenomen van https://www.scp.nl/ op 25 oktober 2026.
+scp-logo.svg: https://www.scp.nl/themes/rijksoverheid/header-logo.svg
+scp-favicon.svg: https://www.scp.nl/themes/mintgroen/favicon.svg
+De naam SCP staat naast het rijkslogo, overeenkomstig de organisatievermelding op scp.nl.
+De onderliggende LightRAG-software behoudt haar MIT-licentie en repositoryverwijzing.

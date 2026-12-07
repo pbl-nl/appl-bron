@@ -1,0 +1,40 @@
+{
+  "blocked": [
+    "Stuur het naar onderzoeker@example.org.",
+    "Naam <voor.naam+rapport@sub.example.nl>",
+    "E-mail: Één@voorbeeld.nl",
+    "MAILTO:TEST@EXAMPLE.COM",
+    "Gebruik sk-0123456789abcdefghijklmnop",
+    "Gebruik sk-proj-synthetic_0123456789_abcdefghijk",
+    "Gebruik sk-ant-api03-synthetic_0123456789_abcdefghijk",
+    "Gebruik AIzaSySynthetic0123456789abcdefghijklmno",
+    "Gebruik ghp_synthetic0123456789abcdefghij",
+    "Gebruik github_pat_synthetic0123456789abcdef",
+    "Gebruik AKIA0123456789ABCDEF",
+    "Gebruik xoxb-1234567890-1234567890-synthetic",
+    "Gebruik rk_live_synthetic0123456789abcd",
+    "api_key=0123456789abcdef0123456789abcdef",
+    "API key: syntheticValue0123456789",
+    "API-sleutel is syntheticValue0123456789",
+    "{\"api_key\": \"syntheticValue0123456789\"}",
+    "AZURE_API_KEY = 'syntheticValue0123456789'",
+    "Gebruik sk_live_synthetic0123456789abcd"
+  ],
+  "allowed": [
+    "Wat zijn de oorzaken van bestaansonzekerheid?",
+    "Vergelijk 2015, 2020 en 2026 en bereken 12,5% van 1200.",
+    "Deelnemer 1234567890123456789012345678901234567890",
+    "Onderzoeks-ID 9db687fc-320a-4e75-95d9-b7a5fe8c09e0",
+    "Documenthash 0123456789abcdef0123456789abcdef",
+    "Leg uit wat een e-mailadres en een API-sleutel zijn.",
+    "API key: kort",
+    "Mijn API key is nog niet ingesteld.",
+    "De sk-waarde is 42; github en OpenAI zijn aanbieders.",
+    "Volg @scp; de publicatie staat op https://www.scp.nl.",
+    "naam [at] voorbeeld [punt] nl",
+    "Losse tekens @ en voorbeeld.nl vormen geen adres.",
+    "Multiple Paragraphs",
+    "Antwoord in helder Nederlands en geef bronnen.",
+    "Noem geen andere categorieën: telefoon 0612345678, postcode 1234 AB."
+  ]
+}
