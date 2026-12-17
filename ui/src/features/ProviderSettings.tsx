@@ -7,13 +7,15 @@ import { useTranslation } from 'react-i18next'
 import { translateApiMessage } from '@/lib/interfaceLanguage'
 
 export type ProviderStatus = {
-  provider: 'openai' | 'openai-compatible'
+  provider: 'openai' | 'azure-openai' | 'openai-compatible'
+  embedding_provider: 'openai' | 'azure-openai' | 'openai-compatible'
   api_base: string
   model: string
   embedding_api_base: string
   embedding_model: string
   embedding_dimensions: number
   embedding_locked: boolean
+  document_count: number
   personal_key: boolean
   suffix: string | null
   embedding_key: boolean
@@ -40,12 +42,28 @@ const inputClass =
 const message = (error: unknown) =>
   error instanceof Error ? error.message : 'provider.saveError'
 const openaiBase = 'https://api.openai.com/v1'
+const azureHosts = ['.openai.azure.com', '.cognitiveservices.azure.com', '.services.ai.azure.com']
+// Mirrors the backend: any Azure resource URL resolves to its v1 API.
+const normalizeBase = (value: string) => {
+  try {
+    const url = new URL(value.trim())
+    const host = url.hostname.toLowerCase()
+    if (url.protocol === 'https:' && azureHosts.some((suffix) => host.endsWith(suffix))) {
+      return `https://${host}/openai/v1`
+    }
+  } catch {
+    // Incomplete input is compared as typed.
+  }
+  return value.trim().replace(/\/$/, '')
+}
 
 export default function ProviderSettings({
   onClose,
+  onDocumentsDeleted,
   firstRun = false
 }: {
   onClose: () => void
+  onDocumentsDeleted?: () => void
   firstRun?: boolean
 }) {
   const { t, i18n } = useTranslation('settingsHelp')
@@ -56,11 +74,14 @@ export default function ProviderSettings({
   const [provider, setProvider] = useState('openai')
   const [base, setBase] = useState(openaiBase)
   const [model, setModel] = useState('gpt-6-luna')
+  const [embeddingProvider, setEmbeddingProvider] = useState('openai')
   const [embeddingBase, setEmbeddingBase] = useState(openaiBase)
   const [embeddingModel, setEmbeddingModel] = useState('text-embedding-3-small')
   const [key, setKey] = useState('')
   const [embeddingKey, setEmbeddingKey] = useState('')
   const [useChatKey, setUseChatKey] = useState(true)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [acknowledged, setAcknowledged] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -69,6 +90,7 @@ export default function ProviderSettings({
     setProvider(value.provider)
     setBase(value.api_base)
     setModel(value.model)
+    setEmbeddingProvider(value.embedding_provider)
     setEmbeddingBase(value.embedding_api_base)
     setEmbeddingModel(value.embedding_model)
     setUseChatKey(value.use_chat_key)
@@ -101,7 +123,7 @@ export default function ProviderSettings({
     }
   }, [tab])
   const local = settings?.can_configure_provider
-  const sameEndpoint = base.trim().replace(/\/$/, '') === embeddingBase.trim().replace(/\/$/, '')
+  const sameEndpoint = normalizeBase(base) === normalizeBase(embeddingBase)
   const save = async () => {
     setBusy(true)
     setError('')
@@ -117,6 +139,7 @@ export default function ProviderSettings({
             api_base: base,
             model,
             api_key: key,
+            embedding_provider: embeddingProvider,
             embedding_api_base: embeddingBase,
             embedding_model: embeddingModel,
             embedding_api_key: embeddingKey,
@@ -137,6 +160,29 @@ export default function ProviderSettings({
           ? 'provider.savedModels'
           : 'provider.savedPersonal'
       )
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const deleteDocuments = async () => {
+    if (!settings) return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      hydrate(
+        await api<ProviderStatus>('/api/settings/delete-documents', {
+          method: 'POST',
+          timeoutMs: 60_000,
+          body: JSON.stringify({ confirm: true, document_count: settings.document_count })
+        })
+      )
+      setConfirmDelete(false)
+      setAcknowledged(false)
+      setNotice('provider.documentsDeleted')
+      onDocumentsDeleted?.()
     } catch (e) {
       setError(message(e))
     } finally {
@@ -246,6 +292,18 @@ export default function ProviderSettings({
                       setBase(openaiBase)
                       setModel('gpt-6-luna')
                       setUseChatKey(!settings.embedding_key && embeddingBase === openaiBase)
+                    } else if (value === 'azure-openai') {
+                      // Azure uses deployment names; one resource usually serves both models.
+                      setBase('')
+                      setModel('')
+                      if (!settings.embedding_locked) {
+                        setEmbeddingProvider('azure-openai')
+                        setEmbeddingBase('')
+                        setEmbeddingModel('')
+                        setUseChatKey(true)
+                      } else {
+                        setUseChatKey(false)
+                      }
                     } else {
                       setBase('')
                       setModel('')
@@ -254,27 +312,34 @@ export default function ProviderSettings({
                   }}
                 >
                   <option value="openai">OpenAI</option>
+                  <option value="azure-openai">Azure OpenAI</option>
                   <option value="openai-compatible">{t('provider.compatible')}</option>
                 </select>
               </label>
               <p id="model-provider-help" aria-live="polite" className="text-muted-foreground text-xs leading-5">{t(`provider.help.${provider}`)}</p>
               <label className="block text-sm font-medium" htmlFor="model-api-base">
-                {t('provider.base')}
+                {t(provider === 'azure-openai' ? 'provider.azureBase' : 'provider.base')}
                 <input
                   id="model-api-base"
                   value={base}
                   type="url"
                   required
                   disabled={!local || provider === 'openai'}
-                  onChange={(e) => setBase(e.target.value)}
-                  placeholder="https://provider.example/v1"
+                  onChange={(e) => {
+                    const value = e.target.value
+                    if (provider === 'azure-openai' && embeddingProvider === 'azure-openai' && !settings.embedding_locked && (embeddingBase === '' || embeddingBase === base)) {
+                      setEmbeddingBase(value)
+                    }
+                    setBase(value)
+                  }}
+                  placeholder={provider === 'azure-openai' ? 'https://resource.openai.azure.com' : 'https://provider.example/v1'}
                   className={inputClass}
                   autoComplete="off"
                   spellCheck={false}
                 />
               </label>
               <label className="block text-sm font-medium" htmlFor="chat-model">
-                {t('provider.model')}
+                {t(provider === 'azure-openai' ? 'provider.deployment' : 'provider.model')}
                 <input
                   id="chat-model"
                   value={model}
@@ -319,22 +384,110 @@ export default function ProviderSettings({
                   ? t('provider.locked')
                   : t('provider.locksAfterImport')}
               </p>
+              {local && settings.embedding_locked && (
+                <div className="rounded-lg border border-red-200 bg-red-50/70 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100">
+                  {!confirmDelete ? (
+                    <>
+                      <p className="text-xs leading-5">{t('provider.deleteIntro')}</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-3 border-red-300 text-red-800 hover:bg-red-100"
+                        onClick={() => setConfirmDelete(true)}
+                      >
+                        {t('provider.deleteDocuments')}
+                      </Button>
+                    </>
+                  ) : (
+                    <div role="alertdialog" aria-labelledby="delete-documents-title" aria-describedby="delete-documents-warning">
+                      <p id="delete-documents-title" className="font-semibold">
+                        {t('provider.deleteWarningTitle', { count: settings.document_count })}
+                      </p>
+                      <p id="delete-documents-warning" className="mt-2 text-xs leading-5">
+                        {t('provider.deleteWarning')}
+                      </p>
+                      <label className="mt-3 flex items-start gap-2 text-xs leading-5">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={acknowledged}
+                          onChange={(e) => setAcknowledged(e.target.checked)}
+                        />
+                        {t('provider.deleteAcknowledge')}
+                      </label>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          disabled={busy || !acknowledged}
+                          onClick={() => void deleteDocuments()}
+                        >
+                          {busy && <LoaderCircle className="mr-2 size-4 animate-spin" />}
+                          {t('provider.deleteConfirm', { count: settings.document_count })}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() => {
+                            setConfirmDelete(false)
+                            setAcknowledged(false)
+                          }}
+                        >
+                          {t('provider.cancel')}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              <label className="block text-sm font-medium" htmlFor="embedding-provider">
+                {t('provider.provider')}
+                <select
+                  id="embedding-provider"
+                  aria-describedby="embedding-provider-help"
+                  value={embeddingProvider}
+                  disabled={!local || settings.embedding_locked}
+                  className={inputClass}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    // An Azure embedding deployment usually lives in the chat model's resource.
+                    const next =
+                      value === 'openai'
+                        ? openaiBase
+                        : value === 'azure-openai' && provider === 'azure-openai'
+                          ? base
+                          : ''
+                    setEmbeddingProvider(value)
+                    setEmbeddingBase(next)
+                    setEmbeddingModel(value === 'openai' ? 'text-embedding-3-small' : '')
+                    setEmbeddingKey('')
+                    setUseChatKey(next !== '' && normalizeBase(next) === normalizeBase(base))
+                  }}
+                >
+                  <option value="openai">OpenAI</option>
+                  <option value="azure-openai">Azure OpenAI</option>
+                  <option value="openai-compatible">{t('provider.compatible')}</option>
+                </select>
+              </label>
+              <p id="embedding-provider-help" aria-live="polite" className="text-muted-foreground text-xs leading-5">{t(`provider.embeddingHelp.${embeddingProvider}`)}</p>
               <label className="block text-sm font-medium" htmlFor="embedding-api-base">
-                {t('provider.embeddingBase')}
+                {t(embeddingProvider === 'azure-openai' ? 'provider.azureBase' : 'provider.embeddingBase')}
                 <input
                   id="embedding-api-base"
                   value={embeddingBase}
                   type="url"
                   required
-                  disabled={!local || settings.embedding_locked}
+                  disabled={!local || settings.embedding_locked || embeddingProvider === 'openai'}
                   onChange={(e) => setEmbeddingBase(e.target.value)}
+                  placeholder={embeddingProvider === 'azure-openai' ? 'https://resource.openai.azure.com' : 'https://provider.example/v1'}
                   className={inputClass}
                   autoComplete="off"
                   spellCheck={false}
                 />
               </label>
               <label className="block text-sm font-medium" htmlFor="embedding-model">
-                {t('provider.embeddingModel')}
+                {t(embeddingProvider === 'azure-openai' ? 'provider.embeddingDeployment' : 'provider.embeddingModel')}
                 <input
                   id="embedding-model"
                   value={embeddingModel}

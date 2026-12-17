@@ -76,7 +76,9 @@ const messages: Record<string, string> = {
   'Je account heeft geen actieve toegang tot BRON. Neem contact op met een administrator.': 'Your account has no active access to BRON. Contact an administrator.',
   'Je kunt maximaal 50 persoonlijke collecties maken.': 'You can create at most 50 personal collections.',
   'Kies 20 tot 400 begrippen.': 'Choose between 20 and 400 concepts.',
-  'Kies OpenAI of een OpenAI-compatibele API.': 'Choose OpenAI or an OpenAI-compatible API.',
+  'Kies OpenAI, Azure OpenAI of een OpenAI-compatibele API.': 'Choose OpenAI, Azure OpenAI or an OpenAI-compatible API.',
+  'Bevestig het verwijderen van alle documenten.': 'Confirm deleting all documents.',
+  'Het aantal documenten is ondertussen gewijzigd. Vernieuw de instellingen en probeer opnieuw.': 'The number of documents has changed in the meantime. Refresh the settings and try again.',
   'Kies een bestaande map binnen de toegestane importlocatie.': 'Choose an existing folder within the permitted import location.',
   'Losse experimentele contextvector-indexen zijn niet beschikbaar voor databasecollecties.': 'Separate experimental context-vector indexes are unavailable for database collections.',
   'Maximaal 2000 pagina’s per document.': 'Maximum 2,000 pages per document.',
@@ -96,6 +98,7 @@ const messages: Record<string, string> = {
   'Vul de exacte modelnaam van je provider in.': 'Enter your provider’s exact model name.',
   'Vul een API-sleutel in zonder spaties.': 'Enter an API key without spaces.',
   'Vul een geldige API-basis-URL in.': 'Enter a valid API base URL.',
+  'Vul het endpoint van je Azure OpenAI-resource in, bijvoorbeeld https://naam.openai.azure.com.': 'Enter your Azure OpenAI resource endpoint, for example https://name.openai.azure.com.',
   'Vul opnieuw een sleutel in voor de nieuwe chat-API.': 'Enter a key again for the new chat API.',
   'Vul opnieuw een sleutel in voor de nieuwe embedding-API.': 'Enter a key again for the new embedding API.'
 }

@@ -56,7 +56,7 @@ See the [complete project and storage map](docs/PROJECT_STRUCTURE.md), including
 physical database location and backup requirements. Share the ZIP from `dist/`, not
 this entire workstation folder.
 
-The provider window offers OpenAI or an OpenAI-compatible Chat Completions API, a model, endpoint and encrypted personal key. Embeddings have their own endpoint/model/key settings. **Testen en opslaan** tests both services before saving; this can incur a small API charge. Local hosting does not make external model processing offline.
+The provider window offers OpenAI, Azure OpenAI or an OpenAI-compatible Chat Completions API, a model, endpoint and encrypted personal key. For Azure OpenAI, enter the resource endpoint (for example `https://name.openai.azure.com`; BRON uses its `/openai/v1` API), the chat and embedding deployment names and a resource key. Embeddings have their own provider/endpoint/model/key settings, so for example chat can use OpenAI while embeddings use Azure OpenAI. These embedding settings lock after the first import; in a local installation, **Alle documenten verwijderen / Delete all documents** in the embedding section permanently deletes every document and its index (after a warning) and unlocks them again. **Testen en opslaan** tests both services before saving; this can incur a small API charge. Local hosting does not make external model processing offline.
 
 The commands below build the interface for source installations and shared hosting:
 

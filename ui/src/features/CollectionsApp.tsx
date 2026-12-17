@@ -1298,7 +1298,7 @@ export default function CollectionsApp() {
             )}
           </section>
         </div>
-        {settings && <Suspense fallback={<ScreenLoading />}><ProviderSettings firstRun={firstRun} onClose={() => { setSettings(false); setFirstRun(false) }} /></Suspense>}
+        {settings && <Suspense fallback={<ScreenLoading />}><ProviderSettings firstRun={firstRun} onDocumentsDeleted={() => { void refresh().catch((e) => setError(message(e))); void ingestion.refresh() }} onClose={() => { setSettings(false); setFirstRun(false) }} /></Suspense>}
       </main>
     </ThemeProvider>
   )

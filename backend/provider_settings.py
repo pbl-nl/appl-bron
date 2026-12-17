@@ -8,11 +8,45 @@ from openai import AsyncOpenAI, APIConnectionError, APITimeoutError
 
 OPENAI_BASE = 'https://api.openai.com/v1'
 EMBEDDING_DIMENSIONS = 1536
+AZURE_HOST_SUFFIXES = ('.openai.azure.com', '.cognitiveservices.azure.com', '.services.ai.azure.com')
+REASONING_MODELS = ('gpt-5', 'gpt-6', 'o1', 'o3', 'o4')
+
+
+def azure_base(value):
+    """The Azure OpenAI v1 API for an Azure resource URL, or None for other hosts.
+
+    The v1 API accepts the resource key with the standard OpenAI client, so any
+    pasted resource, portal or deployment URL is reduced to its resource root.
+    """
+    if not isinstance(value, str):
+        return None
+    try:
+        parts = urlsplit(value.strip())
+        port = parts.port
+    except ValueError:
+        return None
+    host = (parts.hostname or '').lower()
+    if (parts.scheme != 'https' or not host.endswith(AZURE_HOST_SUFFIXES) or parts.username
+            or parts.password or port not in {None, 443}):
+        return None
+    return f'https://{host}/openai/v1'
+
+
+def is_azure(base):
+    return azure_base(base) is not None
+
+
+def provider_for(base):
+    base = base.rstrip('/')
+    return 'openai' if base == OPENAI_BASE else 'azure-openai' if is_azure(base) else 'openai-compatible'
 
 
 def endpoint(value):
     if not isinstance(value, str) or len(value) > 1000:
         raise HTTPException(422, 'Vul een geldige API-basis-URL in.')
+    azure = azure_base(value)
+    if azure:
+        return azure
     value = value.strip().rstrip('/')
     parts = urlsplit(value)
     if (parts.scheme not in {'https', 'http'} or not parts.hostname or parts.username
@@ -34,34 +68,58 @@ def api_key(value):
     return value.strip()
 
 
+def provider_base(provider, value):
+    if provider not in {'openai', 'azure-openai', 'openai-compatible'}:
+        raise HTTPException(422, 'Kies OpenAI, Azure OpenAI of een OpenAI-compatibele API.')
+    base = OPENAI_BASE if provider == 'openai' else endpoint(value)
+    if provider == 'azure-openai' and not is_azure(base):
+        raise HTTPException(422, 'Vul het endpoint van je Azure OpenAI-resource in, bijvoorbeeld https://naam.openai.azure.com.')
+    return base
+
+
 def configuration(body):
     provider = body.get('provider', 'openai')
-    if provider not in {'openai', 'openai-compatible'}:
-        raise HTTPException(422, 'Kies OpenAI of een OpenAI-compatibele API.')
-    base = OPENAI_BASE if provider == 'openai' else endpoint(body.get('api_base'))
+    base = provider_base(provider, body.get('api_base'))
+    if provider == 'openai-compatible' and is_azure(base):
+        provider = 'azure-openai'
+    # Older clients send only the embedding URL. The embedding provider is not
+    # stored: it is derived from that URL, keeping the stored configuration and
+    # ingestion fingerprints unchanged.
+    embedding_provider = body.get('embedding_provider')
+    embedding_base = (endpoint(body.get('embedding_api_base', base)) if embedding_provider is None
+                      else provider_base(embedding_provider, body.get('embedding_api_base')))
     return {
         'provider': provider,
         'api_base': base,
         'model': model_name(body.get('model')),
-        'embedding_api_base': endpoint(body.get('embedding_api_base', base)),
+        'embedding_api_base': embedding_base,
         'embedding_model': model_name(body.get('embedding_model', 'text-embedding-3-small')),
     }
 
 
 def current(settings):
+    # Hosted deployments may configure an Azure resource URL instead of its v1 API.
+    api_base = azure_base(settings.api_base) or settings.api_base.rstrip('/')
+    embedding_api_base = azure_base(settings.embedding_api_base) or settings.embedding_api_base.rstrip('/')
     return {
-        'provider': 'openai' if settings.api_base.rstrip('/') == OPENAI_BASE else 'openai-compatible',
-        'api_base': settings.api_base.rstrip('/'),
+        'provider': provider_for(api_base),
+        'api_base': api_base,
         'model': settings.model,
-        'embedding_api_base': settings.embedding_api_base.rstrip('/'),
+        'embedding_api_base': embedding_api_base,
         'embedding_model': settings.embedding_model,
     }
 
 
 def generation_options(config, options):
-    """Send reasoning-only parameters only to the OpenAI reasoning-model API."""
+    """Send reasoning-only parameters only to OpenAI or Azure OpenAI reasoning models.
+
+    Azure model names are deployment names; reasoning deployments named after
+    their model still receive reasoning options. Azure reasoning models reject
+    max_tokens, while every Azure v1 chat model accepts max_completion_tokens.
+    """
     options = dict(options)
-    reasoning = config['api_base'].rstrip('/') == OPENAI_BASE and config['model'].startswith(('gpt-5', 'gpt-6', 'o1', 'o3', 'o4'))
+    azure = is_azure(config['api_base'])
+    reasoning = (config['api_base'].rstrip('/') == OPENAI_BASE or azure) and config['model'].startswith(REASONING_MODELS)
     if reasoning:
         options.setdefault('reasoning_effort', 'low')
         if options['reasoning_effort'] != 'none':
@@ -70,7 +128,8 @@ def generation_options(config, options):
         options.setdefault('max_completion_tokens', 16384)
     else:
         options.pop('reasoning_effort', None)
-        options['max_tokens'] = options.pop('max_completion_tokens', 16384)
+        tokens = options.pop('max_completion_tokens', 16384)
+        options['max_completion_tokens' if azure else 'max_tokens'] = tokens
     return options
 
 
@@ -139,7 +198,7 @@ async def probe(config, key, embedding_key, *, gateway=None, record=None):
         # Luna supports no-reasoning mode. This readiness check needs an OK,
         # not hidden reasoning that can exhaust the small test-output budget.
         # Normal question/ingestion generation keeps its existing settings.
-        if config['api_base'].rstrip('/') == OPENAI_BASE and config['model'] == 'gpt-6-luna':
+        if (config['api_base'].rstrip('/') == OPENAI_BASE or is_azure(config['api_base'])) and config['model'] == 'gpt-6-luna':
             options['reasoning_effort'] = 'none'
         async with AsyncOpenAI(api_key=key, base_url=config['api_base'], timeout=20, max_retries=0) as client:
             result = await request(client,config['api_base'],config['model'],dict(
@@ -178,12 +237,14 @@ async def status(store, user):
     same_endpoint = config['api_base'].rstrip('/') == config['embedding_api_base'].rstrip('/')
     embedding_available = bool(connection['embedding_key'])
     locked = await store.pool.fetchval("SELECT EXISTS(SELECT 1 FROM documents WHERE status<>'deleted') OR EXISTS(SELECT 1 FROM vectors)")
+    document_count = await store.pool.fetchval("SELECT count(*) FROM documents WHERE status<>'deleted'") if locked else 0
     return {
-        **config, 'personal_key': bool(row), 'suffix': row['suffix'] if row else None,
+        **config, 'embedding_provider': provider_for(config['embedding_api_base']),
+        'personal_key': bool(row), 'suffix': row['suffix'] if row else None,
         'shared_key_available': bool(store.settings.shared_api_key), 'source': 'personal' if row else 'organisation',
         'embedding_key': separate, 'embedding_suffix': row['embedding_suffix'] if separate else None,
         'use_chat_key': bool(row and row['embedding_use_chat_key']) or (same_endpoint and not separate and not store.settings.shared_embedding_api_key),
-        'embedding_dimensions': EMBEDDING_DIMENSIONS, 'embedding_locked': bool(locked),
+        'embedding_dimensions': EMBEDDING_DIMENSIONS, 'embedding_locked': bool(locked), 'document_count': document_count,
         'can_configure_provider': bool(store.settings.dev_user),
         'setup_required': not (chat_available and embedding_available),
         'database': 'PostgreSQL', 'database_ready': True,

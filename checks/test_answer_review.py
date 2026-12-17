@@ -61,6 +61,32 @@ class AnswerReviewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(metadata["raw_review_response_hash"], hashlib.sha256(metadata["raw_review_response"].encode()).hexdigest())
         self.assertFalse(kwargs["stream"])
 
+    async def test_azure_deployment_name_is_allowed_for_review(self):
+        reviewed = "De bron vermeldt 46% voor groep A. [1]"
+        self.rag.config = {"api_base": "https://example.openai.azure.com/openai/v1"}
+        self.rag.llm_model_name = "bron-answer-prod"
+        self.response(reviewed)
+
+        answer, metadata = await review_answer(self.rag, self.case, "paths", "Concept [1]")
+
+        self.assertEqual(answer, reviewed)
+        self.assertTrue(metadata["reviewed"])
+        self.assertEqual(metadata["model"], "bron-answer-prod")
+        self.assertEqual(metadata["review_call_count"], 1)
+        self.rag.llm_model_func.assert_awaited_once()
+
+    async def test_non_azure_custom_model_stays_unsupported(self):
+        self.rag.config = {"api_base": "https://api.openai.com/v1"}
+        self.rag.llm_model_name = "custom-openai-model"
+        self.response("De bron vermeldt 46% voor groep A. [1]")
+
+        answer, metadata = await review_answer(self.rag, self.case, "paths", "Concept [1]")
+
+        self.assertFalse(metadata["reviewed"])
+        self.assertEqual(metadata["fallback_reason"], "unsupported_review_model")
+        self.assertEqual(metadata["review_call_count"], 0)
+        self.rag.llm_model_func.assert_not_awaited()
+
     async def test_remaining_arithmetic_fails_closed_without_numeric_result(self):
         for arithmetic in ("Het verschil is 38 procentpunt (46 − 8). [1]",
                            "We berekenen 46 - 8 = 38. [1]", "Dat is 46 minus 8. [1]"):

@@ -188,6 +188,11 @@ def create_app(settings=None,identity=None,provider_factory=Provider,start_worke
         from .provider_settings import save
         p=await principal(request)
         return await save(store,p.user_id,await data(request))
+    @app.post('/api/settings/delete-documents')
+    async def delete_documents(request:Request):
+        from .ingestion_control import delete_all_documents
+        p=await principal(request)
+        return await delete_all_documents(store,p.user_id,await data(request))
     @app.get('/api/usage')
     async def usage(request:Request): return await store.usage((await principal(request)).user_id)
     @app.get('/api/chats')
