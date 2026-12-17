@@ -76,6 +76,10 @@ Controleer dat de accounts van gebruikers toegang hebben tot deze modellen.
 
 Hosted endpoints en modellen blijven serverbeheer. `BRON_API_BASE`/`BRON_MODEL` kiezen de chat-API; `BRON_EMBEDDING_API_BASE`/`BRON_EMBEDDING_MODEL` kiezen embeddings. Optioneel is `BRON_SHARED_EMBEDDING_API_KEY` een aparte embeddingsleutel. De API moet OpenAI-compatibel zijn; embeddings vereisen 1536 dimensies. Wijzig de embeddingruimte van bestaande documenten niet zonder een afzonderlijke installatie/herindexering.
 
+Voor Azure OpenAI zet je beide API-variabelen op het resource-endpoint, bijvoorbeeld `https://naam.openai.azure.com`; BRON gebruikt daarvan de v1-API (`/openai/v1`). `BRON_MODEL` en `BRON_EMBEDDING_MODEL` zijn dan de deploymentnamen en `BRON_SHARED_API_KEY` is een sleutel van de resource. Kies een embeddingdeployment met 1536 dimensies, zoals `text-embedding-3-small`. Kan wachten (Batch) blijft beperkt tot de rechtstreekse OpenAI-API.
+
+De broncontrole gebruikt hetzelfde chatdeployment en accepteert daarom ook een eigen Azure-deploymentnaam. Het chatdeployment moet wel de OpenAI-compatibele `json_schema`-responsvorm ondersteunen. Stel voor een Azure-model desgewenst `SCP_CONTEXT_WINDOW_TOKENS` in op de contextlimiet om overschrijding vooraf te laten controleren.
+
 ## Gegevens overzetten en herstellen
 
 Gebruik voor een hostmigratie een PostgreSQL-dump plus de bijbehorende bestandsmap. Opnieuw indexeren is voor deze release niet nodig. Maak een gecoördineerde backup tijdens een korte onderhoudspauze:

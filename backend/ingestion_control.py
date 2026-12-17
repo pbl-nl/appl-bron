@@ -9,6 +9,44 @@ from fastapi import HTTPException
 from .store import uid
 
 
+async def delete_document(db, cid, doc):
+    """Remove one document and its index; the caller holds its row lock in a transaction."""
+    await db.execute('INSERT INTO document_cleanup(collection_id,document_id,storage_path) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', cid, doc['id'], doc['storage_path'])
+    await db.execute('UPDATE ingestion_batches SET next_poll_at=now() WHERE job_id IN (SELECT id FROM jobs WHERE collection_id=$1 AND document_id=$2)', cid, doc['id'])
+    await db.execute('DELETE FROM jobs WHERE collection_id=$1 AND document_id=$2', cid, doc['id'])
+    for table, column in [('chunks','document_id'), ('media','document_id'), ('vectors','source_document'), ('graph_records','source_document')]:
+        await db.execute(f'DELETE FROM {table} WHERE collection_id=$1 AND {column}=$2', cid, doc['id'])
+    await db.execute("UPDATE documents SET status='deleted',metadata='{}'::jsonb WHERE collection_id=$1 AND id=$2", cid, doc['id'])
+    # An emptied explicit selection stays empty; never broaden to all documents.
+    await db.execute('UPDATE chats SET document_ids=array_remove(document_ids,$2),revision=revision+1 WHERE collection_id=$1 AND $2=ANY(document_ids)', cid, doc['id'])
+
+
+async def delete_all_documents(store, user, body):
+    """Empty every collection of this local installation so embeddings can change."""
+    from .provider_settings import status
+    if not store.settings.dev_user:
+        raise HTTPException(403, 'De beheerder stelt de provider en modellen van deze gedeelde omgeving in.')
+    expected = body.get('document_count')
+    if body.get('confirm') is not True or type(expected) is not int:
+        raise HTTPException(422, 'Bevestig het verwijderen van alle documenten.')
+    async with store.pool.acquire() as db, db.transaction():
+        # Serialize with provider saves, and block new imports until committed so
+        # the installation is verifiably empty when the embedding lock is released.
+        await db.execute('SELECT pg_advisory_xact_lock(71280334)')
+        await db.execute('LOCK TABLE documents, vectors IN EXCLUSIVE MODE')
+        docs = await db.fetch("SELECT * FROM documents WHERE status<>'deleted' ORDER BY collection_id,id FOR UPDATE")
+        if len(docs) != expected:
+            raise HTTPException(409, 'Het aantal documenten is ondertussen gewijzigd. Vernieuw de instellingen en probeer opnieuw.')
+        for doc in docs:
+            await delete_document(db, doc['collection_id'], doc)
+        # Index rows not tied to a live document (e.g. copied legacy indexes)
+        # would otherwise keep the embedding configuration locked.
+        for table in ('chunks', 'media', 'vectors', 'graph_records'):
+            await db.execute(f'DELETE FROM {table}')
+        await db.execute('UPDATE collections SET revision=revision+1')
+    return await status(store, user)
+
+
 async def control_jobs(store, user, collection, identifiers, action, *, only_due=False):
     if action not in {'cancel', 'quick', 'resume', 'delete'}:
         raise HTTPException(422, 'Ongeldige verwerkingsactie.')
@@ -36,14 +74,7 @@ async def control_jobs(store, user, collection, identifiers, action, *, only_due
             if action == 'delete':
                 doc = await db.fetchrow('SELECT * FROM documents WHERE collection_id=$1 AND id=$2 FOR UPDATE', cid, row['document_id'])
                 if doc is None: continue
-                await db.execute('INSERT INTO document_cleanup(collection_id,document_id,storage_path) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', cid, doc['id'], doc['storage_path'])
-                await db.execute('UPDATE ingestion_batches SET next_poll_at=now() WHERE job_id IN (SELECT id FROM jobs WHERE collection_id=$1 AND document_id=$2)', cid, doc['id'])
-                await db.execute('DELETE FROM jobs WHERE collection_id=$1 AND document_id=$2', cid, doc['id'])
-                for table, column in [('chunks','document_id'), ('media','document_id'), ('vectors','source_document'), ('graph_records','source_document')]:
-                    await db.execute(f'DELETE FROM {table} WHERE collection_id=$1 AND {column}=$2', cid, doc['id'])
-                await db.execute("UPDATE documents SET status='deleted',metadata='{}'::jsonb WHERE collection_id=$1 AND id=$2", cid, doc['id'])
-                # An emptied explicit selection stays empty; never broaden to all documents.
-                await db.execute('UPDATE chats SET document_ids=array_remove(document_ids,$2),revision=revision+1 WHERE collection_id=$1 AND $2=ANY(document_ids)', cid, doc['id'])
+                await delete_document(db, cid, doc)
                 continue
             desired = 'quick' if action == 'quick' else row['mode'] if action == 'resume' else None
             if row['status'] == 'cancelled' and action == 'cancel': continue

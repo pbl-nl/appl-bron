@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
 from types import SimpleNamespace
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import asyncpg
 from cryptography.fernet import Fernet
@@ -19,6 +19,7 @@ from openai import AsyncOpenAI
 from backend.app import create_app
 from backend.config import ROOT, Settings
 from backend import provider_settings
+from backend.ingestion_control import delete_all_documents
 from backend.store import Store
 from backend.provider import Provider
 from checks.provider_fixture import immediate_gateway
@@ -138,6 +139,24 @@ class ProviderSetupTest(unittest.IsolatedAsyncioTestCase):
             response = await self.client.put('/api/settings/provider', json=self.body())
         self.assertEqual(response.status_code, 422)
         self.assertIn('1536', response.text)
+
+    async def test_azure_openai_resource_uses_v1_api_with_one_key(self):
+        body = self.body(provider='azure-openai', api_base='https://bron-test.openai.azure.com/',
+            model='chat-deployment', api_key='azure-secret', embedding_provider='azure-openai',
+            embedding_api_base='https://bron-test.openai.azure.com/openai/v1',
+            embedding_model='embedding-deployment')
+        with self.provider():
+            response = await self.client.put('/api/settings/provider', json=body)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()['provider'], 'azure-openai')
+        self.assertEqual(response.json()['embedding_provider'], 'azure-openai')
+        self.assertEqual(response.json()['api_base'], 'https://bron-test.openai.azure.com/openai/v1')
+        self.assertEqual(self.calls[0][0], 'https://bron-test.openai.azure.com/openai/v1/chat/completions')
+        self.assertEqual(self.calls[1][0], 'https://bron-test.openai.azure.com/openai/v1/embeddings')
+        self.assertEqual([call[1] for call in self.calls], ['Bearer azure-secret'] * 2)
+        self.assertEqual(self.calls[0][2]['model'], 'chat-deployment')
+        self.assertIn('max_completion_tokens', self.calls[0][2])
+        self.assertNotIn('max_tokens', self.calls[0][2])
         self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM provider_configuration'), 0)
 
     async def test_existing_documents_lock_embedding_configuration(self):
@@ -150,6 +169,36 @@ class ProviderSetupTest(unittest.IsolatedAsyncioTestCase):
         response = await self.client.put('/api/settings/provider', json=self.body(embedding_model='different-embedding'))
         self.assertEqual(response.status_code, 409, response.text)
         self.assertTrue((await self.client.get('/api/settings')).json()['embedding_locked'])
+
+    async def test_deleting_all_documents_unlocks_embedding_configuration(self):
+        with self.provider():
+            response = await self.client.put('/api/settings/provider', json=self.body())
+        self.assertEqual(response.status_code, 200, response.text)
+        collection = (await self.client.post('/api/collections', json={'name': 'Test'})).json()['id']
+        upload = await self.client.post('/api/collections/' + collection + '/uploads', files={'files': ('one.txt', b'Test document')})
+        self.assertEqual(upload.status_code, 202, upload.text)
+        # An index row without a live document (e.g. a copied legacy index) also locks embeddings.
+        await self.store.pool.execute("INSERT INTO vectors(collection_id,namespace,id,payload,embedding) VALUES($1,'chunks','legacy','{}',$2)",
+            UUID(collection), [0.0] * 1536)
+        status = (await self.client.get('/api/settings')).json()
+        self.assertEqual((status['embedding_locked'], status['document_count']), (True, 1))
+        url = '/api/settings/delete-documents'
+        self.assertEqual((await self.client.post(url, json={'document_count': 1})).status_code, 422)
+        self.assertEqual((await self.client.post(url, json={'confirm': True, 'document_count': 2})).status_code, 409)
+        self.assertEqual(await self.store.pool.fetchval("SELECT count(*) FROM documents WHERE status<>'deleted'"), 1)
+        response = await self.client.post(url, json={'confirm': True, 'document_count': 1})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual((response.json()['embedding_locked'], response.json()['document_count']), (False, 0))
+        self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM vectors'), 0)
+        self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM jobs'), 0)
+        self.assertEqual(await self.store.pool.fetchval('SELECT count(*) FROM document_cleanup'), 1)
+        with self.provider():
+            response = await self.client.put('/api/settings/provider', json=self.body(embedding_model='different-embedding'))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.settings.dev_user = ''
+        with self.assertRaises(HTTPException) as error:
+            await delete_all_documents(self.store, 'local-development', {'confirm': True, 'document_count': 0})
+        self.assertEqual(error.exception.status_code, 403)
 
     async def test_new_endpoint_requires_new_key_and_hosted_config_is_read_only(self):
         with self.provider():
@@ -286,6 +335,43 @@ class ProviderValidationTest(unittest.TestCase):
         self.assertNotIn('reasoning_effort', options)
         self.assertEqual(options['temperature'], 0.2)
         self.assertIn('max_tokens', options)
+
+    def test_azure_resource_urls_resolve_to_v1_api_and_lookalikes_do_not(self):
+        v1 = 'https://bron.openai.azure.com/openai/v1'
+        for value in ('https://bron.openai.azure.com', 'https://BRON.openai.azure.com/',
+                      'https://bron.openai.azure.com/openai/deployments/chat/chat/completions?api-version=2024-10-21'):
+            self.assertEqual(provider_settings.endpoint(value), v1)
+        self.assertEqual(provider_settings.endpoint('https://bron.cognitiveservices.azure.com'),
+                         'https://bron.cognitiveservices.azure.com/openai/v1')
+        for value in ('http://bron.openai.azure.com', 'https://bron.openai.azure.com.evil.example/v1',
+                      'https://key@bron.openai.azure.com'):
+            self.assertIsNone(provider_settings.azure_base(value))
+        with self.assertRaises(HTTPException):
+            provider_settings.configuration({'provider': 'azure-openai', 'api_base': 'https://chat.example/v1', 'model': 'chat'})
+        config = provider_settings.configuration({'provider': 'openai-compatible', 'api_base': 'https://bron.openai.azure.com', 'model': 'chat'})
+        self.assertEqual((config['provider'], config['api_base'], config['embedding_api_base']), ('azure-openai', v1, v1))
+
+    def test_embedding_provider_is_chosen_independently_and_not_stored(self):
+        chat = {'provider': 'openai', 'model': 'gpt-6-luna', 'embedding_model': 'embedding-deployment'}
+        config = provider_settings.configuration({**chat, 'embedding_provider': 'azure-openai',
+                                                  'embedding_api_base': 'https://bron.openai.azure.com'})
+        self.assertEqual(config['api_base'], provider_settings.OPENAI_BASE)
+        self.assertEqual(config['embedding_api_base'], 'https://bron.openai.azure.com/openai/v1')
+        self.assertNotIn('embedding_provider', config)
+        config = provider_settings.configuration({**chat, 'embedding_provider': 'openai',
+                                                  'embedding_api_base': 'https://ignored.example/v1'})
+        self.assertEqual(config['embedding_api_base'], provider_settings.OPENAI_BASE)
+        for invalid in ({'embedding_provider': 'azure-openai', 'embedding_api_base': 'https://embed.example/v1'},
+                        {'embedding_provider': 'other', 'embedding_api_base': 'https://embed.example/v1'}):
+            with self.assertRaises(HTTPException):
+                provider_settings.configuration({**chat, **invalid})
+
+    def test_azure_deployments_use_max_completion_tokens(self):
+        base = 'https://bron.openai.azure.com/openai/v1'
+        options = provider_settings.generation_options({'api_base': base, 'model': 'chat-deployment'}, {'reasoning_effort': 'low', 'temperature': 0.2})
+        self.assertEqual(options, {'temperature': 0.2, 'max_completion_tokens': 16384})
+        reasoning = provider_settings.generation_options({'api_base': base, 'model': 'gpt-5-mini'}, {'temperature': 0.2})
+        self.assertEqual(reasoning, {'reasoning_effort': 'low', 'max_completion_tokens': 16384})
 
 
 class ProviderProbeTest(unittest.IsolatedAsyncioTestCase):

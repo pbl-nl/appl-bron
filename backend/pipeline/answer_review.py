@@ -16,6 +16,7 @@ from backend.pipeline.dutch_output import needs_translation
 from backend.pipeline.evidence_sources import CITATIONS, citation_ids, citation_problems
 from backend.pipeline.source_intervals import normalize_source_intervals
 from backend.pipeline.source_calculations import calculation_instruction,validate_calculation
+from backend.provider_settings import is_azure
 
 SUPPORTS_SOURCE_CALCULATIONS = True
 
@@ -193,7 +194,7 @@ def _fallback(references, arithmetic=False):
 async def review_answer(rag, case, arm, draft):
     """Return a corrected answer and transparent metadata after at most one call.
 
-    Normal operation makes exactly one Luna call. Invalid local model/context
+    Normal operation makes exactly one call to the configured model. Invalid local model/context
     configuration fails closed before a call; API/schema/guard failures never
     expose the unreviewed draft. Provider retries, if any, remain binding-owned.
     """
@@ -243,15 +244,15 @@ async def review_answer(rag, case, arm, draft):
         metadata['intent_answer_context'] = intent_context
         metadata['conditional_user_history'] = payload['conditional_user_history']
     raw, reason, answer = "", None, None
-    if rag.llm_model_name != "gpt-6-luna":
+    azure_deployment = is_azure((getattr(rag, "config", None) or {}).get("api_base", ""))
+    if rag.llm_model_name != "gpt-6-luna" and not azure_deployment:
         reason = "unsupported_review_model"
     elif estimate.get("context_window_tokens") and estimate["input_tokens"] + OUTPUT_RESERVE > estimate["context_window_tokens"]:
         reason = "review_context_limit"
     else:
         metadata["review_call_count"] = 1
         try:
-            # LunaBinding removes stream=False before LightRAG's beta.parse
-            # branch. The provider enforces shape; local validation still
+            # The provider enforces the response shape; local validation still
             # catches malformed/truncated responses and semantic violations.
             raw = await rag.llm_model_func(body, system_prompt=REVIEW_INSTRUCTIONS,
                 history_messages=[], stream=False, enable_cot=False,
